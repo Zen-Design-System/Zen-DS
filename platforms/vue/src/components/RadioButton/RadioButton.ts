@@ -1,4 +1,4 @@
-import { defineComponent, h, nextTick, shallowRef, type PropType, type SlotsType, type VNodeChild } from "vue";
+import { defineComponent, h, nextTick, shallowRef, watch, type PropType, type SlotsType, type VNodeChild } from "vue";
 import { radioButtonCaptionClass, radioButtonInputName, radioButtonLabel, radioButtonLabelClass, radioButtonModel, radioMarkIcon, type RadioSide, type RadioState } from "@zen-ds/core";
 import "../../_shared/core-icons";
 import { dataAttrs } from "../../_shared/attrs";
@@ -6,6 +6,22 @@ import { slotContent, slotText } from "../../_shared/slots";
 import { Icon } from "../Icon/Icon";
 
 export { radioStates, type RadioSide, type RadioState } from "@zen-ds/core";
+
+/** Each controlled radio's `checked`, by its input. */
+const controlled = new WeakMap<HTMLInputElement, () => boolean | undefined>();
+
+/**
+ * After a choice, every controlled radio of the group (same `name`, in the same form or page) shows its own `checked`
+ * again, as React restores the group: a choice the parent refuses leaves the radio it had checked, not none.
+ */
+function restoreGroup(changed: HTMLInputElement) {
+  const scope = changed.form ?? changed.ownerDocument;
+  const group = changed.name ? scope.querySelectorAll<HTMLInputElement>(`input[type="radio"][name="${CSS.escape(changed.name)}"]`) : [changed];
+  for (const input of group) {
+    const checked = controlled.get(input)?.();
+    if (checked !== undefined) input.checked = checked;
+  }
+}
 
 /**
  * Figma Radio-Button/Text, React: RadioButton. The ring beside a label (Body/Base, Bold with `bold`) and an optional
@@ -39,12 +55,16 @@ export const RadioButton = defineComponent({
   slots: Object as SlotsType<{ label?: () => VNodeChild; caption?: () => VNodeChild }>,
   setup(props, { attrs, slots, emit }) {
     const input = shallowRef<HTMLInputElement | null>(null);
+    watch(input, (element, previous) => {
+      if (previous) controlled.delete(previous);
+      if (element) controlled.set(element, () => props.checked);
+    });
     const onChange = (event: Event) => {
       const next = (event.target as HTMLInputElement).checked;
       emit("checkedChange", next);
       emit("update:checked", next);
-      // Controlled, as React's: after a choice the radio follows `checked` again (the new value once the parent takes it).
-      if (props.checked !== undefined) void nextTick(() => { if (input.value && props.checked !== undefined) input.value.checked = props.checked; });
+      // Controlled, as React's: after a choice the group follows `checked` again (the new value once the parent takes it).
+      void nextTick(() => { if (input.value) restoreGroup(input.value); });
     };
     const mark = () => h("span", { class: "zen-radio-button__mark", "aria-hidden": "true" }, [
       h("span", { class: "zen-radio-button__ring" }, [h(Icon, { name: radioMarkIcon, size: "2xs", decorative: true })]),

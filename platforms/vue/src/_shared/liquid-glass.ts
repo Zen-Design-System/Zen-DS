@@ -6,7 +6,9 @@ import { useZen } from "./context";
 /**
  * A function ref that gives its elements Figma's GLASS effect `style` while `enabled()` holds; one ref can go on several
  * elements (each gets its own filter). Without Chromium it does nothing and the element keeps its CSS frost. A theme
- * switch re-attaches the glass, so its light is read again under the new mode, as React's does.
+ * switch re-attaches the glass, so its light is read again under the new mode, as React's does. Keep the ref on its
+ * element and let `enabled` turn the glass off: Vue's null call does not say which element lost the ref, so the glass
+ * leaves an element only when it leaves the document.
  */
 export function useLiquidGlass(style: GlassStyleName, enabled: () => boolean) {
   const zen = useZen();
@@ -24,7 +26,8 @@ export function useLiquidGlass(style: GlassStyleName, enabled: () => boolean) {
   const prune = () => {
     for (const element of [...elements]) if (!element.isConnected) { detach(element); elements.delete(element); }
   };
-  watch(() => [enabled(), zen?.theme], () => { for (const element of elements) attach(element); });
+  // After the patch: the glass reads the element's new data-* look (its light strength) from the computed style.
+  watch(() => [enabled(), zen?.theme], () => { for (const element of elements) attach(element); }, { flush: "post" });
   onBeforeUnmount(() => {
     for (const element of elements) detach(element);
     elements.clear();

@@ -72,9 +72,10 @@ export const ActionBar = defineComponent({
     const spacer = ref(0);
     const narrow = ref(false);
     onMounted(() => {
+      // Both watchers follow the bar element too: switching to or from position="fixed" draws a new one (the root
+      // becomes the spacer and the bar), and an observer on the old one would read a width of 0 for good.
       // A fixed bar leaves the flow: an in-flow spacer of its height keeps the last content from hiding underneath it.
-      watch(() => props.position, (position, _was, onCleanup) => {
-        const element = bar.value;
+      watch(() => [props.position, bar.value] as const, ([position, element], _was, onCleanup) => {
         if (position !== "fixed" || !element) { spacer.value = 0; return; }
         const update = () => { spacer.value = element.offsetHeight; };
         update();
@@ -84,8 +85,7 @@ export const ActionBar = defineComponent({
         onCleanup(() => observer.disconnect());
       }, { immediate: true, flush: "post" });
       // A horizontal bar in a narrow window or panel splits its buttons over the width instead of wrapping them one by one.
-      watch(() => props.direction, (direction, _was, onCleanup) => {
-        const element = bar.value;
+      watch(() => [props.direction, bar.value] as const, ([direction, element], _was, onCleanup) => {
         if (direction !== "horizontal" || !element || typeof ResizeObserver === "undefined") { narrow.value = false; return; }
         const update = () => { narrow.value = actionBarNarrow(element.clientWidth); };
         update();

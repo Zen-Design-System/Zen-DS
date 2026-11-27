@@ -228,9 +228,10 @@ type Edit = { start: number; end: number; text: string };
 type Mode = "script" | "template";
 /**
  * Names the template reads as another expression: a list item's local const, a helper's parameter (`subst`); and a
- * helper's parameter given markup (`panel("files", <List …/>)`), drawn where the helper draws it (`nodes`).
+ * helper's parameter given markup (`panel("files", <List …/>)`), drawn where the helper draws it (`nodes`); the names
+ * the lists around this point give their items (`aliases`: `v-for="p in people"` makes `p` the item there).
  */
-type Context = { subst: Map<string, string>; nodes?: Map<string, { node: AnyNode; context: Context }> };
+type Context = { subst: Map<string, string>; nodes?: Map<string, { node: AnyNode; context: Context }>; aliases?: Set<string> };
 /** A module-level helper drawn where it is used: its parameters (`rest`: the last gathers the remaining arguments), its
  *  local consts and the markup it returns. */
 type Macro = { params: string[]; rest: boolean; locals: AnyNode[]; body: AnyNode };
@@ -626,8 +627,12 @@ class Emitter {
       const name = nameOf(node);
       if (!isReference(parent, key) || shadow.has(name)) return;
       if (!context.subst.has(name) && context.nodes?.has(name)) return fail(`a JSX helper reads its markup parameter ${name} as a value`);
-      // useId inside an expression (`client-${useId()}`): Vue's has the same name and runs in setup too.
-      if (name === "useId" && key === "callee" && parent?.type === "CallExpression") this.vueImports.add("useId");
+      // useId inside an expression (`client-${useId()}`): Vue's has the same name and runs in setup too. In the markup it
+      // would run on every render, a new id each time.
+      if (name === "useId" && key === "callee" && parent?.type === "CallExpression") {
+        if (mode === "template") return fail("the markup calls useId: Vue's would make a new id on every render");
+        this.vueImports.add("useId");
+      }
       const shorthand = parent?.type === "ObjectProperty" && Boolean(parent.shorthand);
       let value: string | null = null;
       if (context.subst.has(name)) value = context.subst.get(name) as string;
@@ -775,7 +780,7 @@ class Emitter {
       comments.push(...this.commentTexts(last));
       result = last.argument as AnyNode;
     }
-    const nodes = this.jsxValue(result, { subst, nodes: context.nodes });
+    const nodes = this.jsxValue(result, { subst, nodes: context.nodes, aliases: new Set([...(context.aliases ?? []), ...names]) });
     const directive = `v-for="${alias} in ${list}"`;
     const out: TNode[] = comments.map((text) => ({ kind: "comment" as const, text }));
     const drawn = nodes.filter((child) => child.kind !== "comment");
@@ -810,6 +815,12 @@ class Emitter {
   private inline(use: AnyNode, context: Context): TNode[] {
     const macro = this.macros.get(nameOf(use.type === "CallExpression" ? (use.callee as AnyNode) : use)) as Macro;
     const args = use.type === "CallExpression" ? (use.arguments as AnyNode[]) : [];
+    // Drawn inside a list, the helper's own names would read the list's item where they share its name.
+    const own = new Set([...macro.params, ...macro.locals.map((local) => ((local.id as AnyNode).type === "Identifier" ? nameOf(local.id as AnyNode) : ""))]);
+    const taken = context.aliases;
+    if (taken?.size && [macro.body, ...macro.locals.map((local) => local.init as AnyNode)].some((node) => node && this.reads(node, (name) => taken.has(name) && !own.has(name)))) {
+      return fail("a JSX helper reads a name the list around it gives its items");
+    }
     const value = (arg: AnyNode | undefined) => (arg ? (arg.type === "StringLiteral" || arg.type === "NumericLiteral" ? this.rewrite(arg, "template", context, true) : grouped(this.rewrite(arg, "template", context, true))) : "undefined");
     // The helper's own code sees module names, its parameters and its locals only. Markup handed in is drawn where the
     // helper draws its parameter, read in the caller's context.

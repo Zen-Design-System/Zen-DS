@@ -108,6 +108,8 @@ export const BottomNavigation = defineComponent({
     const press = (id: string) => { emit("valueChange", id); emit("update:value", id); };
     // Floating-Glass: the pill, and a Default-tone action beside it, are Liquid-Glass/Normal (the core's attachGlass).
     const floatingGlass = useLiquidGlass("liquid-glass-normal", () => props.type === "floating-glass");
+    // The action's own ref, always on it: a theme other than Default turns its glass off (a removed ref would leave it on).
+    const actionGlass = useLiquidGlass("liquid-glass-normal", () => props.type === "floating-glass" && bottomNavigationActionTheme(props.type, props.action?.theme) === "default");
     return () => {
       const t = labels.value;
       const items = props.items ?? itemsOf(slots.default?.());
@@ -117,7 +119,7 @@ export const BottomNavigation = defineComponent({
       const actionTheme = bottomNavigationActionTheme(props.type, action?.theme);
       const actionButton = action
         ? h(TipButton, {
-          ref: props.type === "floating-glass" && actionTheme === "default" ? floatingGlass : undefined,
+          ref: actionGlass,
           tip: action.label, class: floating ? "zen-bottom-nav__fab" : "zen-bottom-nav__action", "data-tone": actionTheme, "aria-label": action.label, onClick: action.onClick,
         }, () => [iconOf(action.icon)])
         : null;
