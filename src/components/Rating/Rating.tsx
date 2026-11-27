@@ -2,22 +2,15 @@ import { useId, useState, type CSSProperties, type ReactNode, type Ref } from "r
 import { useControllableState } from "../_shared/use-controllable-state";
 import { Chip } from "../Chip";
 import { Icon } from "../Icon";
-import { scaleKey } from "../_shared/scale";
-import type { ZenLabels } from "../_shared/labels";
 import { useZenLabels, useZenLocale } from "../_shared/zen-context";
 import { typographyStyles } from "../../tokens/typography.generated";
 import "./rating.css";
 import "../Icon/core";
 import { useNested, type NestedOverrides } from "../_shared/nested";
 import { dataAttributes } from "../_shared/data-attributes";
+import { opinionScaleOptions, ratingDisplayModel, ratingSizeKey, ratingStars, type OpinionEmotion, type RatingSize, type RatingTheme } from "./model";
 
-export const ratingSizes = ["xsmall", "small", "medium", "large", "xlarge"] as const;
-export const ratingThemes = ["default", "neutral", "accent"] as const;
-/** CSS / Figma key (the `data-size` value). */
-type RatingSizeKey = (typeof ratingSizes)[number];
-/** Short (canonical) or long Figma spelling — both render the same. */
-export type RatingSize = "xs" | "sm" | "md" | "lg" | "xl" | "xsmall" | "small" | "medium" | "large" | "xlarge";
-export type RatingTheme = (typeof ratingThemes)[number];
+export { opinionEmotions, ratingSizes, ratingThemes, type OpinionEmotion, type RatingSize, type RatingTheme } from "./model";
 
 export interface RatingProps {
   value?: number;
@@ -48,22 +41,19 @@ export interface RatingProps {
 export function Rating({ value, defaultValue = 0, onValueChange, onChange, max = 5, size: sizeProp = "md", theme = "default", "aria-label": ariaLabelProp, name, disabled = false, className, ref, ...rest }: RatingProps) {
   const t = useZenLabels();
   const ariaLabel = ariaLabelProp ?? t.rating;
-  const size = scaleKey(sizeProp, ratingSizes);
+  const size = ratingSizeKey(sizeProp);
   const [current, set] = useControllableState({ value, defaultValue, onChange: (next: number) => { onValueChange?.(next); onChange?.(next); }, name: "Rating value" });
   const [hover, setHover] = useState<number | null>(null);
   const autoName = useId();
   const shown = hover ?? current;
   return (
     <div {...dataAttributes(rest)} ref={ref} className={["zen-rating", className].filter(Boolean).join(" ")} data-size={size} data-tone={theme} role="radiogroup" aria-label={ariaLabel} aria-disabled={disabled || undefined} onPointerLeave={() => setHover(null)}>
-      {Array.from({ length: max }, (_, index) => {
-        const star = index + 1;
-        return (
-          <label key={star} className="zen-rating__star" data-filled={star <= shown ? "true" : undefined} onPointerEnter={() => !disabled && setHover(star)}>
-            <input type="radio" name={name ?? autoName} value={star} checked={current === star} disabled={disabled} aria-label={t.stars(star)} onChange={() => set(star)} />
-            <Icon name="icon-star-01-solid" decorative />
-          </label>
-        );
-      })}
+      {ratingStars(max, shown, t).map(({ star, label, filled }) => (
+        <label key={star} className="zen-rating__star" data-filled={filled ? "true" : undefined} onPointerEnter={() => !disabled && setHover(star)}>
+          <input type="radio" name={name ?? autoName} value={star} checked={current === star} disabled={disabled} aria-label={label} onChange={() => set(star)} />
+          <Icon name="icon-star-01-solid" decorative />
+        </label>
+      ))}
     </div>
   );
 }
@@ -86,37 +76,16 @@ export interface RatingDisplayProps {
 export function RatingDisplay({ value, max = 5, size: sizeProp = "md", theme = "default", label, className, ref, ...rest }: RatingDisplayProps) {
   const t = useZenLabels();
   const locale = useZenLocale();
-  const size = scaleKey(sizeProp, ratingSizes);
-  const clamped = Math.max(0, Math.min(max, value));
+  const size = ratingSizeKey(sizeProp);
+  const display = ratingDisplayModel({ value, max, label, labels: t, locale });
   const stars = Array.from({ length: max }, (_, index) => <Icon key={index} name="icon-star-01-solid" decorative />);
-  // One decimal, written the locale's way (en "4.5", vi "4,5").
-  const fallbackLabel = t.ratingValue(new Intl.NumberFormat(locale, { useGrouping: false }).format(Number(clamped.toFixed(1))), max);
   return (
-    <span {...dataAttributes(rest)} ref={ref} className={["zen-rating-display", className].filter(Boolean).join(" ")} data-size={size} data-tone={theme} role="img" aria-label={label ?? fallbackLabel} style={{ "--zen-rating-fill": `${(clamped / max) * 100}%` } as CSSProperties}>
+    <span {...dataAttributes(rest)} ref={ref} className={["zen-rating-display", className].filter(Boolean).join(" ")} data-size={size} data-tone={theme} role="img" aria-label={display.label} style={{ "--zen-rating-fill": display.fill } as CSSProperties}>
       <span className="zen-rating-display__base" aria-hidden="true">{stars}</span>
       <span className="zen-rating-display__fill" aria-hidden="true">{stars}</span>
     </span>
   );
 }
-
-/** The five emotions with their English labels; OpinionScale shows them in the ZenProvider locale (ZenLabels `opinion`). */
-export const opinionEmotions = [
-  { id: "very-disappointed", emoji: "😡", label: "Very Disappointed" },
-  { id: "disappointed", emoji: "🙁", label: "Disappointed" },
-  { id: "neutral", emoji: "😐", label: "Neutral" },
-  { id: "happy", emoji: "😊", label: "Happy" },
-  { id: "very-happy", emoji: "😍", label: "Very Happy" },
-] as const;
-export type OpinionEmotion = (typeof opinionEmotions)[number]["id"];
-/** Emotion id → its ZenLabels `opinion` key. */
-const opinionLabelKeys: Record<OpinionEmotion, keyof ZenLabels["opinion"]> = {
-  "very-disappointed": "veryDisappointed", disappointed: "disappointed", neutral: "neutral", happy: "happy", "very-happy": "veryHappy",
-};
-const scaleSets: Record<2 | 3 | 5, OpinionEmotion[]> = {
-  2: ["disappointed", "happy"],
-  3: ["disappointed", "neutral", "happy"],
-  5: ["very-disappointed", "disappointed", "neutral", "happy", "very-happy"],
-};
 
 export interface OpinionScaleProps {
   /** Figma Scale: 2 · 3 · 5 emoji options. */
@@ -155,17 +124,13 @@ export function OpinionScale({ scale = 5, value, onValueChange, onChange, labels
   const name = useId();
   return (
     <div {...dataAttributes(rest)} ref={ref} className={["zen-opinion-scale", className].filter(Boolean).join(" ")} data-scale={scale} role="radiogroup" aria-label={ariaLabel}>
-      {scaleSets[scale].map((id) => {
-        const option = opinionEmotions.find((item) => item.id === id)!;
-        const selected = current === id;
-        return (
-          <label key={id} className="zen-opinion-item" data-selected={selected ? "true" : undefined}>
-            <input type="radio" name={name} value={id} checked={selected} onChange={() => setCurrent(id)} />
-            <span className="zen-opinion-item__emoji" aria-hidden="true">{option.emoji}</span>
-            <span className={`zen-opinion-item__label ${typographyStyles[selected ? "Caption/Bold" : "Caption/Regular"]}`}>{labels?.[id] ?? t.opinion[opinionLabelKeys[id]]}</span>
-          </label>
-        );
-      })}
+      {opinionScaleOptions(scale, current, t).map((option) => (
+        <label key={option.id} className="zen-opinion-item" data-selected={option.selected ? "true" : undefined}>
+          <input type="radio" name={name} value={option.id} checked={option.selected} onChange={() => setCurrent(option.id)} />
+          <span className="zen-opinion-item__emoji" aria-hidden="true">{option.emoji}</span>
+          <span className={option.labelClass}>{labels?.[option.id] ?? option.label}</span>
+        </label>
+      ))}
     </div>
   );
 }

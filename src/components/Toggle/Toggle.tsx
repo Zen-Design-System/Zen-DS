@@ -1,21 +1,11 @@
 import { useRef, type ChangeEvent, type InputHTMLAttributes, type ReactNode, type Ref } from "react";
 import { useControllableState } from "../_shared/use-controllable-state";
-import { scaleKey } from "../_shared/scale";
 import { renderIcon } from "../_shared/icon";
 import type { IconName } from "../Icon";
-import { typographyStyles } from "../../tokens/typography.generated";
+import { toggleActivationKey, toggleButtonModel, toggleModel, toggleName, type ToggleSize, type ToggleState, type ToggleTheme } from "./model";
 import "./toggle.css";
 
-export const toggleSizes = ["small", "medium", "large", "xlarge"] as const;
-/** Figma Toggle-Button State: Default, Default-Hover (`hover`) and Disabled. Toggle (with label) exposes Default and Disabled. */
-export const toggleStates = ["default", "hover", "disabled"] as const;
-export const toggleThemes = ["text-first", "toggle-first"] as const;
-/** CSS / Figma key (the `data-size` value). */
-type ToggleSizeKey = (typeof toggleSizes)[number];
-/** Short (canonical) or long Figma spelling — both render the same. */
-export type ToggleSize = "sm" | "md" | "lg" | "xl" | "small" | "medium" | "large" | "xlarge";
-export type ToggleState = (typeof toggleStates)[number];
-export type ToggleTheme = (typeof toggleThemes)[number];
+export { toggleSizes, toggleStates, toggleThemes, type ToggleSize, type ToggleState, type ToggleTheme } from "./model";
 
 export interface ToggleButtonProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "size" | "type"> {
   /** On (true) or off (false) — controlled. */
@@ -48,25 +38,23 @@ export interface ToggleButtonProps extends Omit<InputHTMLAttributes<HTMLInputEle
  * slides the dot to the end. Name it with `aria-label` or a visible label (`aria-labelledby`); Toggle adds that label.
  */
 export function ToggleButton({ checked, defaultChecked, onCheckedChange, selected, defaultSelected, size: sizeProp = "md", icon, state = "default", disabled, className, onSelectedChange, onChange, "aria-labelledby": labelledBy, "aria-describedby": describedBy, ref, ...inputProps }: ToggleButtonProps) {
-  const size = scaleKey(sizeProp, toggleSizes);
   // `checked` / `defaultChecked` are the canonical names; `selected` / `defaultSelected` still work (the new name wins).
   const [isSelected, setSelected] = useControllableState({ value: checked ?? selected, defaultValue: defaultChecked ?? defaultSelected ?? false, onChange: onCheckedChange, name: "ToggleButton checked" });
   const inputRef = useRef<HTMLInputElement>(null);
-  const isDisabled = disabled || state === "disabled";
+  const toggle = toggleButtonModel({ size: sizeProp, state, disabled, selected: isSelected });
+  const isDisabled = toggle.disabled;
   return (
     <span
       ref={ref}
       className={["zen-toggle-button", className].filter(Boolean).join(" ")}
-      data-size={size}
-      data-selected={isSelected ? "true" : "false"}
-      data-state={isDisabled ? "disabled" : state === "hover" ? "hover" : "default"}
+      {...toggle.attributes}
       role="switch"
       aria-checked={isSelected}
       aria-disabled={isDisabled || undefined}
       aria-label={inputProps["aria-label"]}
       aria-labelledby={labelledBy}
       aria-describedby={describedBy}
-      tabIndex={isDisabled ? -1 : 0}
+      tabIndex={toggle.tabIndex}
       onClick={(event) => {
         if (isDisabled) return;
         // A click on the input itself comes from a surrounding <label> (or the forwarding below): keep focus on the
@@ -82,13 +70,13 @@ export function ToggleButton({ checked, defaultChecked, onCheckedChange, selecte
         inputRef.current?.click();
       }}
       onKeyDown={(event) => {
-        if (isDisabled || (event.key !== " " && event.key !== "Enter")) return;
+        if (isDisabled || !toggleActivationKey(event.key)) return;
         event.preventDefault();
         inputRef.current?.click();
       }}
     >
       <span className="zen-toggle-button__track" aria-hidden="true">
-        <span className="zen-toggle-button__dot">{size === "xlarge" && icon ? renderIcon(icon) : null}</span>
+        <span className="zen-toggle-button__dot">{toggle.showsIcon && icon ? renderIcon(icon) : null}</span>
       </span>
       {/* The native checkbox only carries name/value for forms and fires the change event; the span above is the
           switch that takes focus and is announced. `hidden` takes the checkbox out of focus and the accessibility
@@ -128,17 +116,16 @@ export interface ToggleProps extends ToggleButtonProps {
  * It applies at once: no Save.
  */
 export function Toggle({ label, caption, bold = false, theme = "text-first", size: sizeProp = "sm", state = "default", disabled, className, ...props }: ToggleProps) {
-  const size = scaleKey(sizeProp, toggleSizes);
-  const isDisabled = disabled || state === "disabled";
-  const control = <ToggleButton {...props} size={size} state={state} disabled={disabled} aria-label={typeof label === "string" ? label : props["aria-label"]} />;
+  const toggle = toggleModel({ size: sizeProp, state, disabled, bold });
+  const control = <ToggleButton {...props} size={toggle.size} state={state} disabled={disabled} aria-label={toggleName(label, props["aria-label"])} />;
   const content = (
     <span className="zen-toggle__content">
-      <span className={`${bold ? typographyStyles["Body/Base/Bold"] : typographyStyles["Body/Base/Regular"]} zen-toggle__label`}>{label}</span>
-      {caption ? <span className={`${typographyStyles["Caption/Regular"]} zen-toggle__caption`}>{caption}</span> : null}
+      <span className={toggle.labelClass}>{label}</span>
+      {caption ? <span className={toggle.captionClass}>{caption}</span> : null}
     </span>
   );
   return (
-    <label className={["zen-toggle", className].filter(Boolean).join(" ")} data-size={size} data-state={isDisabled ? "disabled" : "default"} data-tone={theme}>
+    <label className={["zen-toggle", className].filter(Boolean).join(" ")} {...toggle.attributes} data-tone={theme}>
       {theme === "text-first" ? content : control}
       {theme === "text-first" ? control : content}
     </label>

@@ -2,9 +2,9 @@ import { useId, type HTMLAttributes, type ReactNode, type Ref } from "react";
 import type { IconName } from "../Icon";
 import { ToggleButton, type ToggleSize } from "../Toggle";
 import { renderIcon } from "../_shared/icon";
-import { typographyStyles } from "../../tokens/typography.generated";
 import "./list-item.css";
 import { useNested, type NestedOverrides } from "../_shared/nested";
+import { listItemCaptionClass, listItemTitleClass, toggleListItemModel } from "./model";
 
 /** Standard HTML attributes (`id`, `data-*`, `aria-*`, `style`…) go to the root row element (`as`). */
 export interface ToggleListItemProps extends Omit<HTMLAttributes<HTMLElement>, "title" | "onChange"> {
@@ -44,16 +44,14 @@ export interface ToggleListItemProps extends Omit<HTMLAttributes<HTMLElement>, "
  */
 export function ToggleListItem({ ref, title, caption, leading, checked, defaultChecked, onCheckedChange, disabled = false, toggleSize = "md", name, as: Tag = "li", className, overrides, ...rest }: ToggleListItemProps) {
   const nest = useNested(overrides);
-  const id = useId();
-  const titleId = `${id}-title`;
-  const captionId = caption ? `${id}-caption` : undefined;
+  const { titleId, captionId, attributes } = toggleListItemModel(useId(), { disabled, hasCaption: Boolean(caption) });
   return (
-    <Tag {...rest} ref={ref as Ref<HTMLDivElement & HTMLLIElement>} className={["zen-list-item", "zen-toggle-list-item", className].filter(Boolean).join(" ")} data-interactive={disabled ? undefined : "true"} data-disabled={disabled ? "true" : undefined}>
+    <Tag {...rest} ref={ref as Ref<HTMLDivElement & HTMLLIElement>} className={["zen-list-item", "zen-toggle-list-item", className].filter(Boolean).join(" ")} {...attributes}>
       <label className="zen-list-item__wrapper">
         {leading ? <span className="zen-list-item__leading">{typeof leading === "string" ? nest("Leading", renderIcon(leading)) : nest.slot(leading)}</span> : null}
         <span className="zen-list-item__contents">
-          <span id={titleId} className={`zen-list-item__title ${typographyStyles["Body/Base/Bold"]}`}>{title}</span>
-          {caption ? <span id={captionId} className={`zen-list-item__caption ${typographyStyles["Body/Small/Regular"]}`}>{caption}</span> : null}
+          <span id={titleId} className={listItemTitleClass}>{title}</span>
+          {caption ? <span id={captionId} className={listItemCaptionClass}>{caption}</span> : null}
         </span>
         <span className="zen-list-item__trailing">
           {nest("Toggle-Button", <ToggleButton checked={checked} defaultChecked={defaultChecked} onCheckedChange={onCheckedChange} disabled={disabled} size={toggleSize} name={name} aria-labelledby={titleId} aria-describedby={captionId} />)}

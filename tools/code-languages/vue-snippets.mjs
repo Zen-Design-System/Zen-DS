@@ -3,7 +3,8 @@
 // For each example file whose components (and the library hooks it calls) are all ready in @zen-ds/vue
 // (platforms/vue/code-language.json), the Vue emitter (src/platform/code/vue.ts) must translate it, and every emitted SFC
 // must type-check with vue-tsc beside demo.ts for Vue, as a reader would paste it into a Vue app (vue-project.mjs). An
-// example that uses a component not ported yet is counted, not translated: the Code view names the missing component.
+// example that uses a component not ported yet, or a prop a port leaves for a later wave (a fixture's notPorted), is
+// counted, not translated: the Code view names what is missing.
 // The playgrounds' snippets exist only while the docs render; tests/interaction/code-languages.test.tsx checks them.
 //
 //   node tools/code-languages/vue-snippets.mjs [--print=<page>/<slug>] [--keep]   (step 4 of npm run vue:check)
@@ -59,6 +60,10 @@ for (const file of files) {
     continue;
   }
   const result = emitVue(parse, code, api);
+  // A prop the port leaves for a later wave (a fixture's notPorted: AiChatBubble's actions wait for Tooltip) waits like a
+  // missing component; any other refusal is the emitter's to fix.
+  const later = !result.ok && /^Vue's (\w+) has no (\w+)( slot)? yet$/.exec(result.reason);
+  if (later) { waiting.set(`${later[1]} ${later[2]}`, (waiting.get(`${later[1]} ${later[2]}`) ?? 0) + 1); continue; }
   if (!result.ok) { untranslated.push(`${id}: ${result.reason}`); continue; }
   // An example is a whole module: every name it reads is declared or imported (a playground may be an excerpt).
   if (result.free.length) { untranslated.push(`${id}: reads ${result.free.join(", ")} without declaring them`); continue; }

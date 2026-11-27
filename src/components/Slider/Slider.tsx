@@ -2,19 +2,12 @@ import { useId, type CSSProperties, type ReactElement, type Ref } from "react";
 import { useControllableState } from "../_shared/use-controllable-state";
 import type { IconName } from "../Icon";
 import { renderIcon } from "../_shared/icon";
-import { scaleKey } from "../_shared/scale";
-import { typographyStyles } from "../../tokens/typography.generated";
+import { sliderLimitsClass, sliderModel, type SliderSize, type SliderTheme } from "./model";
 import "./slider.css";
 import "../Icon/core";
 import { dataAttributes } from "../_shared/data-attributes";
 
-export const sliderThemes = ["neutral", "accent", "white"] as const;
-export const sliderSizes = ["small", "medium", "large"] as const;
-export type SliderTheme = (typeof sliderThemes)[number];
-/** CSS / Figma key (the `data-size` value). */
-type SliderSizeKey = (typeof sliderSizes)[number];
-/** Short (canonical) or long Figma spelling — both render the same. */
-export type SliderSize = "sm" | "md" | "lg" | "small" | "medium" | "large";
+export { sliderSizes, sliderThemes, type SliderSize, type SliderTheme } from "./model";
 
 export interface SliderProps {
   value?: number;
@@ -49,11 +42,8 @@ export interface SliderProps {
  * thumb (.Primitives/Slider/Slide-Dot). A native range input on top provides keyboard, pointer and screen-reader support.
  */
 export function Slider({ value, defaultValue = 50, onValueChange, onChange, min = 0, max = 100, step = 1, theme = "neutral", size: sizeProp = "md", disabled = false, icon = "icon-star-93-solid", showLimits = false, valueText, "aria-label": ariaLabel, "aria-labelledby": ariaLabelledBy, className, ref, ...rest }: SliderProps) {
-  const size = scaleKey(sizeProp, sliderSizes);
   const [raw, setValue] = useControllableState({ value, defaultValue, onChange: (next: number) => { onValueChange?.(next); onChange?.(next); }, name: "Slider value" });
-  const current = Math.min(max, Math.max(min, raw));
-  const ratio = max > min ? (current - min) / (max - min) : 0;
-  const resolvedTheme = theme === "white" && size === "small" ? "neutral" : theme;
+  const { size, theme: resolvedTheme, current, ratio, showsIcon } = sliderModel({ value: raw, min, max, size: sizeProp, theme });
   const limitsId = useId();
   return (
     <div {...dataAttributes(rest)} ref={ref} className={["zen-slider", className].filter(Boolean).join(" ")} data-tone={resolvedTheme} data-size={size} data-disabled={disabled ? "true" : undefined} style={{ "--zen-slider-ratio": ratio } as CSSProperties}>
@@ -74,13 +64,13 @@ export function Slider({ value, defaultValue = 50, onValueChange, onChange, min 
         />
         <span className="zen-slider__rail" aria-hidden="true">
           <span className="zen-slider__fill">
-            {icon && size !== "small" ? <span className="zen-slider__icon">{renderIcon(icon)}</span> : null}
+            {icon && showsIcon ? <span className="zen-slider__icon">{renderIcon(icon)}</span> : null}
             <span className="zen-slider__thumb"><span className="zen-slider__knob" /></span>
           </span>
         </span>
       </div>
       {showLimits ? (
-        <span id={limitsId} className={`zen-slider__limits ${typographyStyles["Caption/Regular"]}`}>
+        <span id={limitsId} className={sliderLimitsClass}>
           <span>{min}</span><span>{max}</span>
         </span>
       ) : null}

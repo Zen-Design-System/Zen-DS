@@ -1,11 +1,9 @@
 import { useLayoutEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode, type Ref } from "react";
-import { typographyStyles } from "../../tokens/typography.generated";
 import { BadgeCounter } from "../Badge";
 import { ChipGroup } from "../ChipGroup";
 import type { IconName } from "../Icon";
 import { renderIcon } from "../_shared/icon";
 import { useIconTooltip } from "../Tooltip";
-import { scaleKey } from "../_shared/scale";
 import { useZenLabels } from "../_shared/zen-context";
 import "./segmented.css";
 import { useNested, type NestedOverrides } from "../_shared/nested";
@@ -13,23 +11,9 @@ import { useControllableState } from "../_shared/use-controllable-state";
 import { useMergedRefs } from "../_shared/merge-refs";
 import { dataAttributes } from "../_shared/data-attributes";
 import { usePhoneSheet } from "../_shared/phone-sheet";
+import { resolveSegmentedLevel, revealSelectedSegment, segmentedItemModel, segmentedOptionDisabled, segmentedSize, type SegmentedLevel, type SegmentedSize, type SegmentedState } from "./model";
 
-// Black-Overlay and White-Overlay: the control on a colour band or photo, in static tokens (as Button's overlay levels).
-export const segmentedLevels = ["primary", "secondary", "black-overlay", "white-overlay"] as const;
-// The Figma component set only contains Small and Medium.  Keep the public
-// axis in lockstep with that set so consumers cannot render a non-design
-// variant (the old XSmall branch was a platform-only invention).
-export const segmentedSizes = ["small", "medium"] as const;
-export const segmentedStates = ["default", "hover", "focused", "disabled"] as const;
-/** A Figma level, or `"overlay"`: the default overlay, Black-Overlay. */
-export type SegmentedLevel = (typeof segmentedLevels)[number] | "overlay";
-/** `"overlay"` is the default overlay level, Black-Overlay. */
-const resolveLevel = (level: SegmentedLevel) => (level === "overlay" ? "black-overlay" : level);
-/** CSS / Figma key (the `data-size` value). */
-type SegmentedSizeKey = (typeof segmentedSizes)[number];
-/** Short (canonical) or long Figma spelling — both render the same. */
-export type SegmentedSize = "sm" | "md" | "small" | "medium";
-export type SegmentedState = (typeof segmentedStates)[number];
+export { segmentedLevels, segmentedSizes, segmentedStates, type SegmentedLevel, type SegmentedSize, type SegmentedState } from "./model";
 
 export type SegmentedOption = {
   id: string;
@@ -93,9 +77,9 @@ export interface SegmentedProps {
 export function Segmented({ ref, options, value, defaultValue, onValueChange, onChange, level: levelProp = "secondary", size: sizeProp = "md", children, className, disabled = false, fullWidth = false, "aria-label": ariaLabelProp, overrides, ...rest }: SegmentedProps) {
   const nest = useNested(overrides);
   const t = useZenLabels();
-  const level = resolveLevel(levelProp);
+  const level = resolveSegmentedLevel(levelProp);
   const ariaLabel = ariaLabelProp ?? t.segmentedControl;
-  const size = scaleKey(sizeProp, segmentedSizes);
+  const size = segmentedSize(sizeProp);
   const [selectedValue, select] = useControllableState<string | undefined>({
     value,
     defaultValue: () => defaultValue ?? options?.[0]?.id,
@@ -108,19 +92,7 @@ export function Segmented({ ref, options, value, defaultValue, onValueChange, on
   // A Segmented wider than its container scrolls sideways (segmented.css). When the selection changes (or on mount),
   // bring the selected segment into view inside the group only; scrollIntoView would scroll the page as well.
   useLayoutEffect(() => {
-    const group = groupRef.current;
-    const item = group?.querySelector('.zen-segmented__item[data-selected="true"]');
-    if (!group || !item || item === shownRef.current) return;
-    shownRef.current = item;
-    if (group.scrollWidth <= group.clientWidth) return;
-    const box = group.getBoundingClientRect();
-    const rect = item.getBoundingClientRect();
-    // Rects are in screen pixels; scrollLeft and the padding are in the group's own CSS pixels. They differ under a scaled
-    // ancestor (a device preview's transform), where the segment would stop short of the edge, so convert.
-    const scale = box.width / group.offsetWidth || 1;
-    const inset = (parseFloat(getComputedStyle(group).paddingInlineStart) || 0) * scale;
-    if (rect.left < box.left + inset) group.scrollLeft -= (box.left + inset - rect.left) / scale;
-    else if (rect.right > box.right - inset) group.scrollLeft += (rect.right - (box.right - inset)) / scale;
+    shownRef.current = revealSelectedSegment(groupRef.current, shownRef.current);
   });
   // Phone: chips while the segments do not fit (see above). `needed` is the width the segments take side by side, read
   // while they show, so the chips know when there is room for them again.
@@ -175,13 +147,13 @@ export function Segmented({ ref, options, value, defaultValue, onValueChange, on
   if (chips && options) {
     return (
       <ChipGroup {...dataAttributes(rest)} ref={rootRef} className={["zen-segmented-chips", className].filter(Boolean).join(" ")} size="md" level="primary" aria-label={ariaLabel}
-        options={options.map((option) => ({ value: option.id, label: option.label, leading: option.leading, disabled: disabled || option.disabled || option.state === "disabled" }))}
+        options={options.map((option) => ({ value: option.id, label: option.label, leading: option.leading, disabled: segmentedOptionDisabled(disabled, option) }))}
         value={selectedValue ?? null} onValueChange={select} />
     );
   }
   return (
     <div {...dataAttributes(rest)} ref={rootRef} className={["zen-segmented", className].filter(Boolean).join(" ")} data-level={level} data-size={size} data-full-width={fullWidth ? "true" : undefined} role="group" aria-label={ariaLabel}>
-      {options ? options.map((option) => nest("Item", <SegmentedItem key={option.id} level={levelProp} selected={selectedValue === option.id} disabled={disabled || option.disabled || option.state === "disabled"} leading={option.leading} badge={option.badge} state={disabled ? "disabled" : option.state} size={size} aria-label={option["aria-label"]} onClick={() => select(option.id)}>{option.label}</SegmentedItem>, option.id)) : nest.slot(children)}
+      {options ? options.map((option) => nest("Item", <SegmentedItem key={option.id} level={levelProp} selected={selectedValue === option.id} disabled={segmentedOptionDisabled(disabled, option)} leading={option.leading} badge={option.badge} state={disabled ? "disabled" : option.state} size={size} aria-label={option["aria-label"]} onClick={() => select(option.id)}>{option.label}</SegmentedItem>, option.id)) : nest.slot(children)}
     </div>
   );
 }
@@ -202,24 +174,21 @@ export interface SegmentedItemProps extends ButtonHTMLAttributes<HTMLButtonEleme
 /** One `Primitives/Segmented/Item` (1204:11690). Without a visible label, its `aria-label` shows as the 1s name tooltip. */
 export function SegmentedItem({ selected = false, leading, badge, level: levelProp = "secondary", size: sizeProp = "md", state = "default", className, children, ...props }: SegmentedItemProps) {
   const nest = useNested();
-  const size = scaleKey(sizeProp, segmentedSizes);
   // Icon-only segment (Figma Label=false): its name shows as a tooltip after 1s of hover and at once on keyboard focus.
   const noLabel = children === undefined || children === null || children === false || children === "";
   const iconOnly = noLabel && Boolean(props["aria-label"]);
   const tip = useIconTooltip(iconOnly ? props["aria-label"] : false);
-  const resolvedState = props.disabled || state === "disabled" ? "disabled" : state;
-  // Figma: unselected → Neutral/Subtle; selected Primary → Inverse/Solid; selected Secondary → Neutral/Solid. Overlays:
-  // unselected → On-Color (White/Solid); selected → Neutral/Solid, pinned to Black/Solid in segmented.css for dark mode.
-  const level = resolveLevel(levelProp);
-  const counterTheme = level.endsWith("overlay") && !selected ? "on-color" : selected && level === "primary" ? "inverse" : "neutral";
+  // The state shown, the label's style and the counter's colours (by level and selection) come from model.ts.
+  const item = segmentedItemModel({ level: levelProp, size: sizeProp, state, disabled: props.disabled, selected });
+  const resolvedState = item.state;
   const counter = typeof badge === "number" || typeof badge === "string"
-    ? nest("Badge-Counter", <BadgeCounter size="xsmall" value={badge} theme={counterTheme} background={selected ? "solid" : "subtle"} />)
+    ? nest("Badge-Counter", <BadgeCounter size="xsmall" value={badge} theme={item.counterTheme} background={item.counterBackground} />)
     : badge;
   return (
-    <button {...tip.bind({ ...props })} disabled={resolvedState === "disabled" || props.disabled} type="button" className={["zen-segmented__item", className].filter(Boolean).join(" ")} data-selected={selected ? "true" : "false"} data-size={size} data-state={resolvedState} aria-pressed={selected}>
+    <button {...tip.bind({ ...props })} disabled={resolvedState === "disabled" || props.disabled} type="button" className={["zen-segmented__item", className].filter(Boolean).join(" ")} data-selected={selected ? "true" : "false"} data-size={item.size} data-state={resolvedState} aria-pressed={selected}>
       {leading ? <span className="zen-segmented__leading">{nest("Leading", renderIcon(leading))}</span> : null}
       {/* An empty label ("" as well as null) renders no label box, so an icon-only segment centres its icon. */}
-      {!noLabel ? <span className={`zen-segmented__label ${typographyStyles[size === "small" ? "Body/Small/Bold" : "Body/Base/Bold"]}`}>{children}</span> : null}
+      {!noLabel ? <span className={item.labelClass}>{children}</span> : null}
       {counter !== undefined && counter !== null && counter !== false ? <span className="zen-segmented__badge">{counter}</span> : null}
       {tip.tooltip}
     </button>

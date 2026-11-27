@@ -7,7 +7,6 @@ const rows = [
 const press = () => undefined;
 
 export default {
-  // ToggleListItem waits for Toggle (wave 2).
   List: {
     base: { "aria-label": "Updates", children: rows },
     cases: [{ id: "inbox", class: "wide", "data-testid": "list" }, { inset: "compact", $label: "deprecated inset" }],
@@ -49,6 +48,22 @@ export default {
       { width: 320, alignSelf: "start", style: { marginTop: "8px" } },
       { span: "full", rowSpan: 2, $label: "span outside a Grid" },
       { class: "panel", "data-testid": "box" },
+    ],
+  },
+  // The docs' switch row: "Daily digest", one email at 8:00 am.
+  ToggleListItem: {
+    base: { title: "Daily digest", caption: "One email at 8:00 am" },
+    cases: [
+      { checked: false, $label: "controlled off" },
+      { checked: false, defaultChecked: true, $label: "checked wins over defaultChecked" },
+      { caption: undefined, $label: "no caption: nothing describes the switch" },
+      { leading: "icon-calendar-line", $label: "a leading icon name" },
+      { leading: { $: "DockIcon", icon: "icon-calendar-line", size: "md", background: "subtle" }, $label: "a leading Dock Icon" },
+      { disabled: true, checked: true, $label: "disabled on" },
+      { toggleSize: "xl", checked: true, $label: "an xlarge switch, on" },
+      { name: "digest", $label: "a form name" },
+      { title: { $: "strong", children: "Digest" }, caption: { $: "em", children: "Daily" }, $label: "node title and caption" },
+      { as: "div", id: "digest", class: "row", style: { marginTop: "4px" }, "data-testid": "digest", "aria-label": "Digest row", $label: "attributes on the root" },
     ],
   },
 } satisfies ParitySpec;

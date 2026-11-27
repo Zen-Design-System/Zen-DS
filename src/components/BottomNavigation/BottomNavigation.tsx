@@ -7,20 +7,13 @@ import { useLiquidGlass } from "../_shared/liquid-glass";
 import { ProgressiveBlur } from "../_shared/progressive-blur";
 import { slotItems } from "../_shared/slots";
 import { useZenLabels } from "../_shared/zen-context";
-import { typographyStyles } from "../../tokens/typography.generated";
 import "./bottom-navigation.css";
 import { useNested, type NestedOverrides } from "../_shared/nested";
 import { dataAttributes } from "../_shared/data-attributes";
 
-/** Figma Bottom-Navigation/Mobile: Default (full-width bar) · Floating (Surface/Glass pill) · Floating-Glass (Liquid-Glass pill). */
-export type BottomNavigationType = "default" | "floating" | "floating-glass";
-/** Figma item Theme colour family. */
-export type BottomNavigationTheme = "neutral" | "accent";
-/** Floating item selection style (Figma Theme Neutral · Neutral-Surface · Neutral-Solid, and the Accent equivalents). */
-export type BottomNavigationSelection = "subtle" | "surface" | "solid";
-/** Figma .Primitives/Bottom-Navigation Theme for the floating action (Default · Primary · Accent; Glass on Floating-Glass).
- *  Unset: Primary, except on Floating-Glass, where "default" is Figma's Glass action. */
-export type BottomNavigationActionTheme = "default" | "primary" | "accent";
+import { bottomNavigationActionTheme, bottomNavigationLabelClass, bottomNavigationSelection, type BottomNavigationActionTheme, type BottomNavigationSelection, type BottomNavigationTheme, type BottomNavigationType } from "./model";
+
+export type { BottomNavigationActionTheme, BottomNavigationSelection, BottomNavigationTheme, BottomNavigationType } from "./model";
 
 export interface BottomNavigationItem {
   id: string;
@@ -98,11 +91,11 @@ export function BottomNavigation({ items: itemsProp, children, value, onValueCha
   const ariaLabel = ariaLabelProp ?? t.mainTabs;
   const items: BottomNavigationItem[] = itemsProp ?? slotItems(children, BottomNavigationItem).map(({ slotKey, ...item }, index) => ({ ...item, id: item.id ?? slotKey ?? String(index) }));
   // Figma defaults: Floating selects on Surface (Neutral-Surface), Floating-Glass on Active/Subtle (Neutral).
-  const selection = selectionProp ?? (type === "floating-glass" ? "subtle" : "surface");
+  const selection = bottomNavigationSelection(type, selectionProp);
   const floating = type !== "default";
   // Figma's defaults: Floating's Action is Theme=Primary, Floating-Glass's the Glass one ("default" here), the Default
   // bar's action Primary (user 2026-10-19: "Update bottom navigation từ Figma lên Studio").
-  const actionTheme = action?.theme ?? (type === "floating-glass" ? "default" : "primary");
+  const actionTheme = bottomNavigationActionTheme(type, action?.theme);
   // Figma Floating-Glass (9017:42257): the Container (9017:42211) and the CTA (9017:42216) take the effect style
   // Liquid-Glass/Normal (GLASS frost 4, refraction 0.8, depth 20, light 0.8; _shared/liquid-glass.ts). The selected item
   // (Items/Floating-Glass Select=Yes, 9018:43918) is Active/Neutral/Subtle with a lightless GLASS (light 0) of its own,
@@ -127,7 +120,7 @@ export function BottomNavigation({ items: itemsProp, children, value, onValueCha
                 {nest.at("Item", item.id)("Icon", renderIcon(selected && item.selectedIcon ? item.selectedIcon : item.icon))}
                 {item.dot ? <NotificationDot className="zen-bottom-nav__dot" /> : null}
               </span>
-              {showLabels ? <span className={`zen-bottom-nav__label ${typographyStyles[floating && selected ? "Label/Small/Bold" : "Label/Small/Medium"]}`}>{item.label}</span> : null}
+              {showLabels ? <span className={bottomNavigationLabelClass(floating, selected)}>{item.label}</span> : null}
             </TipButton>
           </li>
         );

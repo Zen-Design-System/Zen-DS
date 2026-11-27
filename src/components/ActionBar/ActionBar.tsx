@@ -5,13 +5,9 @@ import { useNested, type NestedOverrides } from "../_shared/nested";
 import { ProgressiveBlur } from "../_shared/progressive-blur";
 import { useMergedRefs } from "../_shared/merge-refs";
 import { useIsomorphicLayoutEffect } from "../_shared/use-isomorphic-layout-effect";
+import { actionBarButtonSize, actionBarDefaultLevels, actionBarNarrow, actionBarRole, type ActionBarDirection, type ActionBarPosition, type ActionBarSurface } from "./model";
 
-export const actionBarPositions = ["sticky", "fixed", "static"] as const;
-export type ActionBarPosition = (typeof actionBarPositions)[number];
-export const actionBarDirections = ["vertical", "horizontal"] as const;
-export type ActionBarDirection = (typeof actionBarDirections)[number];
-export const actionBarSurfaces = ["default", "alt", "glass", "none"] as const;
-export type ActionBarSurface = (typeof actionBarSurfaces)[number];
+export { actionBarDirections, actionBarPositions, actionBarSurfaces, type ActionBarDirection, type ActionBarPosition, type ActionBarSurface } from "./model";
 
 /** A button the ActionBar renders itself (Large when vertical or on a phone-width horizontal bar, Medium on a wider horizontal
  * bar), in the right order. */
@@ -109,7 +105,7 @@ export function ActionBar({ position = "sticky", direction = "vertical", surface
   useIsomorphicLayoutEffect(() => {
     const element = barRef.current;
     if (direction !== "horizontal" || !element || typeof ResizeObserver === "undefined") { setNarrow(false); return undefined; }
-    const update = () => setNarrow(element.clientWidth > 0 && element.clientWidth < 480);
+    const update = () => setNarrow(actionBarNarrow(element.clientWidth));
     update();
     const observer = new ResizeObserver(update);
     observer.observe(element);
@@ -117,15 +113,14 @@ export function ActionBar({ position = "sticky", direction = "vertical", surface
   }, [direction]);
 
   // Phone-width bars keep the Large touch size in both directions; only a wide horizontal bar uses Medium.
-  const size = direction === "vertical" || narrow ? "lg" : "md";
-  const primary = primaryAction ? nest("Primary", actionButton(primaryAction, "primary", size)) : null;
-  const secondary = secondaryAction ? nest("Secondary", actionButton(secondaryAction, "tertiary", size)) : null;
-  const named = Boolean(rest["aria-label"] || rest["aria-labelledby"]);
+  const size = actionBarButtonSize(direction, narrow);
+  const primary = primaryAction ? nest("Primary", actionButton(primaryAction, actionBarDefaultLevels.primary, size)) : null;
+  const secondary = secondaryAction ? nest("Secondary", actionButton(secondaryAction, actionBarDefaultLevels.secondary, size)) : null;
   return (
     <>
       {position === "fixed" ? <div className="zen-action-bar-spacer" style={{ height: spacer }} aria-hidden="true" /> : null}
       <div
-        role={named ? "group" : undefined}
+        role={actionBarRole(rest["aria-label"], rest["aria-labelledby"])}
         {...rest}
         ref={setRef}
         className={["zen-action-bar", className].filter(Boolean).join(" ")}

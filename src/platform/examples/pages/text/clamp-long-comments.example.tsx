@@ -2,10 +2,10 @@ import { useId, useState } from "react";
 import { Avatar, Button, Card, Heading, Stack, Text } from "@zen-ds/react";
 import { TODAY, daysFromToday, formatRelative, initials, people, type Person, type PersonId } from "../../data";
 
-/** A person as Avatar props: their photo, or initials on their steady theme. The text beside it already names them. */
+/** A person's Avatar: their photo, or initials on their steady theme. The text beside it already names them. */
 const avatarOf = (person: Person) => person.photo
-  ? { theme: "photo" as const, src: person.photo, alt: "" }
-  : { theme: person.theme, alt: "", children: initials(person.name) };
+  ? <Avatar size="md" theme="photo" src={person.photo} alt="" />
+  : <Avatar size="md" theme={person.theme} alt="">{initials(person.name)}</Avatar>;
 const minutesAgo = (minutes: number) => new Date(TODAY.getTime() - minutes * 60_000);
 
 type Comment = { id: string; author: PersonId; at: Date; text: string };
@@ -18,34 +18,11 @@ const comments: Comment[] = [
 /** Longer than this, a comment runs past three lines in the card, so it gets Show more. */
 const CLAMP_FROM = 160;
 
-function CommentItem({ comment }: { comment: Comment }) {
-  const [expanded, setExpanded] = useState(false);
-  const author = people[comment.author];
-  const textId = useId();
-  const long = comment.text.length > CLAMP_FROM;
-  return (
-    <Stack as="li" direction="row" gap="sm" align="start">
-      <Avatar size="md" {...avatarOf(author)} />
-      <Stack gap="xs" width="fill">
-        {/* Weight sets the name apart and tone quiets the time; the sizes stay. */}
-        <Stack direction="row" gap="2xs" align="baseline" wrap>
-          <Text as="span" textStyle="Body/Small/Bold">{author.name}</Text>
-          <Text as="span" textStyle="Caption/Regular" tone="light">{formatRelative(comment.at)}</Text>
-        </Stack>
-        {/* Clamped, the whole comment stays in the DOM, so a screen reader still reads it in full. */}
-        <Text id={textId} truncate={expanded ? undefined : 3}>{comment.text}</Text>
-        {long ? (
-          <Stack align="start"><Button level="tertiary" size="sm" aria-expanded={expanded} aria-controls={textId} onClick={() => setExpanded(!expanded)}>
-            {expanded ? "Show less" : "Show more"}
-          </Button></Stack>
-        ) : null}
-      </Stack>
-    </Stack>
-  );
-}
-
 export default function Comments() {
   const titleId = useId();
+  // The comments shown in full; the rest stay clamped to three lines.
+  const [expanded, setExpanded] = useState<string[]>([]);
+  const toggle = (id: string) => setExpanded(expanded.includes(id) ? expanded.filter((item) => item !== id) : [...expanded, id]);
   return (
     <Card as="section" theme="default" aria-labelledby={titleId}>
       <Stack gap="md">
@@ -54,7 +31,30 @@ export default function Comments() {
           <Text textStyle="Body/Small/Regular" tone="base">PHIN-214 · Design the points history screen</Text>
         </Stack>
         <Stack as="ul" gap="md" aria-labelledby={titleId}>
-          {comments.map((comment) => <CommentItem key={comment.id} comment={comment} />)}
+          {comments.map((comment) => {
+            const author = people[comment.author];
+            const open = expanded.includes(comment.id);
+            const textId = `${titleId}-${comment.id}`;
+            return (
+              <Stack key={comment.id} as="li" direction="row" gap="sm" align="start">
+                {avatarOf(author)}
+                <Stack gap="xs" width="fill">
+                  {/* Weight sets the name apart and tone quiets the time; the sizes stay. */}
+                  <Stack direction="row" gap="2xs" align="baseline" wrap>
+                    <Text as="span" textStyle="Body/Small/Bold">{author.name}</Text>
+                    <Text as="span" textStyle="Caption/Regular" tone="light">{formatRelative(comment.at)}</Text>
+                  </Stack>
+                  {/* Clamped, the whole comment stays in the DOM, so a screen reader still reads it in full. */}
+                  <Text id={textId} truncate={open ? undefined : 3}>{comment.text}</Text>
+                  {comment.text.length > CLAMP_FROM ? (
+                    <Stack align="start"><Button level="tertiary" size="sm" aria-expanded={open} aria-controls={textId} onClick={() => toggle(comment.id)}>
+                      {open ? "Show less" : "Show more"}
+                    </Button></Stack>
+                  ) : null}
+                </Stack>
+              </Stack>
+            );
+          })}
         </Stack>
       </Stack>
     </Card>

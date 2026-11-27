@@ -1,36 +1,12 @@
 import { useId, type ReactNode, type Ref } from "react";
 import { Icon } from "../Icon";
-import { scaleKey } from "../_shared/scale";
-import { typographyStyles, type TypographyStyleName } from "../../tokens/typography.generated";
 import "./accordion.css";
 import "../Icon/core";
 import { useControllableState } from "../_shared/use-controllable-state";
 import { dataAttributes } from "../_shared/data-attributes";
+import { accordionModel, type AccordionContentWidth, type AccordionSize, type AccordionTheme } from "./model";
 
-export const accordionSizes = ["small", "medium", "large", "xlarge"] as const;
-export const accordionThemes = ["divider", "box"] as const;
-export const accordionContentWidths = ["title", "full"] as const;
-/** CSS / Figma key (the `data-size` value). */
-type AccordionSizeKey = (typeof accordionSizes)[number];
-/** Short (canonical) or long Figma spelling — both render the same. */
-export type AccordionSize = "sm" | "md" | "lg" | "xl" | "small" | "medium" | "large" | "xlarge";
-export type AccordionTheme = (typeof accordionThemes)[number];
-export type AccordionContentWidth = (typeof accordionContentWidths)[number];
-
-/** Figma .Primitives/Accordion/Content Title text style per size. */
-const titleStyle: Record<AccordionSizeKey, TypographyStyleName> = {
-  small: "Body/Base/Bold",
-  medium: "Heading/Subheading",
-  large: "Heading/4",
-  xlarge: "Heading/3",
-};
-/** Figma .Primitives/Accordion/Content/Text per size: Body/Base/Regular, Small Body/Small/Regular. */
-const contentStyle: Record<AccordionSizeKey, TypographyStyleName> = {
-  small: "Body/Small/Regular",
-  medium: "Body/Base/Regular",
-  large: "Body/Base/Regular",
-  xlarge: "Body/Base/Regular",
-};
+export { accordionContentWidths, accordionSizes, accordionThemes, type AccordionContentWidth, type AccordionSize, type AccordionTheme } from "./model";
 
 export interface AccordionProps {
   /** Ref to the root `.zen-accordion` element. */
@@ -82,24 +58,21 @@ export interface AccordionProps {
  * layout matches Figma; the trigger radius is box radius − inset (concentric corners), and the focus ring sits inside it.
  */
 export function Accordion({ ref, title, headingLevel = 3, children, size: sizeProp = "md", theme = "divider", contentWidth = "title", expanded, defaultExpanded = false, onExpandedChange, className, ...rest }: AccordionProps) {
-  const size = scaleKey(sizeProp, accordionSizes);
-  const Heading = `h${headingLevel}` as "h2" | "h3" | "h4" | "h5" | "h6";
   const [isExpanded, setExpanded] = useControllableState({ value: expanded, defaultValue: defaultExpanded, onChange: onExpandedChange, name: "Accordion expanded" });
   const id = useId();
-  const panelId = `${id}-panel`;
-  const triggerId = `${id}-trigger`;
+  const { heading: Heading, attributes, titleClass, contentClass, triggerId, panelId } = accordionModel({ size: sizeProp, theme, contentWidth, headingLevel, expanded: isExpanded, id });
   const toggle = () => setExpanded(!isExpanded);
   return (
-    <div {...dataAttributes(rest)} ref={ref} className={["zen-accordion", className].filter(Boolean).join(" ")} data-size={size} data-tone={theme} data-content-width={contentWidth === "full" ? "full" : undefined} data-expanded={isExpanded ? "true" : "false"}>
+    <div {...dataAttributes(rest)} ref={ref} className={["zen-accordion", className].filter(Boolean).join(" ")} {...attributes}>
       <Heading className="zen-accordion__heading">
         <button id={triggerId} type="button" className="zen-accordion__trigger" aria-expanded={isExpanded} aria-controls={panelId} onClick={toggle}>
-          <span className={`zen-accordion__title ${typographyStyles[titleStyle[size]]}`}>{title}</span>
+          <span className={titleClass}>{title}</span>
           <span className="zen-accordion__icon" aria-hidden="true"><Icon name="icon-chevron-down-line" decorative /></span>
         </button>
       </Heading>
       <div id={panelId} className="zen-accordion__panel" role="region" aria-labelledby={triggerId} inert={!isExpanded || undefined}>
         <div className="zen-accordion__panel-inner">
-          <div className={`zen-accordion__content ${typographyStyles[contentStyle[size]]}`}>{children}</div>
+          <div className={contentClass}>{children}</div>
         </div>
       </div>
     </div>

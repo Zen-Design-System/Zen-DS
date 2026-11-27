@@ -143,7 +143,8 @@ function parseHtml(html) {
           j += 1; // a stray character: skip it
           continue;
         }
-        node.attrs.push([name, decode(value)]);
+        // HTML attribute names ignore case (React writes srcSet, Vue srcset), and a parser fixes SVG's case anyway.
+        node.attrs.push([name.toLowerCase(), decode(value)]);
       }
       current().children.push(node);
       if (!selfClosing && !VOID.has(node.tag.toLowerCase())) stack.push(node);
@@ -183,12 +184,16 @@ function styleDeclarations(style) {
 
 const REFERENCE_ATTRS = new Set(["for", "aria-labelledby", "aria-describedby", "aria-controls", "aria-owns", "aria-activedescendant", "aria-details", "aria-errormessage", "headers", "list", "form"]);
 
-/** React's useId («r1», _r_1_) and Vue's (v-0) differ: ids become #1, #2… in document order, references follow. */
+/**
+ * React's useId («r1», _r_1_) and Vue's (v-0) differ: ids become #1, #2… in document order, references follow. A radio
+ * group's `name` made by useId (Rating, OpinionScale) counts as one; a name the caller passes stays as written.
+ */
+const GENERATED_ID = /^(_R_\w+_|_r_\w+_|«r\w+»|:r\w+:|v-[\w-]+)$/;
 function canonicalIds(tree) {
   const ids = new Map();
   const collect = (node) => {
     if (typeof node === "string") return;
-    for (const [name, value] of node.attrs) if (name === "id" && !ids.has(value)) ids.set(value, `#${ids.size + 1}`);
+    for (const [name, value] of node.attrs) if ((name === "id" || (name === "name" && GENERATED_ID.test(value))) && !ids.has(value)) ids.set(value, `#${ids.size + 1}`);
     node.children.forEach(collect);
   };
   collect(tree);
@@ -197,6 +202,7 @@ function canonicalIds(tree) {
     if (typeof node === "string") return;
     node.attrs = node.attrs.map(([name, value]) => {
       if (name === "id") return [name, map(value)];
+      if (name === "name") return [name, GENERATED_ID.test(value) ? map(value) : value];
       if (REFERENCE_ATTRS.has(name)) return [name, value.split(/\s+/).filter(Boolean).map(map).join(" ")];
       let out = value.replace(/url\(\s*['"]?#([^)'"]+)['"]?\s*\)/g, (_m, id) => `url(${ids.has(id) ? ids.get(id) : `#${id}`})`);
       if ((name === "href" || name === "xlink:href") && out.startsWith("#") && ids.has(out.slice(1))) out = ids.get(out.slice(1));
@@ -465,7 +471,9 @@ if (!ONLY) {
   const text = [
     "{",
     `  "$comment": "Written by tools/code-languages/vue-parity.mjs --write: the Vue components whose API and DOM match React (the Code view's status manifest reads ready/markup), what @zen-ds/vue exports, and each ready component's props, emits and slots (the Vue emitter reads them).",`,
-    `  "ready": ${JSON.stringify([...ready].sort())},`,
+    // The status manifest lists documented components only: BottomNavigationItem (a child that renders nothing) is ready,
+    // and the emitter reads its API below, but the Code view counts it with BottomNavigation.
+    `  "ready": ${JSON.stringify([...ready].filter((name) => propsOf.has(name)).sort())},`,
     '  "markup": [],',
     `  "exports": ${JSON.stringify(Object.keys(lib.zenVue).sort())},`,
     `  "types": ${JSON.stringify(vueTypes())},`,

@@ -4,9 +4,9 @@ import { useIsomorphicLayoutEffect } from "../_shared/use-isomorphic-layout-effe
 import { useMergedRefs } from "../_shared/merge-refs";
 import "./description-list.css";
 import { dataAttributes } from "../_shared/data-attributes";
+import { descriptionItemModel, descriptionListAttributes, descriptionListKey, descriptionListNarrow, descriptionListWatchesWidth, type DescriptionListLayout } from "./model";
 
-export const descriptionListLayouts = ["inline", "stacked"] as const;
-export type DescriptionListLayout = (typeof descriptionListLayouts)[number];
+export { descriptionListLayouts, type DescriptionListLayout } from "./model";
 
 /** One term → description pair of a DescriptionList (`items`). */
 export interface DescriptionListItem {
@@ -43,10 +43,11 @@ export interface DescriptionItemProps {
  *   <DescriptionItem term="Total" description="$321.90" emphasis />
  */
 export function DescriptionItem({ term, description, action, emphasis = false, className, ref, ...rest }: DescriptionItemProps) {
+  const row = descriptionItemModel(emphasis, Boolean(action));
   return (
-    <div {...dataAttributes(rest)} ref={ref} className={["zen-description-list__item", className].filter(Boolean).join(" ")} data-emphasis={emphasis ? "true" : undefined} data-action={action ? "true" : undefined}>
-      <Text as="dt" className="zen-description-list__term" textStyle={emphasis ? "Body/Base/Bold" : "Body/Small/Regular"} tone={emphasis ? "strongest" : "light"}>{term}</Text>
-      <Text as="dd" className="zen-description-list__description" textStyle={emphasis ? "Body/Base/Bold" : "Body/Base/Medium"}>{description}</Text>
+    <div {...dataAttributes(rest)} ref={ref} className={["zen-description-list__item", className].filter(Boolean).join(" ")} {...row.attributes}>
+      <Text as="dt" className="zen-description-list__term" textStyle={row.termStyle} tone={row.termTone}>{term}</Text>
+      <Text as="dd" className="zen-description-list__description" textStyle={row.descriptionStyle}>{description}</Text>
       {action ? <dd className="zen-description-list__action">{action}</dd> : null}
     </div>
   );
@@ -73,8 +74,6 @@ export interface DescriptionListProps extends Omit<HTMLAttributes<HTMLDListEleme
   ref?: Ref<HTMLDListElement>;
 }
 
-const keyOf = (item: DescriptionListItem, index: number) => item.id ?? (typeof item.term === "string" ? `${item.term}-${index}` : String(index));
-
 /**
  * A semantic description list (dl) of term → description pairs: order summaries and receipts, profile details, specs
  * and metadata. Figma: Description List (14859:79180, Layout × Divider, an Items slot) built from
@@ -90,8 +89,8 @@ export function DescriptionList({ items = [], layout = "inline", divider = false
   // Inline rows stack under `stackBelow` px of their own width (a card, sheet or table cell), not the viewport's.
   useIsomorphicLayoutEffect(() => {
     const element = localRef.current;
-    if (!element || layout !== "inline" || !stackBelow || typeof ResizeObserver === "undefined") { setNarrow(false); return undefined; }
-    const update = () => setNarrow(element.clientWidth > 0 && element.clientWidth < stackBelow);
+    if (!element || !descriptionListWatchesWidth(layout, stackBelow) || typeof ResizeObserver === "undefined") { setNarrow(false); return undefined; }
+    const update = () => setNarrow(descriptionListNarrow(element.clientWidth, stackBelow));
     update();
     const observer = new ResizeObserver(update);
     observer.observe(element);
@@ -102,11 +101,9 @@ export function DescriptionList({ items = [], layout = "inline", divider = false
       {...rest}
       ref={setRef}
       className={["zen-description-list", className].filter(Boolean).join(" ")}
-      data-layout={layout}
-      data-stacked={layout === "inline" && narrow ? "true" : undefined}
-      data-divider={divider ? "true" : undefined}
+      {...descriptionListAttributes(layout, divider, narrow)}
     >
-      {items.map((item, index) => <DescriptionItem key={keyOf(item, index)} term={item.term} description={item.description} action={item.action} emphasis={item.emphasis} />)}
+      {items.map((item, index) => <DescriptionItem key={descriptionListKey(item, index)} term={item.term} description={item.description} action={item.action} emphasis={item.emphasis} />)}
       {children}
     </dl>
   );

@@ -2,20 +2,15 @@ import { useRef, useState, type CSSProperties, type ImgHTMLAttributes, type Reac
 import { Icon } from "../Icon";
 import { SkeletonShape } from "../Skeleton";
 import { Text } from "../Text";
-import { normalizeScale, scaleTokenSuffix, type ZenCornerRadius, type ZenScale, type ZenScaleInput } from "../_shared/scale";
-import { cornerRadiusValue, type CornerRadiusProps } from "../_shared/corners";
+import { type ZenCornerRadius } from "../_shared/scale";
+import { type CornerRadiusProps } from "../_shared/corners";
 import "./image.css";
 import { useIsomorphicLayoutEffect } from "../_shared/use-isomorphic-layout-effect";
 import { useMergedRefs } from "../_shared/merge-refs";
 import "../Icon/core";
+import { imageMediaModel, imageRootModel, imageStatusOf, settledImage, thumbnailModel, type ImageFit, type ImageLoadResult, type ImageRatio, type ImageStatus, type ThumbnailShape, type ThumbnailSize } from "./model";
 
-export const imageRatios = ["1:1", "4:3", "3:2", "16:9", "3:4"] as const;
-export type ImageRatioName = (typeof imageRatios)[number];
-/** A named ratio, or width ÷ height as a number (e.g. 2.35). */
-export type ImageRatio = ImageRatioName | number;
-export const imageFits = ["cover", "contain"] as const;
-export type ImageFit = (typeof imageFits)[number];
-export type ImageStatus = "loading" | "loaded" | "error";
+export { imageFits, imageRatios, thumbnailShapes, type ImageFit, type ImageRatio, type ImageRatioName, type ImageStatus, type ThumbnailShape, type ThumbnailSize } from "./model";
 
 /** Native img attributes passed to the picture (srcSet, sizes, decoding, crossOrigin, referrerPolicy, fetchPriority, onLoad, onError…). */
 type ImgAttributes = Omit<ImgHTMLAttributes<HTMLImageElement>, "src" | "alt" | "loading" | "width" | "height" | "children" | "className" | "style" | "placeholder">;
@@ -23,32 +18,30 @@ type ImgAttributes = Omit<ImgHTMLAttributes<HTMLImageElement>, "src" | "alt" | "
 /** Load state of `src`: loading until the browser reports load or error (a cached image is read on mount). */
 function useImageStatus(src: string | undefined, onLoad?: ImgAttributes["onLoad"], onError?: ImgAttributes["onError"]) {
   const imgRef = useRef<HTMLImageElement | null>(null);
-  const [result, setResult] = useState<{ src: string; status: "loaded" | "error" } | null>(null);
-  const status: ImageStatus = !src ? "loading" : result?.src === src ? result.status : "loading";
+  const [result, setResult] = useState<ImageLoadResult | null>(null);
+  const status: ImageStatus = imageStatusOf(src, result);
   useIsomorphicLayoutEffect(() => {
-    const img = imgRef.current;
-    if (!src || !img || !img.complete) return;
     // Already decoded (cache) or already failed before React listened.
-    setResult({ src, status: img.naturalWidth > 0 ? "loaded" : "error" });
+    const settled = settledImage(src, imgRef.current);
+    if (settled) setResult(settled);
   }, [src]);
   const handleLoad = (event: SyntheticEvent<HTMLImageElement>) => { if (src) setResult({ src, status: "loaded" }); onLoad?.(event); };
   const handleError = (event: SyntheticEvent<HTMLImageElement>) => { if (src) setResult({ src, status: "error" }); onError?.(event); };
   return { imgRef, status, handleLoad, handleError };
 }
 
-const ratioValue = (ratio: ImageRatio | undefined) => ratio === undefined ? undefined : typeof ratio === "number" ? String(ratio) : ratio.replace(":", " / ");
-
 /** The picture, its Skeleton while loading and the neutral placeholder (image icon) when it fails. */
 function ImageMedia({ src, alt, loading, fit, status, imgRef, handleLoad, handleError, imgProps }: {
   src?: string; alt: string; loading: "lazy" | "eager"; fit: ImageFit; status: ImageStatus;
   imgRef: (node: HTMLImageElement | null) => void; handleLoad: (event: SyntheticEvent<HTMLImageElement>) => void; handleError: (event: SyntheticEvent<HTMLImageElement>) => void; imgProps: ImgAttributes;
 }) {
+  const media = imageMediaModel({ src, alt, status });
   return (
     <>
-      {src && status !== "error" ? <img {...imgProps} ref={imgRef} className="zen-image__img" src={src} alt={alt} loading={loading} decoding="async" data-fit={fit} onLoad={handleLoad} onError={handleError} /> : null}
-      {status === "loading" ? <SkeletonShape shape="rectangle" className="zen-image__skeleton" /> : null}
-      {status === "error"
-        ? <span className="zen-image__fallback" role={alt ? "img" : undefined} aria-label={alt || undefined} aria-hidden={alt ? undefined : true}><Icon name="icon-image-line" decorative /></span>
+      {media.showsImage ? <img {...imgProps} ref={imgRef} className="zen-image__img" src={src} alt={alt} loading={loading} decoding="async" data-fit={fit} onLoad={handleLoad} onError={handleError} /> : null}
+      {media.showsSkeleton ? <SkeletonShape shape="rectangle" className="zen-image__skeleton" /> : null}
+      {media.showsFallback
+        ? <span className="zen-image__fallback" {...media.fallbackAttributes}><Icon name="icon-image-line" decorative /></span>
         : null}
     </>
   );
@@ -105,9 +98,9 @@ export function Image({ src, alt, ratio, fit = "cover", frame = true, radius = "
   const { imgRef, status, handleLoad, handleError } = useImageStatus(src, onLoad, onError);
   const setRef = useMergedRefs(imgRef, ref);
   const Root = caption ? "figure" : "div";
-  const vars = { "--zen-image-ratio": ratioValue(ratio), "--zen-image-radius": cornerRadiusValue(radius, { radiusTopLeft, radiusTopRight, radiusBottomRight, radiusBottomLeft }) } as CSSProperties;
+  const root = imageRootModel({ ratio, fit, frame, radius, radiusTopLeft, radiusTopRight, radiusBottomRight, radiusBottomLeft, status });
   return (
-    <Root className={["zen-image", className].filter(Boolean).join(" ")} data-status={status} data-fit={fit} data-ratio={ratio === undefined ? undefined : "true"} data-frame={frame ? undefined : "none"} style={{ ...vars, ...style }}>
+    <Root className={["zen-image", className].filter(Boolean).join(" ")} {...root.attributes} style={{ ...(root.vars as CSSProperties), ...style }}>
       <div className="zen-image__frame">
         <ImageMedia src={src} alt={alt} loading={loading} fit={fit} status={status} imgRef={setRef} handleLoad={handleLoad} handleError={handleError} imgProps={imgProps} />
       </div>
@@ -115,11 +108,6 @@ export function Image({ src, alt, ratio, fit = "cover", frame = true, radius = "
     </Root>
   );
 }
-
-export const thumbnailShapes = ["rounded", "circle", "square"] as const;
-export type ThumbnailShape = (typeof thumbnailShapes)[number];
-/** Figma Image-Size steps: 3xs 16 · 2xs 20 · xs 24 · sm 32 · md 40 · lg 48 · xl 56 · 2xl 80 · 3xl 112 (compact density). */
-export type ThumbnailSize = ZenScaleInput;
 
 export interface ThumbnailProps extends Omit<ImgHTMLAttributes<HTMLImageElement>, "src" | "alt" | "loading" | "width" | "height" | "children" | "className" | "style" | "placeholder"> {
   /** Image URL. While it is undefined the Skeleton shows. */
@@ -145,19 +133,6 @@ export interface ThumbnailProps extends Omit<ImgHTMLAttributes<HTMLImageElement>
   ref?: Ref<HTMLImageElement>;
 }
 
-/** Radius per size for shape="rounded", following Avatar/Single (Square): 4 → 8 → 12 → 16 → 20 → 28. */
-const thumbnailRadius: Record<ZenScale, string> = {
-  "3xs": "var(--zen-corner-radius-xsmall, 4px)",
-  "2xs": "var(--zen-corner-radius-xsmall, 4px)",
-  xs: "var(--zen-corner-radius-xsmall, 4px)",
-  sm: "var(--zen-corner-radius-small, 8px)",
-  md: "var(--zen-corner-radius-base, 12px)",
-  lg: "var(--zen-corner-radius-base, 12px)",
-  xl: "var(--zen-corner-radius-large, 16px)",
-  "2xl": "var(--zen-corner-radius-xlarge, 20px)",
-  "3xl": "var(--zen-corner-radius-3-xlarge, 28px)",
-};
-
 /**
  * A fixed square picture for list rows, tables and pickers, sized on the Figma Image-Size scale (the same steps as
  * Avatar). Same loading (Skeleton) and error (image icon placeholder) behaviour as Image.
@@ -167,14 +142,9 @@ const thumbnailRadius: Record<ZenScale, string> = {
 export function Thumbnail({ src, alt, size = "md", shape = "rounded", fit = "cover", loading = "lazy", className, style, onLoad, onError, ref, ...imgProps }: ThumbnailProps) {
   const { imgRef, status, handleLoad, handleError } = useImageStatus(src, onLoad, onError);
   const setRef = useMergedRefs(imgRef, ref);
-  const step = normalizeScale(size) as ZenScale;
-  const known = step in scaleTokenSuffix;
-  const vars = {
-    "--zen-thumbnail-size": known ? `var(--zen-image-size-${scaleTokenSuffix[step]})` : undefined,
-    "--zen-image-radius": shape === "circle" ? "var(--zen-corner-radius-rounded, 1000px)" : shape === "square" ? "0" : known ? thumbnailRadius[step] : undefined,
-  } as CSSProperties;
+  const thumb = thumbnailModel({ size, shape, status });
   return (
-    <span className={["zen-thumbnail", className].filter(Boolean).join(" ")} data-status={status} data-size={known ? step : undefined} data-shape={shape} style={{ ...vars, ...style }}>
+    <span className={["zen-thumbnail", className].filter(Boolean).join(" ")} {...thumb.attributes} style={{ ...(thumb.vars as CSSProperties), ...style }}>
       <ImageMedia src={src} alt={alt} loading={loading} fit={fit} status={status} imgRef={setRef} handleLoad={handleLoad} handleError={handleError} imgProps={imgProps} />
     </span>
   );

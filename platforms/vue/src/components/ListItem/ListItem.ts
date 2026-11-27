@@ -1,4 +1,4 @@
-import { defineComponent, h, type PropType, type SlotsType, type VNodeArrayChildren, type VNodeChild } from "vue";
+import { defineComponent, h, useId, type PropType, type SlotsType, type VNodeArrayChildren, type VNodeChild } from "vue";
 import {
   layoutSizing,
   listBoxModel,
@@ -8,6 +8,7 @@ import {
   listItemValueCaptionClass,
   listItemValueClass,
   listItemValueStyle,
+  toggleListItemModel,
   withSizingVars,
   type ContentTone,
   type IconName,
@@ -17,12 +18,14 @@ import {
   type ListBoxTheme,
   type ListInset,
   type Responsive,
+  type ToggleSize,
 } from "@zen-ds/core";
 import { restAttrs } from "../../_shared/attrs";
 import { iconPart } from "../../_shared/icon";
 import { hasContent, slotContent } from "../../_shared/slots";
 import { useGridCell } from "../Layout/Layout";
 import { layoutSizingProps } from "../Layout/sizing-props";
+import { ToggleButton } from "../Toggle/Toggle";
 
 export { listBoxColors, listBoxSurfaces, listBoxThemes, type ListBoxColor, type ListBoxSurface, type ListBoxTheme, type ListInset } from "@zen-ds/core";
 
@@ -159,6 +162,77 @@ export const ListBox = defineComponent({
         header ? h("div", { class: "zen-list-box__header" }, [header]) : null,
         h("div", { class: "zen-list-box__body" }, [slots.default?.()]),
         footer ? h("div", { class: "zen-list-box__footer" }, [footer]) : null,
+      ]);
+    };
+  },
+});
+
+/**
+ * A settings row whose whole surface is one switch, React: ToggleListItem. A ListItem (leading, title, caption) with a
+ * ToggleButton in its trailing slot; the row is a <label> around it, so a press anywhere flips the switch, which keeps
+ * the focus ring and Space / Enter (APG Switch). The title names the switch and the caption describes it. `checked`
+ * (v-model:checked) or `default-checked`; emits `checkedChange` and `update:checked`. `title`, `caption` and `leading`
+ * take text (an icon name for `leading`) or a slot of the same name. Attributes and listeners go to the root row.
+ */
+export const ToggleListItem = defineComponent({
+  name: "ToggleListItem",
+  inheritAttrs: false,
+  props: {
+    /** What the switch turns on or off (Body/Base/Bold, one line); it names the switch. */
+    title: { type: [String, Number] },
+    /** One line under the title (Body/Small/Regular): what the setting does. It describes the switch. */
+    caption: { type: [String, Number] },
+    /** Before the text: an icon name, or the `leading` slot (a Dock Icon). */
+    leading: { type: String as PropType<IconName> },
+    /** Controlled on/off state; leave it out for an uncontrolled switch. */
+    checked: { type: Boolean, default: undefined },
+    /** Initial state when uncontrolled. */
+    defaultChecked: { type: Boolean, default: false },
+    /** The row and its switch do nothing; the switch shows Disabled. */
+    disabled: { type: Boolean, default: false },
+    /** Toggle-Button size. */
+    toggleSize: { type: String as PropType<ToggleSize>, default: "md" },
+    /** Form field name of the switch's checkbox (submitted as "on" while checked). */
+    name: { type: String },
+    /** "li" (default, inside <List>) or "div" on its own. */
+    as: { type: String as PropType<"li" | "div">, default: "li" },
+  },
+  emits: {
+    checkedChange: (checked: boolean) => typeof checked === "boolean",
+    "update:checked": (checked: boolean) => typeof checked === "boolean",
+  },
+  slots: Object as SlotsType<{ title?: () => VNodeChild; caption?: () => VNodeChild; leading?: () => VNodeChild }>,
+  setup(props, { attrs, slots, emit }) {
+    const id = useId();
+    const onCheckedChange = (next: boolean) => {
+      emit("checkedChange", next);
+      emit("update:checked", next);
+    };
+    return () => {
+      const leading = iconPart(slots.leading, props.leading);
+      // React draws the caption (and describes the switch with it) when it is truthy.
+      const caption = slotContent(slots.caption) ?? (props.caption || undefined);
+      const row = toggleListItemModel(id, { disabled: props.disabled, hasCaption: caption !== undefined });
+      return h(props.as, { ...restAttrs(attrs), class: ["zen-list-item", "zen-toggle-list-item", attrs.class], style: attrs.style, ...row.attributes }, [
+        h("label", { class: "zen-list-item__wrapper" }, [
+          given(leading) ? h("span", { class: "zen-list-item__leading" }, [leading]) : null,
+          h("span", { class: "zen-list-item__contents" }, [
+            h("span", { id: row.titleId, class: listItemTitleClass }, [contentOf(slots.title, props.title)]),
+            caption !== undefined ? h("span", { id: row.captionId, class: listItemCaptionClass }, [caption]) : null,
+          ]),
+          h("span", { class: "zen-list-item__trailing" }, [
+            h(ToggleButton, {
+              checked: props.checked,
+              defaultChecked: props.defaultChecked,
+              disabled: props.disabled,
+              size: props.toggleSize,
+              name: props.name,
+              "aria-labelledby": row.titleId,
+              "aria-describedby": row.captionId,
+              onCheckedChange,
+            }),
+          ]),
+        ]),
       ]);
     };
   },
