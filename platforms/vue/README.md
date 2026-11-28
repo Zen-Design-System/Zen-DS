@@ -13,6 +13,10 @@ Not published yet: the package builds and ships once the user approves a release
   `react-dom/server` and Vue's server renderer and compares the HTML, plus a case per union member and boolean the props
   docs list. It also checks the API: every React prop is a Vue prop, emit or slot, and no Vue prop is invented.
   `-- --write` records the matching components in `code-language.json`, which the docs' Code view reads.
+- **Behaviour parity.** `tests/vue-behaviour` (part of `npm test`) renders one short scenario per interactive component
+  with both libraries in Chromium, plays the same clicks and keys on each, and after every step compares the DOM (with
+  live values, checked states and focus) and the events the screen received. A newly ported interactive component
+  adds its scenario there.
 - **Types.** `npm run vue:check` runs parity, the core's boundary check and `vue-tsc` (TypeScript 5) on the package.
 
 ## The React API in Vue

@@ -12,11 +12,18 @@ export default defineConfig({
   plugins: [react()],
   // The docs' templates import the package by name (src/templates/*); suites that render the docs pages
   // (code-languages) reach them. Same alias as vite.config.ts, or Vite's dependency scan fails and reloads mid-run.
-  resolve: { alias: { "@zen-ds/react/ai-ui": fileURLToPath(new URL("./src/ai-ui/index.ts", import.meta.url)), "@zen-ds/react": fileURLToPath(new URL("./src/index.ts", import.meta.url)) } },
-  define: { __ZEN_UPDATE_AXE__: JSON.stringify(process.env.ZEN_UPDATE_AXE === "1") },
+  // The Vue port (tests/vue-behaviour) reaches the web core by its package name, as platforms/vue's own builds do.
+  resolve: { alias: { "@zen-ds/react/ai-ui": fileURLToPath(new URL("./src/ai-ui/index.ts", import.meta.url)), "@zen-ds/react": fileURLToPath(new URL("./src/index.ts", import.meta.url)), "@zen-ds/core": fileURLToPath(new URL("./src/core/index.ts", import.meta.url)) } },
+  define: {
+    __ZEN_UPDATE_AXE__: JSON.stringify(process.env.ZEN_UPDATE_AXE === "1"),
+    // Vue's bundler build asks for its feature flags; unset, it warns on the first app.
+    __VUE_OPTIONS_API__: "true",
+    __VUE_PROD_DEVTOOLS__: "false",
+    __VUE_PROD_HYDRATION_MISMATCH_DETAILS__: "false",
+  },
   // Pre-bundle what the suites import late (Studio's PocketBase client, react-dom/client): found mid-run, Vite re-optimizes
   // and reloads the page, and the test file loading at that moment fails to import (CI on #53, 2026-10-14).
-  optimizeDeps: { include: ["pocketbase", "react-dom/client", "@babel/parser"] },
+  optimizeDeps: { include: ["pocketbase", "react-dom/client", "@babel/parser", "vue"] },
   test: {
     include: ["tests/**/*.test.{ts,tsx}"],
     setupFiles: ["tests/setup.ts"],
