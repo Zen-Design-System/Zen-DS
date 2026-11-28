@@ -32,8 +32,9 @@ Last updated: 2026-11-22.
   publish, `src/platform/code/languages.ts` Vue `install` still says "not published yet".
 - **Code view P4, Vue W2 (2026-11-28, user through the supervisor: "Làm luôn"):** 36 more components (W1 41/41, W2
   36/36, 2,217 cases), ZenProvider among them; 37/37 all-ported examples show Vue. Six components wait for W3
-  (BottomSheet, SidePanel, Search, Pagination, PaginationItem, NpsScale). Plan §13. W3 (14 heavy folders, Popover
-  first) is next, then the waiting six.
+  (BottomSheet, SidePanel, Search, Pagination, PaginationItem, NpsScale). `tests/vue-behaviour` (in `npm test`) plays
+  one scenario per interactive component on both libraries (25/25 equal); a newly ported interactive component adds
+  its scenario. Plan §13. W3 (14 heavy folders, Popover first) is next, then the waiting six.
 - **Code view P2b, portable examples (2026-11-13, user):** an example is a file, `examples/pages/<page>/<slug>.example.tsx`
   (default export rendered, its `?raw` shown via `examples/exampleCode.ts`; demo import `../../data` shows as `./demo`,
   Code header copies demo.ts). Imports only react, `@zen-ds/react`, the demo world; phone examples on `AppShell`, the

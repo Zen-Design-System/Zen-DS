@@ -146,6 +146,9 @@ are in the plan, `docs/research/code-languages-plan-2026-10-03.md` §13.
   - FileUpload's `aria-describedby` pointed at a caption that does not render (React).
   - Vue's `UploaderFile` caused TS2589 when an app kept files in a `ref`.
   - `icons:check` failed on three new model files that were missing the core icon import.
+  - The gate's Vitest run: ActionBar's playground, now in Vue, starts with `{/* … */}` above its markup, which the
+    emitter refused as a block statement. It is now an HTML comment. The language-picker test's waiting component is
+    Chip (Checkbox is ported).
 - **Liquid glass:** the drawing code moved to `_shared/glass-filter.ts`, which is now in the web core. Vue's
   `useLiquidGlass` puts the glass on AiChatField, TopNavigation's glass actions and action pill, and BottomNavigation's
   Floating-Glass pill and action.
@@ -158,4 +161,13 @@ are in the plan, `docs/research/code-languages-plan-2026-10-03.md` §13.
     as React does.
   - Emitter: a JSX helper drawn inside a list no longer reads the item where the names clash; it refuses instead.
     `useId()` in the markup is refused too.
-- **Checks:** `vue:check`, `tsc`, `examples:check` 505/505, `guidelines:check` and `icons:check` pass. Gate: (pending).
+- **Behaviour parity test (user approved through the supervisor, "Thêm, cùng PR W2"):** `tests/vue-behaviour`, part
+  of `npm test`, no new library. Each of 25 interactive components gets one short scenario, rendered with React and
+  with Vue in Chromium. Both receive the same clicks, keys and uploads. After every step the test compares the DOM
+  (live values, checked states, focus) and the events received. Result: 25/25 equal at every step, so no port
+  difference was found. The first run's two failures came from the harness itself, which now clicks the
+  ToggleListItem label and skips a textarea's text child. The canonical HTML code moved to
+  `tools/code-languages/canonical-html.mjs`, shared by both harnesses.
+- **Checks:** `vue:check`, `tsc`, `examples:check` 505/505, `guidelines:check` and `icons:check` pass. Gate
+  (`--isolated`, the 55 UI files W2 changes, 29 pages) PASS 11-29: Vitest 99/99, Figma contracts, audit 1512 + 390 +
+  320, dark, behaviour all 0 errors; the 12 contact sheets show nothing wrong. `npm run build` passes.

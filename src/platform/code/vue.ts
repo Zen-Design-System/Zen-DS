@@ -310,6 +310,7 @@ class Emitter {
     let componentComments = "";
     let props = "";
     let root: AnyNode | null = null;
+    const markupComments: string[] = [];
     for (const statement of parsed.ast.program.body as AnyNode[]) {
       if (statement.type === "ImportDeclaration") {
         const line = this.importLine(statement);
@@ -327,6 +328,9 @@ class Emitter {
         }
       } else if (statement.type === "ExpressionStatement" && isJsx(statement.expression as AnyNode)) {
         root = statement.expression as AnyNode;
+      } else if (!component && statement.type === "BlockStatement" && !(statement.body as AnyNode[]).length) {
+        // `{/* … */}` above a playground's markup is a JSX comment, which reads as an empty block outside the markup.
+        for (const comment of (statement.innerComments as AnyNode[] | undefined) ?? []) markupComments.push(commentText(comment.value as string));
       } else if (statement.type === "ExportNamedDeclaration" || statement.type === "ExportDefaultDeclaration") {
         fail("the file exports more than its example");
       } else {
@@ -350,7 +354,7 @@ class Emitter {
     if (!root) return fail("the snippet has no markup");
     this.collectBindings(body, root);
     const script = body.map((statement) => this.componentStatement(statement));
-    const template: TNode[] = this.commentTexts(root).map((text) => ({ kind: "comment" as const, text }));
+    const template: TNode[] = [...markupComments, ...this.commentTexts(root)].map((text) => ({ kind: "comment" as const, text }));
     template.push(...this.jsxValue(root, NONE));
 
     const head = [

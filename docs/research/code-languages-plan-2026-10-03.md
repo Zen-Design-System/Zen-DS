@@ -548,12 +548,20 @@ unchanged) and `guidelines:check`.
   counts as waiting (vue-snippets and the playground test), as a missing component does. The emitter now draws a
   component's own JSX helpers and consts in place (`const panel = (id, content) => <TabPanel …/>`, markup arguments
   included), types a DOM handler's parameter (`(event: MouseEvent) => …`), turns React's event types into the DOM's and
-  imports `useId` used inside an expression. Four examples were rewritten to render the same in a form a template can
+  imports `useId` used inside an expression, and a playground's `{/* … */}` above its markup (an empty block to the
+  parser) becomes an HTML comment. Four examples were rewritten to render the same in a form a template can
   hold: a ref array (moodboard-strip: the radios are found from the group), `let view` set in if/else
   (links-in-running-text: one conditional), a second component in the file (clamp-long-comments: one component, the
   open comments in a list), a flag that did not narrow the file (upload-over-a-photo: `uploading` is the file).
 - **Fixed on the way:** FileUpload's Browse Button pointed `aria-describedby` at a caption only the drop zone draws.
   Vue's `UploaderFile` caption and error took `VNodeChild`, which made `ref<UploaderFile[]>()` fail with TS2589.
+- **Behaviour parity (user 11-28):** `tests/vue-behaviour` (part of `npm test`, no new library) renders one short
+  scenario per interactive component with React and with Vue in Chromium, plays the same clicks, keys and uploads on
+  each, and after every step compares the DOM (live values, checked states, focus) and the events the screen
+  received. 25 scenarios, all equal at every step; it found no port difference. The canonical HTML (ids, styles,
+  serializer) moved from `vue-parity.mjs` to `canonical-html.mjs` so both harnesses share it. Not compared: a
+  textarea's text child, which React keeps in step with the value (so a form reset restores the last text in React
+  and clears it in Vue).
 - **Not in Vue yet:** Segmented's switch to chips when a phone cuts its labels (ChipGroup, W3); TabItem children are
   read from their props, not their slots.
 
