@@ -25,6 +25,11 @@ Last updated: 2026-11-22.
   `npm run vue:check` (core boundary, parity, vue-tsc on TS 5, the examples' Vue) in CI. W1: 39/39 components, 1,254
   cases (MetricCard, ToggleListItem wait for W2: `waves.json` waits). The Code view writes Vue (`code/vue.ts` emitter,
   lazy): 10/10 all-ported examples and every all-ported playground type-check. Plan §12; P5–P9 need approval.
+- **`@zen-ds/vue` 0.1.0 release (2026-11-28, user via Giám sát: "3. OK"; P4 "2. Làm luôn"):** `npm run vue:build`
+  (`tools/code-languages/vue-build.mjs`: dist/, web core inside under dist/core, d.ts from TS 5, React's styles.css) and
+  `npm run vue:verify-package` (temp app `examples/vue-consumer-smoke`, CI). Tag `vue-vX.Y.Z` publishes (release.yml
+  `publish-vue`; React's tag filter is now `v[0-9]*`). Tag pushes stay with the user through Giám sát. After the first
+  publish, `src/platform/code/languages.ts` Vue `install` still says "not published yet".
 - **Code view P4, Vue W2 (2026-11-28, user through the supervisor: "Làm luôn"):** 36 more components (W1 41/41, W2
   36/36, 2,217 cases), ZenProvider among them; 37/37 all-ported examples show Vue. Six components wait for W3
   (BottomSheet, SidePanel, Search, Pagination, PaginationItem, NpsScale). Plan §13. W3 (14 heavy folders, Popover

@@ -14,6 +14,9 @@ How to maintain it:
 
 ## [0.4.0] — Unreleased
 
+- `@zen-ds/vue` 0.1.0 is ready to publish: `npm install @zen-ds/vue` with `import "@zen-ds/vue/styles.css"` (the same
+  stylesheet as React), wave 1's 39 components with their types. It publishes from its own tag (`vue-v0.1.0`); React's
+  release tags stay `vX.Y.Z`.
 - `@zen-ds/vue` wave 2: 36 more components in Vue, among them ZenProvider (themes, labels, locale), Card, Tabs,
   Segmented, Accordion, Toggle, Checkbox, RadioButton, Slider, Rating, Tag, Image, FileUpload, Breadcrumbs, and the
   Top and Bottom Navigation; MetricCard and ToggleListItem too. Value controls work with `v-model:value` (or
