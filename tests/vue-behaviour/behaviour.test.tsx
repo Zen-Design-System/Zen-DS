@@ -108,7 +108,7 @@ const scenarios: Scenario[] = [
     name: "ToggleListItem: the row and its switch flip it",
     react: (record) => <R.List><R.ToggleListItem title="Bluetooth" onCheckedChange={(checked) => record("checkedChange", checked)} /></R.List>,
     vue: (record) => h(V.List, null, () => h(V.ToggleListItem, { title: "Bluetooth", onCheckedChange: (checked: boolean) => record("checkedChange", checked) })),
-    steps: [{ click: ".zen-list-item__title" }, { click: ".zen-toggle-button" }, { press: " " }],
+    steps: [{ click: ".zen-list-item__wrapper" }, { click: ".zen-toggle-button" }, { press: " " }],
   },
   {
     name: "Rating: a star takes a click, arrow keys move the rating",

@@ -51,6 +51,8 @@ async function settle() {
 
 export function describeValue(value: unknown): string {
   if (value instanceof Event) return `Event(${value.type})`;
+  // React hands its handlers a synthetic event around the DOM's.
+  if (value && typeof value === "object" && "nativeEvent" in value && value.nativeEvent instanceof Event) return `Event(${value.nativeEvent.type})`;
   if (value instanceof File) return `File(${value.name})`;
   if (Array.isArray(value)) return `[${value.map(describeValue).join(", ")}]`;
   if (value && typeof value === "object") return JSON.stringify(value, (_key, inner) => (typeof inner === "function" ? undefined : inner));
@@ -65,8 +67,9 @@ export function describeStep(step: Step) {
 
 /**
  * An element as the comparison sees it. Form controls show their live `value` and `checked` (React keeps the `value`
- * attribute in step with a controlled input, Vue does not; neither attribute is what the user sees), the focused
- * element says so, and comments (Vue's fragment anchors, React's Suspense marks) do not count.
+ * attribute in step with a controlled input, Vue does not; neither attribute is what the user sees; a textarea's text
+ * child is the same kind of default, which React keeps in step too), the focused element says so, and comments (Vue's
+ * fragment anchors, React's Suspense marks) do not count.
  */
 function treeOf(node: Node): CanonicalNode | string | null {
   if (node.nodeType === Node.TEXT_NODE) return node.nodeValue ?? "";
@@ -79,7 +82,7 @@ function treeOf(node: Node): CanonicalNode | string | null {
   if (node instanceof HTMLInputElement && (node.type === "checkbox" || node.type === "radio")) attrs.push([".checked", String(node.checked)]);
   if (node instanceof HTMLInputElement && node.indeterminate) attrs.push([".indeterminate", "true"]);
   if (node === document.activeElement) attrs.push([".focused", "true"]);
-  return { tag: node.tagName.toLowerCase(), attrs, children: childrenOf(node.childNodes) };
+  return { tag: node.tagName.toLowerCase(), attrs, children: node instanceof HTMLTextAreaElement ? [] : childrenOf(node.childNodes) };
 }
 
 function childrenOf(nodes: Iterable<Node>) {
