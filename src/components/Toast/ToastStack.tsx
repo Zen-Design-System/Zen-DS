@@ -4,6 +4,7 @@ import { usePortalContainer } from "../Portal";
 import { useIsomorphicLayoutEffect } from "../_shared/use-isomorphic-layout-effect";
 import "../Motion/motion.css";
 import { Toast, type ToastProps } from "./Toast";
+import { acquireToastLayer, liveToastRows, nextToastRows, overflowToasts, runToastClocks, toastClocks, toastExitEnded, toastRowsOf, toastStackAttributes, withoutExitedRow, TOAST_EXIT_FALLBACK_MS, type ToastClock, type ToastPlacement, type ToastRow } from "./model";
 import { dataAttributes } from "../_shared/data-attributes";
 
 export interface ToastItem extends Omit<ToastProps, "onClose" | "className" | "ref"> {
@@ -12,7 +13,7 @@ export interface ToastItem extends Omit<ToastProps, "onClose" | "className" | "r
   duration?: number | null;
 }
 
-export type ToastPlacement = "bottom-center" | "bottom-right" | "top-center" | "top-right";
+export type { ToastPlacement } from "./model";
 
 export interface ToastStackProps {
   toasts: ToastItem[];
@@ -34,36 +35,17 @@ export interface ToastStackProps {
   ref?: Ref<HTMLDivElement>;
 }
 
-/** Drops a closed row if its exit animation never reports its end (a hidden tab); the exit itself is Fast + Base. */
-const EXIT_FALLBACK_MS = 600;
-
-/** How many stacks use each fixed layer; the last one out removes it. */
-const layerUsers = new WeakMap<HTMLElement, number>();
-
 /**
  * The fixed layer for one placement in one portal container, shared by every ToastStack portalled there: sibling
- * ZenProviders each host their own queue, and their toasts must stack, not overlap.
+ * ZenProviders each host their own queue, and their toasts must stack, not overlap (model.ts).
  */
 function useToastLayer(container: HTMLElement | null, placement: ToastPlacement) {
   const [layer, setLayer] = useState<HTMLElement | null>(null);
   useIsomorphicLayoutEffect(() => {
     if (!container) return undefined;
-    let node = Array.from(container.children).find((child): child is HTMLElement =>
-      child instanceof HTMLElement && child.classList.contains("zen-toast-layer") && child.dataset.placement === placement) ?? null;
-    if (!node) {
-      node = document.createElement("div");
-      node.className = "zen-toast-layer";
-      node.dataset.placement = placement;
-      container.appendChild(node);
-    }
-    const current = node;
-    layerUsers.set(current, (layerUsers.get(current) ?? 0) + 1);
+    const { layer: current, release } = acquireToastLayer(container, placement);
     setLayer(current);
-    return () => {
-      const users = (layerUsers.get(current) ?? 1) - 1;
-      layerUsers.set(current, users);
-      if (users <= 0) current.remove();
-    };
+    return release;
   }, [container, placement]);
   return layer;
 }
@@ -75,46 +57,27 @@ function useToastLayer(container: HTMLElement | null, placement: ToastPlacement)
  */
 export function ToastStack({ toasts, onDismiss, placement = "bottom-center", duration = 5000, max = 3, inline = false, closeLabel, className, ref, ...rest }: ToastStackProps) {
   // Rendered rows keep their position; a toast removed from `toasts` stays as "closing" until its exit animation ends.
-  const [rows, setRows] = useState<Array<{ item: ToastItem; exiting: boolean }>>(() => toasts.map((item) => ({ item, exiting: false })));
+  const [rows, setRows] = useState<ToastRow<ToastItem>[]>(() => toastRowsOf(toasts));
   const [paused, setPaused] = useState(false);
   useEffect(() => {
-    setRows((current) => {
-      const next = current.map((row) => {
-        const live = toasts.find((t) => t.id === row.item.id);
-        return live ? { item: live, exiting: false } : { ...row, exiting: true };
-      });
-      toasts.forEach((t) => { if (!next.some((row) => row.item.id === t.id)) next.push({ item: t, exiting: false }); });
-      return next;
-    });
-    const timer = window.setTimeout(() => setRows((current) => current.filter((row) => toasts.some((t) => t.id === row.item.id))), EXIT_FALLBACK_MS);
+    setRows((current) => nextToastRows(current, toasts));
+    const timer = window.setTimeout(() => setRows((current) => liveToastRows(current, toasts)), TOAST_EXIT_FALLBACK_MS);
     return () => window.clearTimeout(timer);
   }, [toasts]);
-  const removeRow = (id: ToastItem["id"]) => setRows((current) => current.filter((row) => !(row.exiting && row.item.id === id)));
+  const removeRow = (id: ToastItem["id"]) => setRows((current) => withoutExitedRow(current, id));
 
   // Enforce max: the oldest overflow toasts are dismissed.
-  useEffect(() => { if (toasts.length > max) toasts.slice(0, toasts.length - max).forEach((t) => onDismiss(t.id)); }, [toasts, max, onDismiss]);
+  useEffect(() => { overflowToasts(toasts, max).forEach((t) => onDismiss(t.id)); }, [toasts, max, onDismiss]);
 
   // Auto-dismiss: each toast counts down from when it appears, so a new or closed toast never restarts the others and
   // they leave one by one. Hover/focus pauses them all; they resume with the time they had left. A toast replaced under
   // the same id (a new item) starts over.
-  const clocks = useRef(new Map<ToastItem["id"], { item: ToastItem; left: number }>());
+  const clocks = useRef(new Map<ToastItem["id"], ToastClock<ToastItem>>());
   useEffect(() => {
-    const live = new Map<ToastItem["id"], { item: ToastItem; left: number }>();
-    toasts.forEach((t) => {
-      const ms = t.duration === null ? null : t.duration ?? (t.action ? duration + 3000 : duration);
-      if (ms === null) return;
-      const clock = clocks.current.get(t.id);
-      live.set(t.id, clock && clock.item === t ? clock : { item: t, left: ms });
-    });
+    const live = toastClocks(clocks.current, toasts, duration);
     clocks.current = live;
     if (paused) return undefined;
-    const start = Date.now();
-    const timers = Array.from(live.values(), (clock) => window.setTimeout(() => onDismiss(clock.item.id), clock.left));
-    return () => {
-      const elapsed = Date.now() - start;
-      live.forEach((clock) => { clock.left = Math.max(0, clock.left - elapsed); });
-      timers.forEach((id) => window.clearTimeout(id));
-    };
+    return runToastClocks(live, onDismiss);
   }, [toasts, paused, duration, onDismiss]);
 
   const container = usePortalContainer();
@@ -124,9 +87,7 @@ export function ToastStack({ toasts, onDismiss, placement = "bottom-center", dur
     <div
       {...dataAttributes(rest)} ref={ref}
       className={["zen-toast-stack", className].filter(Boolean).join(" ")}
-      data-placement={placement}
-      data-inline={inline ? "true" : undefined}
-      data-empty={rows.length ? undefined : "true"}
+      {...toastStackAttributes({ placement, inline, empty: !rows.length })}
       onPointerEnter={() => setPaused(true)}
       onPointerLeave={() => setPaused(false)}
       onFocus={() => setPaused(true)}
@@ -139,8 +100,7 @@ export function ToastStack({ toasts, onDismiss, placement = "bottom-center", dur
             onAnimationEnd={(event) => {
               if (!exiting) return;
               // The row's collapse ends the exit; with reduced motion the row does not animate, so the toast's fade does.
-              const row = event.currentTarget;
-              if (event.animationName === "zen-toast-row-out" ? event.target === row : event.animationName === "zen-toast-out" && getComputedStyle(row).animationName === "none") removeRow(id);
+              if (toastExitEnded(event.currentTarget, event.target, event.animationName)) removeRow(id);
             }}>
             <div className="zen-toast-stack__clip"><Toast {...props} closeLabel={props.closeLabel ?? closeLabel} onClose={() => onDismiss(id)} /></div>
           </div>

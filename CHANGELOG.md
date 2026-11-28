@@ -38,6 +38,13 @@ How to maintain it:
   `:checked`, `:expanded`). The Code view shows Vue for 37 examples, up from 10. BottomSheet, SidePanel, Search and
   Pagination come with wave 3. A new browser test (`tests/vue-behaviour`, in `npm test`) plays the same clicks and
   keys on 25 interactive components in React and in Vue, and checks after each step that both show the same thing.
+- `@zen-ds/vue` wave 3: the overlays and editors in Vue, 97 components: Tooltip, Toast (`useToast`), Dialog,
+  BottomSheet, SidePanel, Popover, Menu, the Input fields (Select, Autocomplete, Date, Number, Rich Text…), Search,
+  DatePicker, Form (`useFormState`), Chip, ChipGroup, Pagination, the charts, Chat, Table, Sidebar and AppShell. Every
+  component of the original plan is now in Vue except ColorField, which waits for ColorPicker. Components added since
+  (Calendar, Schedule, Timeline…) are React only for now. The Code view shows Vue for 346 examples, up from 37.
+- Chat: the reactors panel shows a person's initials as the thread does (first and last name: "Nguyen Van Bao" is NB,
+  not NV).
 - FileUpload's Browse Button no longer points `aria-describedby` at a caption only the drop zone draws.
 - Zen Studio: a DockIcon's Theme (and the icon theme of a Metric or MetricCard) can be picked in the Inspector again. Its 25 themes are
   named DockIconTheme in the API docs, which left the Inspector with no list to offer.

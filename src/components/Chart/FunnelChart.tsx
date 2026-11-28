@@ -2,7 +2,8 @@ import type { CSSProperties, Ref } from "react";
 import { useZenLabels } from "../_shared/zen-context";
 import { typographyStyles } from "../../tokens/typography.generated";
 import "./chart.css";
-import { ChartBlock, ChartSummary, formatOf, signatureOf, staggerStyle, useChartId, useChartSelection, type ChartFormat, type ChartPaletteName, type ChartPoint } from "./chartCore";
+import { ChartBlock, ChartSummary, formatOf, useChartId, useChartSelection, type ChartFormat, type ChartPaletteName, type ChartPoint } from "./chartCore";
+import { funnelChartModel } from "./charts";
 import { dataAttributes } from "../_shared/data-attributes";
 
 export interface FunnelChartProps {
@@ -47,35 +48,29 @@ export function FunnelChart({ data, format: formatProp, currency, "aria-label": 
   const id = useChartId();
   const initial = initialIndex ?? null;
   const { active, setActive, onKeyDown } = useChartSelection(data.length, initial, "vertical");
-  const first = data[0];
-  const shareOf = (v: number) => (first && first.value > 0 ? Math.max(0, Math.min(100, (v / first.value) * 100)) : 0);
-  const shareText = (v: number) => `${Math.round(shareOf(v))}%`;
-  const current = active === null ? undefined : data[active];
-  const summary = !first ? t.noData : current
-    ? `${current.label}: ${format(current.value)}${active! > 0 ? `, ${t.chartShareOf(shareText(current.value), first.label)}` : ""} (${t.chartPoint(active! + 1, data.length)})`
-    : data.map((d) => `${d.label} ${format(d.value)} (${shareText(d.value)})`).join(", ");
+  const funnel = funnelChartModel({ data, format }, active, t);
   return (
     <ChartBlock {...dataAttributes(rest)} ref={ref} kind="funnel" palette={palette}>
       <div className={["zen-chart", "zen-chart--funnel", className].filter(Boolean).join(" ")} data-kind="funnel" data-animate={animate ? undefined : "false"}>
         <div className="zen-chart__funnel" role="group" aria-roledescription="chart" aria-label={ariaLabel} aria-describedby={`${id}-summary`} tabIndex={0}
           onKeyDown={onKeyDown} onBlur={() => setActive(initial)} onPointerLeave={(event) => { if (!event.currentTarget.contains(document.activeElement)) setActive(initial); }}
-          data-picked={current ? "true" : undefined} style={{ "--zen-chart-count": data.length } as CSSProperties}>
-          <div className="zen-chart__stages" key={signatureOf(data.map((d) => d.value))}>
-            {data.map((d, i) => (
-              <div key={d.label + i} className="zen-chart__stage" data-active={i === active ? "true" : undefined} data-last={i === data.length - 1 && i > 0 ? "true" : undefined} aria-hidden="true"
-                onPointerEnter={() => setActive(i)} onClick={() => setActive(i)}>
+          data-picked={funnel.picked ? "true" : undefined} style={funnel.style as CSSProperties}>
+          <div className="zen-chart__stages" key={funnel.signature}>
+            {funnel.stages.map((stage) => (
+              <div key={stage.key} className="zen-chart__stage" data-active={stage.active ? "true" : undefined} data-last={stage.last ? "true" : undefined} aria-hidden="true"
+                onPointerEnter={() => setActive(stage.index)} onClick={() => setActive(stage.index)}>
                 <span className="zen-chart__stage-label">
-                  <span className={`zen-chart__stage-name ${typographyStyles["Body/Small/Medium"]}`}>{d.label}</span>
-                  <span className={`zen-chart__stage-count ${typographyStyles["Caption/Regular"]}`}>{format(d.value)}</span>
+                  <span className={`zen-chart__stage-name ${typographyStyles["Body/Small/Medium"]}`}>{stage.label}</span>
+                  <span className={`zen-chart__stage-count ${typographyStyles["Caption/Regular"]}`}>{stage.count}</span>
                 </span>
                 <span className="zen-chart__stage-track">
-                  {d.value > 0 ? <span className="zen-chart__stage-bar" style={staggerStyle(i, { width: `${shareOf(d.value)}%` })} /> : null}
+                  {stage.bar ? <span className="zen-chart__stage-bar" style={stage.bar as CSSProperties} /> : null}
                 </span>
-                <span className={`zen-chart__stage-share ${typographyStyles["Body/Small/Medium"]}`}>{shareText(d.value)}</span>
+                <span className={`zen-chart__stage-share ${typographyStyles["Body/Small/Medium"]}`}>{stage.share}</span>
               </div>
             ))}
           </div>
-          <ChartSummary id={`${id}-summary`}>{summary}</ChartSummary>
+          <ChartSummary id={`${id}-summary`}>{funnel.summary}</ChartSummary>
         </div>
       </div>
     </ChartBlock>

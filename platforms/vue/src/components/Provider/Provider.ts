@@ -13,6 +13,7 @@ import {
   type ZenDensity,
   type ZenEmphasis,
   type ZenLabelOverrides,
+  type ToastPlacement,
   type ZenProviderContext,
   type ZenRadius,
   type ZenTheme,
@@ -22,6 +23,7 @@ import { restAttrs } from "../../_shared/attrs";
 import { useZen, zenContextKey, type ZenContextValue } from "../../_shared/context";
 import { liveView } from "../../_shared/live-view";
 import { ZenPortalProvider } from "../Portal/Portal";
+import { ToastProvider } from "../Toast/Toast";
 
 export { useZen, useZenLabels, type ZenContextValue } from "../../_shared/context";
 export {
@@ -79,7 +81,8 @@ function useMedia(query: () => string | null): Ref<boolean | undefined> {
  * Root of a Zen UI (React: components/Provider). Sets the token modes (`data-theme`, `data-density`…), paints the page
  * Canvas and text colour, and hosts a portal root so overlays inherit the same modes. Wrap the app once; nest another
  * provider to switch a region (e.g. a dark hero). Unset props inherit from the parent provider. Its descendants read the
- * modes, the locale and the built-in labels with `useZen()`, `useZenLocale()` and `useZenLabels()`.
+ * modes, the locale and the built-in labels with `useZen()`, `useZenLocale()` and `useZenLabels()`; the outermost provider
+ * hosts the toast queue of `useToast()` (`toast-placement`).
  *
  *   <ZenProvider theme="system" typography="dashboard">…</ZenProvider>
  *   <ZenProvider typography="mobile" density="comfortable" locale="vi">…phone app…</ZenProvider>
@@ -121,6 +124,8 @@ export const ZenProvider = defineComponent({
     syncDocument: { type: Boolean, default: undefined },
     /** Render a portal root inside this provider so overlays inherit its modes. */
     portal: { type: Boolean, default: true },
+    /** Where toasts from useToast() appear (the outermost provider hosts them; nested providers share it). Default bottom-center. */
+    toastPlacement: { type: String as PropType<ToastPlacement> },
     as: { type: [String, Object, Function] as PropType<string | Component>, default: "div" },
     id: { type: String },
   },
@@ -168,7 +173,9 @@ export const ZenProvider = defineComponent({
     const portalRoot = shallowRef<HTMLDivElement | null>(null);
     return () => {
       const { theme, attributes } = modes.value;
-      const children = [slots.default?.(), props.portal ? h("div", { ref: portalRoot, class: "zen-provider__portal" }) : null];
+      // The outermost provider hosts the toast queue for useToast(); nested providers reuse it.
+      const content = nested ? slots.default?.() : h(ToastProvider, { placement: props.toastPlacement }, { default: () => slots.default?.() });
+      const children = [content, props.portal ? h("div", { ref: portalRoot, class: "zen-provider__portal" }) : null];
       const root = h(props.as, {
         ...restAttrs(attrs),
         id: props.id,

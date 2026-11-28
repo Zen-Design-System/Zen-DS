@@ -104,6 +104,7 @@ const REFERENCE_ATTRS = new Set(["for", "aria-labelledby", "aria-describedby", "
  * group's `name` made by useId (Rating, OpinionScale) counts as one; a name the caller passes stays as written.
  */
 const GENERATED_ID = /^(_R_\w+_|_r_\w+_|«r\w+»|:r\w+:|v-[\w-]+)$/;
+const EMBEDDED_ID = /_R_\w+?_|_r_\w+?_|«r\w+»|:r\w+:|v-\d+(?:-\d+)*/g;
 export function canonicalIds(tree) {
   const ids = new Map();
   const collect = (node) => {
@@ -112,7 +113,9 @@ export function canonicalIds(tree) {
     node.children.forEach(collect);
   };
   collect(tree);
-  const map = (value) => ids.get(value) ?? value;
+  // A reference to an element the server does not draw (a closed list's `aria-controls`, `zen-select-«r2»-popover`)
+  // has nothing to pair with: the generated part inside it is what differs.
+  const map = (value) => ids.get(value) ?? value.replace(EMBEDDED_ID, "@generated");
   const rewrite = (node) => {
     if (typeof node === "string") return;
     node.attrs = node.attrs.map(([name, value]) => {

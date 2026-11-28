@@ -1,11 +1,17 @@
-import { defineComponent, h, onMounted, onUpdated, ref, type PropType, type SlotsType, type VNode, type VNodeChild } from "vue";
-import { resolveSegmentedLevel, revealSelectedSegment, segmentedItemModel, segmentedOptionDisabled, segmentedSize, type IconName, type SegmentedLevel, type SegmentedSize, type SegmentedState } from "@zen-ds/core";
+import { defineComponent, h, onMounted, onUpdated, ref, shallowRef, watch, type ComponentPublicInstance, type PropType, type SlotsType, type VNode, type VNodeChild } from "vue";
+import {
+  measureSegmentedFit, resolveSegmentedLevel, revealSelectedSegment, segmentedChipable, segmentedChipOptions, segmentedItemModel, segmentedOptionDisabled, segmentedSize,
+  type IconName, type SegmentedFit, type SegmentedLevel, type SegmentedSize, type SegmentedState,
+} from "@zen-ds/core";
 import { boolAttr, dataAttrs, restAttrs } from "../../_shared/attrs";
 import { useZenLabels } from "../../_shared/context";
+import { resolveElement } from "../../_shared/element-ref";
 import { iconPart } from "../../_shared/icon";
+import { usePhoneSheet } from "../../_shared/phone-sheet";
 import { slotContent } from "../../_shared/slots";
 import { useIconTooltip } from "../../_shared/tooltip";
 import { BadgeCounter } from "../Badge/Badge";
+import { ChipGroup, type ChipGroupOption } from "../ChipGroup/ChipGroup";
 
 export { segmentedLevels, segmentedSizes, segmentedStates, type SegmentedLevel, type SegmentedSize, type SegmentedState } from "@zen-ds/core";
 
@@ -87,8 +93,10 @@ export const SegmentedItem = defineComponent({
  * selected segment in view. Takes `aria-label` (default "Segmented control", from the locale's labels), `class` and
  * `data-*`.
  *
- * Not in Vue yet: React's phone fallback, which after mount swaps the segments for a row of chips (ChipGroup, wave 3)
- * when it sits under a `data-breakpoint="mobile"` (or ZenProvider's mobile breakpoint) and its labels are cut.
+ * On a phone (the nearest `data-breakpoint`, else ZenProvider's) a Segmented whose labels are cut or that would slide
+ * sideways shows as a single-choice row of Normal chips (ChipGroup, Medium, the picked one Primary) with the same
+ * options, value and `@value-change`, and comes back once its segments fit again. Desktop never switches; nor do
+ * segments in the default slot, icon-only segments or segments with a counter.
  */
 export const Segmented = defineComponent({
   name: "Segmented",
@@ -123,15 +131,56 @@ export const Segmented = defineComponent({
       emit("valueChange", id);
       emit("update:value", id);
     };
-    const group = ref<HTMLElement | null>(null);
+    // The segments' `<div>`, or the chip row (a ChipGroup instance) that replaces them on a phone.
+    const group = shallowRef<HTMLElement | ComponentPublicInstance | null>(null);
     // Bring the selected segment into view inside the group (only when it scrolls) on mount and after a change.
     let shown: Element | null = null;
-    const reveal = () => { shown = revealSelectedSegment(group.value, shown); };
+    const reveal = () => { shown = revealSelectedSegment(resolveElement(group), shown); };
     onMounted(reveal);
     onUpdated(reveal);
+    // Phone: chips while the segments do not fit (see above), measured after each render that can change it.
+    const phone = usePhoneSheet(group, () => false);
+    const chips = ref(false);
+    const fit: SegmentedFit = { needed: 0, returnedAt: 0, blockedAt: 0 };
+    onMounted(() => {
+      watch([() => phone.value, () => segmentedChipable(props.options), chips, () => props.options, () => props.fullWidth], ([isPhone, chipable], _was, onCleanup) => {
+        const root = resolveElement(group);
+        if (!isPhone || !chipable) { if (chips.value) chips.value = false; return; }
+        if (!root) return;
+        const measure = () => {
+          const el = resolveElement(group);
+          if (!el) return;
+          const next = measureSegmentedFit(el, fit, props.fullWidth);
+          if (next !== undefined) chips.value = next;
+        };
+        measure();
+        const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
+        observer?.observe(root);
+        // Labels widen once the web fonts load (the first read can see a narrower fallback) without the track resizing.
+        const fonts = typeof document === "undefined" ? undefined : document.fonts;
+        let alive = true;
+        void fonts?.ready.then(() => { if (alive) measure(); });
+        fonts?.addEventListener?.("loadingdone", measure);
+        onCleanup(() => { alive = false; observer?.disconnect(); fonts?.removeEventListener?.("loadingdone", measure); });
+      }, { immediate: true, flush: "post" });
+    });
     return () => {
       const size = segmentedSize(props.size);
       const selected = current();
+      const ariaLabel = (attrs["aria-label"] as string | undefined) ?? labels.value.segmentedControl;
+      if (chips.value && props.options) {
+        return h(ChipGroup, {
+          ...dataAttrs(attrs),
+          ref: group,
+          class: ["zen-segmented-chips", attrs.class],
+          size: "md",
+          level: "primary",
+          "aria-label": ariaLabel,
+          options: segmentedChipOptions(props.options, props.disabled) as ChipGroupOption[],
+          value: selected ?? null,
+          onValueChange: select,
+        });
+      }
       return h("div", {
         ...dataAttrs(attrs),
         ref: group,
@@ -140,7 +189,7 @@ export const Segmented = defineComponent({
         "data-size": size,
         "data-full-width": props.fullWidth ? "true" : undefined,
         role: "group",
-        "aria-label": (attrs["aria-label"] as string | undefined) ?? labels.value.segmentedControl,
+        "aria-label": ariaLabel,
       }, props.options ? props.options.map((option) => {
         const parts: { default?: () => VNodeChild; leading?: () => VNodeChild; badge?: () => VNodeChild } = {};
         const { label, leading, badge } = option;

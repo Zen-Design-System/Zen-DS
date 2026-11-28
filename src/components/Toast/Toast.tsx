@@ -1,38 +1,17 @@
 import type { ReactNode, Ref } from "react";
-import { Button, type ButtonAppearance, type ButtonLevel } from "../Button";
+import { Button } from "../Button";
 import { Icon, type IconName } from "../Icon";
 import { useIconTooltip } from "../Tooltip";
 import { renderIcon } from "../_shared/icon";
-import { toneFromStatus, type StatusAlias } from "../_shared/status";
+import type { StatusAlias } from "../_shared/status";
 import { useZenLabels } from "../_shared/zen-context";
-import { typographyStyles } from "../../tokens/typography.generated";
+import { runToastAction, toastCaptionClass, toastModel, toastTitleClass, type ToastType } from "./model";
 import "./toast.css";
 import "../Icon/core";
 import { useNested, type NestedOverrides } from "../_shared/nested";
 import { dataAttributes } from "../_shared/data-attributes";
 
-export const toastTypes = ["neutral", "subtle", "info", "positive", "warning", "negative"] as const;
-export type ToastType = (typeof toastTypes)[number];
-
-/** Figma Toast-Message leading icon per Type. */
-const typeIcon: Record<ToastType, IconName> = {
-  neutral: "icon-alert-circle-solid",
-  subtle: "icon-alert-circle-solid",
-  info: "icon-alert-circle-solid",
-  positive: "icon-check-circle-solid",
-  warning: "icon-alert-triangle-solid",
-  negative: "icon-alert-octagon-solid",
-};
-
-/** Figma action button per Type: Neutral → Overlay Inverse, Subtle → Main Tertiary, coloured → Overlay White. */
-const actionButton: Record<ToastType, { appearance: ButtonAppearance; level: ButtonLevel }> = {
-  neutral: { appearance: "overlay", level: "inverse" },
-  subtle: { appearance: "main", level: "tertiary" },
-  info: { appearance: "overlay", level: "white" },
-  positive: { appearance: "overlay", level: "white" },
-  warning: { appearance: "overlay", level: "white" },
-  negative: { appearance: "overlay", level: "white" },
-};
+export { toastTypes, type ToastType } from "./model";
 
 export interface ToastProps {
   type?: ToastType;
@@ -67,25 +46,19 @@ export interface ToastProps {
  */
 export function Toast({ type: typeProp, status, title, children, icon = true, action, onClose, closeLabel: closeLabelProp, className, overrides, ref, ...rest }: ToastProps) {
   const nest = useNested(overrides);
-  const type: ToastType = typeProp ?? toneFromStatus(status) ?? "neutral";
   const t = useZenLabels();
-  const closeLabel = closeLabelProp ?? t.dismiss;
-  const leading = nest("Leading", icon === true ? <Icon name={typeIcon[type]} decorative /> : icon ? renderIcon(icon) : null);
-  const urgent = type === "negative" || type === "warning";
-  const button = actionButton[type];
+  const { type, icon: typeIcon, role, button, closeLabel } = toastModel({ type: typeProp, status, closeLabel: closeLabelProp, labels: t });
+  const leading = nest("Leading", icon === true ? <Icon name={typeIcon} decorative /> : icon ? renderIcon(icon) : null);
   const closeTip = useIconTooltip(onClose ? closeLabel : false);
   // The action finishes the toast's job: run it, then dismiss (unless the caller keeps it open).
-  const runAction = () => {
-    action?.onClick?.();
-    if (!action?.keepOpen) onClose?.();
-  };
+  const runAction = () => runToastAction(action, onClose);
   return (
-    <div {...dataAttributes(rest)} ref={ref} className={["zen-toast", className].filter(Boolean).join(" ")} data-type={type} role={urgent ? "alert" : "status"}>
+    <div {...dataAttributes(rest)} ref={ref} className={["zen-toast", className].filter(Boolean).join(" ")} data-type={type} role={role}>
       {leading ? <span className="zen-toast__icon" aria-hidden="true">{leading}</span> : null}
       <div className="zen-toast__body">
         <div className="zen-toast__content">
-          {title ? <span className={`zen-toast__title ${typographyStyles["Body/Base/Bold"]}`}>{title}</span> : null}
-          {children ? <span className={`zen-toast__caption ${typographyStyles["Body/Small/Regular"]}`}>{nest.slot(children)}</span> : null}
+          {title ? <span className={toastTitleClass}>{title}</span> : null}
+          {children ? <span className={toastCaptionClass}>{nest.slot(children)}</span> : null}
         </div>
         {action ? nest("Action", <Button className="zen-toast__action" appearance={button.appearance} level={button.level} size="sm" onClick={runAction}>{action.label}</Button>) : null}
       </div>

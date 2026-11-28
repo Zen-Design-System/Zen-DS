@@ -565,3 +565,44 @@ unchanged) and `guidelines:check`.
 - **Not in Vue yet:** Segmented's switch to chips when a phone cuts its labels (ChipGroup, W3); TabItem children are
   read from their props, not their slots.
 
+
+**W3 (one PR, branch from W2's head):** the 15 heavy folders (Tooltip, Toast, Dialog, BottomSheet, SidePanel, Popover,
+Menu, Input, Search, Chart, Chat, Chip/ChipGroup, Pagination, DatePicker, Form, Table, Sidebar, AppShell), by ten agents
+(one group each) and this session, then one reviewer. **W3 97/97 components ready, W2 42/42, W1 41/41:** 181
+components, 4,140 cases, 100%. Every React move was proven by its group's `--react-compare` (all cases unchanged).
+- **Waits:** ColorField (it draws ColorSwatch and ColorPicker, in no wave). Thirteen folders are in no wave
+  (Calendar, Schedule, Timeline, PropertyField, SheetTable, Voice, BadgeStatus, ColorPicker, ColorSwatch, CurvePreview,
+  DashboardHeader, Shape, SliderField): whether a W4 comes before publishing is the user's question (BACKLOG).
+- **W2's notPorted props are ported:** ZenProvider `toastPlacement`, AiChatBubble `actions`, AiChatBlock `suggestions`,
+  TopNavigation `titleMenu` and an action's `menu`, MetricCard and Metric `hint`; Segmented switches to chips.
+- **Shared machinery (`platforms/vue/src/_shared`):** `modal.ts` (useModal, useOverlayHost: the core's `startModal`
+  runs the focus trap, Escape, scroll lock and `inert` for both), `layers.ts` (dismissable layers, on the core's
+  `_shared/layer-stack.ts`), `element-ref.ts` (an anchor as a ref, getter, `{ current }`, element or component; a
+  fragment root's first element), `phone-sheet.ts` (a Menu or Chip popover as a BottomSheet on phones), `toast.ts`,
+  `chat.ts`, `sidebar-shell.ts`, `trail-back.ts`, `field-disabled.ts`, `popover-badge.ts` (Table's select editor
+  draws Subtle option badges). New in the web core: each heavy folder's `model.ts`, the modal behaviour
+  (`Dialog/modal.ts`), the chart scales and measuring (`Chart/charts.ts`, `measure.ts`), Chat's threads, and
+  `_shared/form-focus.ts`, `_shared/layer-stack.ts`.
+- **Harness:** an id embedded in another attribute (`aria-describedby="…_R_x_-help"`) counts as generated; a React
+  alias (PopoverBulkAction = PopoverBunkAction) takes its component's API in the manifest; StepperStep is a typed
+  child that renders nothing, as BottomNavigationItem. The behaviour test gained hover and wait steps, finds portalled
+  overlays, parks the pointer on a top-most corner after each click, and reads scenario files from
+  `tests/vue-behaviour/scenarios/`.
+- **Examples (emitter):** 346/346 whose components are all ported translate, compile and type-check (37 in W2). New
+  rules: JSX as a value becomes `h()`; the snippet's own components become functional or `defineComponent` ones; early
+  returns become v-if screens; TypeScript narrowing is kept with `!`; a handler that sets a state and reads it reads the
+  render's value; `let` set by an if/else chain becomes one value; refs become function refs or stay `{ current }` when
+  handed on; Zen hooks pass through (`useToast`, `useFormState`), and `useAppShell`, `useZenLabels`, `useZenLocale` are
+  read through `.value`; `onChange` on a text box is `@input`. vue-tsc 3.3 turns `//` inside a component's attribute
+  into a comment (strings included): the copy it checks escapes them; the Code view shows the original. Three examples
+  were rewritten to render the same in a form a template can hold (b2-rail-and-list-detail, sidebar/on-a-phone,
+  popover/act-on-a-selection: typed columns, since a template does not infer a row from `rows`).
+- **Fixed on the way:** Chat's reactors panel took the first two words for initials ("NV"); it now uses first + last,
+  as Chat (React and Vue). Vue EmptyState and SidePanel's exit time read their inputs at render. A Menu trigger whose
+  root wraps its button focuses and places on the button. Vue's `characterLimit` takes `false`.
+- **Review: two bugs SSR parity cannot catch, both fixed.** A component with a fragment root (IconButton: the button,
+  then its tooltip) had a text node as `$el`, so a Menu or Popover anchored to it had no place and focus fell to the
+  body. An inline sheet mounted open started its modal before its panel existed (no first focus, no Tab trap).
+- **Not in Vue yet:** DatePicker's day grid has no arrow keys in React either (an APG grid would be a new feature).
+  Known differences: an Advanced Chip with items has a span root, so its `$el` is the span; SidebarMenuItem reads
+  nested rows from child components only; useFormState's Vue bindings are `onValueChange` (`onInput` for dateField).

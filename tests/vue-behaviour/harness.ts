@@ -61,9 +61,12 @@ let parking: HTMLElement | undefined;
 function park() {
   if (!parking?.isConnected) {
     parking = document.createElement("div");
-    parking.setAttribute("style", "position: fixed; right: 0; bottom: 0; width: 8px; height: 8px");
+    // Above the scrim a modal lays over the page.
+    parking.setAttribute("style", "position: fixed; right: 0; bottom: 0; width: 8px; height: 8px; z-index: 2147483647");
     document.body.append(parking);
   }
+  // An open modal makes the rest of the page inert, this spot too: the pointer then stays where the click left it.
+  if (parking.closest("[inert]")) return;
   return userEvent.hover(parking);
 }
 

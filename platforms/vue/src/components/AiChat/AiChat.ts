@@ -1,4 +1,4 @@
-import { defineComponent, h, nextTick, ref, shallowRef, type PropType, type SlotsType, type VNodeChild } from "vue";
+import { defineComponent, h, isVNode, nextTick, ref, shallowRef, type PropType, type SlotsType, type VNode, type VNodeChild } from "vue";
 import { aiChatBubbleModel, aiChatFieldKeyAction, aiChatFieldModel, isAiChatFieldControl, typographyStyles, type AiChatFieldStyle, type IconName } from "@zen-ds/core";
 import "../../_shared/core-icons";
 import { dataAttrs } from "../../_shared/attrs";
@@ -7,9 +7,20 @@ import { iconPart } from "../../_shared/icon";
 import { useLiquidGlass } from "../../_shared/liquid-glass";
 import { slotContent } from "../../_shared/slots";
 import { IconButton } from "../Button/Button";
+import { Chip } from "../Chip/Chip";
 import { Icon } from "../Icon/Icon";
+import { Tooltip } from "../Tooltip/Tooltip";
 
 export type { AiChatFieldStyle } from "@zen-ds/core";
+
+/** One action under a bubble: an icon-only button, named and shown by a Tooltip. */
+export interface AiChatAction {
+  /** An icon name ("icon-copy-line") or your own icon vnode. */
+  icon: IconName | VNode;
+  label: string;
+  onClick?: () => void;
+  pressed?: boolean;
+}
 
 type Handler = () => void;
 
@@ -155,13 +166,16 @@ export const AiChatField = defineComponent({
 /**
  * Figma AI/Chat-Bubble (4218:1270), React: AiChatBubble. You = a Neutral/Subtle bubble, right-aligned; AI = plain text
  * across the column. `thinking` (or `streaming` before any text) shows three dots in a looping wave; `streaming` a pulsing
- * caret after the text. `version` ("1/2", or the `version` slot) sits under the bubble.
+ * caret after the text. `actions` (each an icon-only button named and shown by a Tooltip) and `version` ("1/2", or the
+ * `version` slot) sit under the bubble.
  */
 export const AiChatBubble = defineComponent({
   name: "AiChatBubble",
   inheritAttrs: false,
   props: {
     side: { type: String as PropType<"you" | "ai">, required: true },
+    /** Figma Items slot: actions shown on hover / focus (You: copy · edit; AI: like · dislike · regenerate · copy). */
+    actions: { type: Array as PropType<AiChatAction[]>, default: () => [] },
     /** AI: which answer version is shown ("1/2"); the `version` slot takes any content. */
     version: { type: [String, Number] },
     /** AI: the reply is still streaming (a pulsing caret follows the text). */
@@ -182,15 +196,32 @@ export const AiChatBubble = defineComponent({
         bubble.dots
           ? h("span", { class: "zen-ai-thinking", role: "status", "aria-label": props.thinkingLabel ?? labels.value.thinking }, [h("i"), h("i"), h("i")])
           : h("div", { class: `zen-ai-bubble__content ${typographyStyles["Body/Extra/Regular"]}` }, [content]),
-        version ? h("div", { class: "zen-ai-bubble__actions" }, [h("span", { class: `zen-ai-bubble__version ${typographyStyles["Body/Small/Regular"]}` }, [version])]) : null,
+        props.actions.length || version ? h("div", { class: "zen-ai-bubble__actions" }, [
+          // The Tooltip's hover and focus live on its anchor, so the nested layer inside it keeps the tooltip.
+          ...props.actions.map((action) => h(Tooltip, { key: action.label, content: action.label, placement: "bottom" }, {
+            default: () => [h(IconButton, {
+              appearance: "flat", level: "primary", size: "sm", "aria-label": action.label, "aria-pressed": action.pressed, onClick: action.onClick,
+              ...(isVNode(action.icon) ? {} : { icon: action.icon }),
+            }, isVNode(action.icon) ? { icon: () => [action.icon] } : {})],
+          })),
+          version ? h("span", { class: `zen-ai-bubble__version ${typographyStyles["Body/Small/Regular"]}` }, [version]) : null,
+        ]) : null,
       ]);
     };
   },
 });
 
+/** One suggestion under the field (React: AiChatSuggestion): a Chip/Normal. */
+export interface AiChatSuggestion {
+  label: string;
+  /** Leading icon: an icon name ("icon-lightbulb-line") or your own icon vnode. */
+  icon?: IconName | VNode;
+  onClick?: () => void;
+}
+
 /**
  * Figma AI/Chat-Block/Pale (7140:115622), React: AiChatBlock. The empty state of a conversation: the logo and greeting
- * (Heading/1), then its content (an AiChatField).
+ * (Heading/1), then its content (an AiChatField) and the `suggestions` (Chip/Normal Medium Secondary, Leading-Icon).
  */
 export const AiChatBlock = defineComponent({
   name: "AiChatBlock",
@@ -202,6 +233,8 @@ export const AiChatBlock = defineComponent({
     headingLevel: { type: Number as PropType<1 | 2 | 3>, default: 2 },
     /** Say-Hi logo by icon name (the Zen mark by default); the `logo` slot takes any content. */
     logo: { type: String as PropType<IconName | string> },
+    /** Chips under the content; each calls its own `onClick`. */
+    suggestions: { type: Array as PropType<AiChatSuggestion[]>, default: () => [] },
   },
   slots: Object as SlotsType<{ default?: () => VNodeChild; greeting?: () => VNodeChild; logo?: () => VNodeChild }>,
   setup(props, { attrs, slots }) {
@@ -213,7 +246,18 @@ export const AiChatBlock = defineComponent({
           h("span", { class: "zen-ai-block__logo", "aria-hidden": "true" }, [iconPart(slots.logo, props.logo ?? "icon-zen")]),
           h(`h${props.headingLevel}`, { class: `zen-ai-block__greeting ${typographyStyles["Heading/1"]}` }, [greeting]),
         ]),
-        h("div", { class: "zen-ai-block__contents" }, [slots.default?.()]),
+        h("div", { class: "zen-ai-block__contents" }, [
+          slots.default?.(),
+          props.suggestions.length
+            ? h("div", { class: "zen-ai-block__suggestions" }, props.suggestions.map((suggestion) => {
+              const { icon } = suggestion;
+              // React hands the Chip a drawn icon (renderIcon, the Icon's own size), not the name.
+              return h(Chip, {
+                key: suggestion.label, variant: "normal", size: "medium", level: "secondary", theme: icon ? "leading-icon" : "text-only", onClick: suggestion.onClick,
+              }, icon ? { default: () => suggestion.label, leading: () => (typeof icon === "string" ? iconPart(undefined, icon) : icon) } : { default: () => suggestion.label });
+            }))
+            : null,
+        ]),
       ]);
     };
   },

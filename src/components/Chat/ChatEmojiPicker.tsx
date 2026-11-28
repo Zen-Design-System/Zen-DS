@@ -5,23 +5,10 @@ import { useZenLabels } from "../_shared/zen-context";
 import { typographyStyles } from "../../tokens/typography.generated";
 import "../Icon/core";
 import { dataAttributes } from "../_shared/data-attributes";
+import { chatEmojiGridTarget, filterChatEmoji } from "./model";
 
 /** A compact, dependency-free emoji set for message reactions (name is the accessible label and the search key). */
-export const chatEmojiSet: ReadonlyArray<{ emoji: string; name: string }> = [
-  // English on purpose: each name is both the accessible name and the search key.
-  { emoji: "😀", name: "grinning" }, { emoji: "😂", name: "tears of joy" }, { emoji: "🥹", name: "holding back tears" }, { emoji: "😍", name: "heart eyes" },
-  { emoji: "🥰", name: "smiling with hearts" }, { emoji: "😘", name: "kiss" }, { emoji: "😎", name: "cool" }, { emoji: "🤩", name: "star struck" },
-  { emoji: "🤔", name: "thinking" }, { emoji: "🙃", name: "upside down" }, { emoji: "😴", name: "sleeping" }, { emoji: "🤯", name: "mind blown" },
-  { emoji: "😭", name: "crying" }, { emoji: "😱", name: "screaming" }, { emoji: "🥲", name: "smiling with tear" }, { emoji: "😬", name: "grimacing" },
-  { emoji: "🙏", name: "thank you" }, { emoji: "👏", name: "clapping" }, { emoji: "🙌", name: "raising hands" }, { emoji: "👌", name: "ok hand" },
-  { emoji: "✌️", name: "victory" }, { emoji: "🤝", name: "handshake" }, { emoji: "💪", name: "strong" }, { emoji: "👀", name: "eyes" },
-  { emoji: "🔥", name: "fire" }, { emoji: "✨", name: "sparkles" }, { emoji: "🎉", name: "party" }, { emoji: "💯", name: "hundred" },
-  { emoji: "✅", name: "check" }, { emoji: "❌", name: "cross" }, { emoji: "⭐", name: "star" }, { emoji: "💡", name: "idea" },
-  { emoji: "🚀", name: "rocket" }, { emoji: "🏆", name: "trophy" }, { emoji: "☕", name: "coffee" }, { emoji: "🍕", name: "pizza" },
-  { emoji: "💜", name: "purple heart" }, { emoji: "💙", name: "blue heart" }, { emoji: "💚", name: "green heart" }, { emoji: "🖤", name: "black heart" },
-];
-
-const COLUMNS = 8;
+export { chatEmojiSet } from "./model";
 
 /**
  * The Reaction-Bar "+" panel (no Figma frame exists, so it is built from the bar's own tokens): the same Popover surface
@@ -34,16 +21,16 @@ export function ChatEmojiPicker({ value, onPick, onBack, label: labelProp, ref, 
   const label = labelProp ?? t.chooseReaction;
   const [query, setQuery] = useState("");
   const gridRef = useRef<HTMLDivElement>(null);
-  const shown = useMemo(() => { const q = query.trim().toLowerCase(); return q ? chatEmojiSet.filter((item) => item.name.includes(q) || item.emoji === q) : chatEmojiSet; }, [query]);
+  const shown = useMemo(() => filterChatEmoji(query), [query]);
   useEffect(() => { gridRef.current?.querySelector<HTMLButtonElement>("button")?.focus({ preventScroll: true }); }, []);
   const onGridKey = (event: KeyboardEvent<HTMLDivElement>) => {
     const buttons = [...(gridRef.current?.querySelectorAll<HTMLButtonElement>("button") ?? [])];
     const index = buttons.indexOf(document.activeElement as HTMLButtonElement);
     if (index < 0) return;
-    const next = { ArrowRight: index + 1, ArrowLeft: index - 1, ArrowDown: index + COLUMNS, ArrowUp: index - COLUMNS, Home: 0, End: buttons.length - 1 }[event.key];
+    const next = chatEmojiGridTarget(event.key, index, buttons.length);
     if (next === undefined) return;
     event.preventDefault();
-    buttons[Math.max(0, Math.min(buttons.length - 1, next))]?.focus();
+    buttons[next]?.focus();
   };
   return (
     <div {...dataAttributes(rest)} ref={ref} className="zen-chat-emoji" role="dialog" aria-label={label}>

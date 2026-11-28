@@ -1,38 +1,93 @@
-import { h, mergeProps, nextTick, onBeforeUnmount, ref, shallowRef, watch, type VNodeChild } from "vue";
-import { hoverWait, iconTooltipPosition, markTooltipClosed, TOOLTIP_HOVER_DELAY, typographyStyles, type IconTooltipPosition } from "@zen-ds/core";
+import { defineComponent, h, inject, mergeProps, onBeforeUnmount, onMounted, provide, ref, shallowRef, watch, type InjectionKey, type PropType, type SlotsType, type VNodeChild } from "vue";
+import { hoverWait, iconTooltipEnabled, iconTooltipLayerAttributes, iconTooltipPosition, markTooltipClosed, TOOLTIP_EXIT_MS, TOOLTIP_HOVER_DELAY, type IconTooltipPosition } from "@zen-ds/core";
 import { usePresence } from "../components/Motion/usePresence";
 import { ZenPortal } from "../components/Portal/Portal";
+// The bubble without its close X: an icon tooltip has none, and the X's icon and label would load with every icon button.
+import { tooltipBubble } from "../components/Tooltip/bubble";
 
 type Listener = (event: Event) => void;
+
+/**
+ * True inside the trigger of an explicit <Tooltip>, so a built-in icon tooltip never doubles up with it (React: Tooltip's
+ * InsideTooltipContext). Tooltip provides it around its trigger only, not around its own surface.
+ */
+export const insideTooltipKey: InjectionKey<boolean> = Symbol("zen-inside-tooltip");
+
+/** Its content is a Tooltip's trigger: the icon tooltips inside stay off (React: `<InsideTooltipContext.Provider value>`). */
+export const InsideTooltip = defineComponent({
+  name: "InsideTooltip",
+  slots: Object as SlotsType<{ default?: () => VNodeChild }>,
+  setup(_props, { slots }) {
+    provide(insideTooltipKey, true);
+    return () => slots.default?.();
+  },
+});
+
+/** A px length for a style, from the core's numbers (React adds the unit itself). */
+const px = (value: number) => `${value}px`;
+
+/**
+ * The icon tooltip's fixed layer (React: Tooltip's IconTooltipLayer): teleported into the Zen portal, hidden at the page's
+ * corner until it is measured after mount, then placed beside its anchor on the side it fits (the core's
+ * iconTooltipPosition), measured again when the anchor or the placement changes.
+ */
+const IconTooltipLayer = defineComponent({
+  name: "IconTooltipLayer",
+  props: {
+    anchor: { type: Object as PropType<HTMLElement>, required: true },
+    placement: { type: String as PropType<"top" | "bottom">, required: true },
+    closing: { type: Boolean, default: false },
+  },
+  slots: Object as SlotsType<{ default?: () => VNodeChild }>,
+  setup(props, { slots }) {
+    const layer = shallowRef<HTMLElement | null>(null);
+    const position = shallowRef<IconTooltipPosition | null>(null);
+    onMounted(() => {
+      watch(() => [props.anchor, props.placement] as const, ([anchor, placement]) => {
+        if (layer.value) position.value = iconTooltipPosition(anchor, layer.value, placement);
+      }, { immediate: true, flush: "post" });
+    });
+    return () => {
+      const { style, ...attributes } = iconTooltipLayerAttributes(position.value, props.closing);
+      return h(ZenPortal, null, {
+        default: () => [h("span", {
+          ref: (element: unknown) => { layer.value = element as HTMLElement | null; },
+          class: "zen-tooltip-layer",
+          ...attributes,
+          style: { ...style, top: px(style.top), left: px(style.left) },
+        }, [tooltipBubble({ role: "tooltip" }, { color: "default", size: "md" }, slots.default?.())])],
+      });
+    };
+  },
+});
 
 /**
  * Built-in tooltip for icon-only controls (React: Tooltip's useIconTooltip). Zen rule: every icon-only action shows its
  * name on hover after 1s, and at once on keyboard focus; touch never opens it. `bind(props)` merges the pointer and focus
  * listeners into the trigger's own props (the trigger's run first); `tooltip()` teleports a fixed TooltipSurface beside
- * it. Off when the label is empty or false. The label repeats the accessible name, so it is not aria-describedby.
+ * it. Off when the label is empty or false, or inside an explicit Tooltip. The label repeats the accessible name, so it
+ * is not aria-describedby. Call it in `setup()`.
  */
 export function useIconTooltip(label: () => VNodeChild | false | undefined, { placement = "top", delay = TOOLTIP_HOVER_DELAY }: { placement?: "top" | "bottom"; delay?: number } = {}) {
-  const enabled = () => { const value = label(); return value !== false && value !== undefined && value !== null && value !== ""; };
+  const inside = inject(insideTooltipKey, false);
+  const enabled = () => iconTooltipEnabled(label(), inside);
   const anchor = shallowRef<HTMLElement | null>(null);
+  // The last anchor shown, kept while the tooltip fades out.
   const lastAnchor = shallowRef<HTMLElement | null>(null);
   const escaped = ref(false);
-  const position = ref<IconTooltipPosition | null>(null);
-  const layer = shallowRef<HTMLElement | null>(null);
   let timer: ReturnType<typeof setTimeout> | undefined;
   const clear = () => { if (timer !== undefined) clearTimeout(timer); timer = undefined; };
   const show = (element: HTMLElement) => { anchor.value = element; lastAnchor.value = element; escaped.value = false; };
   const open = (element: HTMLElement, wait: number) => { clear(); if (wait <= 0) show(element); else timer = setTimeout(() => show(element), wait); };
   const close = () => { clear(); if (anchor.value) markTooltipClosed(); anchor.value = null; };
   // Hiding fades out at XFast from the last anchor (tooltip.css); Escape dismisses at once.
-  const presence = usePresence(() => Boolean(anchor.value), 80);
+  const presence = usePresence(() => Boolean(anchor.value), TOOLTIP_EXIT_MS);
   const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") { escaped.value = true; close(); } };
   watch(anchor, (now, _was, onCleanup) => {
     if (!now) return;
     document.addEventListener("keydown", onKey);
     window.addEventListener("scroll", close, true);
     onCleanup(() => { document.removeEventListener("keydown", onKey); window.removeEventListener("scroll", close, true); });
-    position.value = null;
-    void nextTick(() => { if (layer.value && anchor.value) position.value = iconTooltipPosition(anchor.value, layer.value, placement); });
   });
   onBeforeUnmount(clear);
 
@@ -49,14 +104,7 @@ export function useIconTooltip(label: () => VNodeChild | false | undefined, { pl
   const tooltip = (): VNodeChild => {
     const shown = anchor.value ?? lastAnchor.value;
     if (!enabled() || !presence.value.mounted || !shown || (escaped.value && !anchor.value)) return null;
-    const at = position.value;
-    return h(ZenPortal, null, () => h("span", {
-      ref: (element: unknown) => { layer.value = element as HTMLElement | null; },
-      class: "zen-tooltip-layer",
-      "data-placement": at?.side,
-      "data-state": anchor.value ? undefined : "closing",
-      style: at ? { top: `${at.top}px`, left: `${at.left}px` } : { top: "0px", left: "0px", visibility: "hidden" },
-    }, h("span", { class: "zen-tooltip", role: "tooltip", "data-color": "default", "data-size": "medium" }, h("span", { class: `zen-tooltip__label ${typographyStyles["Caption/Medium"]}` }, [label() as VNodeChild]))));
+    return h(IconTooltipLayer, { anchor: shown, placement, closing: !anchor.value }, { default: () => [label() as VNodeChild] });
   };
   return { bind, tooltip };
 }

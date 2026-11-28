@@ -1,6 +1,5 @@
 import { Children, cloneElement, createContext, Fragment, isValidElement, useContext, useEffect, useLayoutEffect, useRef, useState, type Dispatch, type ElementType, type FocusEvent, type PointerEvent, type ReactElement, type ReactNode, type Ref, type RefObject, type SetStateAction } from "react";
 import { usePortalContainer, ZenPortal } from "../Portal";
-import { fixedLayerSpace } from "../_shared/layer-space";
 import { Icon, type IconName } from "../Icon";
 import { BadgeCounter } from "../Badge";
 import { IconButton } from "../Button";
@@ -21,20 +20,14 @@ import { useDismissableLayer } from "../_shared/layers";
 import { useMergedRefs } from "../_shared/merge-refs";
 import { useStableCallback } from "../_shared/use-stable-callback";
 import { dataAttributes } from "../_shared/data-attributes";
+import {
+  restoreSidebarFlyoutFocus, sidebarAncestorsOf, sidebarCollapseControl, sidebarCollapseHandlers, sidebarCurrentWorkspace, sidebarDefaultExpanded, sidebarFlyoutOpener, sidebarFooterButtonOf,
+  sidebarFooterNameOf, sidebarItemModel, sidebarOpenPath, sidebarRailTooltipPosition, sidebarRootAttributes, sidebarState, sidebarToggleOpen, sidebarWorkspaceOpensOn,
+  startSidebarFlyoutDismiss, startSidebarRailTooltipDismiss,
+  type SidebarBackground, type SidebarItemState, type SidebarItemTheme, type SidebarRailBackground, type SidebarTheme, type SidebarVariant,
+} from "./model";
 
-export type SidebarVariant = "basic" | "workspace" | "small-density";
-/** Figma Patterns/Sidebar Theme. */
-export const sidebarThemes = ["default", "border", "borderless", "carved", "carved-floating"] as const;
-export type SidebarTheme = (typeof sidebarThemes)[number];
-/** Layer 2 (Surface) of the page it sits on: default = Surface/Default (on a Canvas/Default page), alt = Surface/Alt
- *  (on a white Canvas/Alt page), flat = Surface/Flat (navigation on a Canvas/Flat page, seamless in both modes),
- *  inverse = Inverse/Solid. */
-export type SidebarBackground = "default" | "alt" | "flat" | "inverse";
-/** Figma Side-Bar/Master/Workspace Master-Background (4218:9166). */
-export const sidebarRailBackgrounds = ["default", "flat", "inverse"] as const;
-export type SidebarRailBackground = (typeof sidebarRailBackgrounds)[number];
-export type SidebarItemState = "default" | "hover" | "focus" | "disabled";
-export type SidebarItemTheme = "neutral" | "accent";
+export { sidebarRailBackgrounds, sidebarThemes, type SidebarBackground, type SidebarItemState, type SidebarItemTheme, type SidebarRailBackground, type SidebarTheme, type SidebarVariant } from "./model";
 
 export type SidebarItem = {
   /** Unique among the Sidebar's rows: `selectedId` and `onItemClick` name the row by it. */
@@ -233,13 +226,13 @@ type SidebarBrandSlots = { logo?: ReactNode; logoCollapsed?: ReactNode; productN
  *  (disabled) toggle reads as broken. */
 function SidebarCollapseButton({ collapsed, onCollapsedChange }: { collapsed: boolean; onCollapsedChange: (collapsed: boolean) => void }) {
   const t = useZenLabels();
-  const collapseLabel = collapsed ? t.expandSidebar : t.collapseSidebar;
+  const control = sidebarCollapseControl(collapsed, t);
   // Icon-only control → its name as a tooltip (1s hover, instant on keyboard focus, never on touch).
-  const collapseTip = useIconTooltip(collapseLabel, { placement: "bottom" });
+  const collapseTip = useIconTooltip(control.label, { placement: "bottom" });
   return (
     <>
-      <button {...collapseTip.bind()} className="zen-sidebar__collapse" type="button" aria-label={collapseLabel} aria-expanded={!collapsed} onClick={() => onCollapsedChange(!collapsed)}>
-        <Icon name={collapsed ? "icon-layout-right-line" : "icon-layout-left-line"} size="base" decorative />
+      <button {...collapseTip.bind()} className="zen-sidebar__collapse" type="button" aria-label={control.label} aria-expanded={!collapsed} onClick={() => onCollapsedChange(!collapsed)}>
+        <Icon name={control.icon} size="base" decorative />
       </button>
       {collapseTip.tooltip}
     </>
@@ -264,13 +257,13 @@ function WorkspaceHeader({ items, onSelect, action }: { items: SidebarItem[]; on
   const t = useZenLabels();
   const [open, setOpen] = useState(false);
   const anchorRef = useRef<HTMLButtonElement>(null);
-  const current = items.find((item) => item.selected ?? item.active) ?? items[0];
+  const current = sidebarCurrentWorkspace(items);
   return (
     <div className="zen-sidebar__workspace-title">
       <span className="zen-sidebar__workspace-switcher">
         <button ref={anchorRef} type="button" className="zen-sidebar__workspace-trigger" aria-haspopup="listbox" aria-expanded={open} disabled={items.length < 2} onClick={() => setOpen((next) => !next)}
           // APG listbox button: Down / Up Arrow open the list as Enter and Space do; focus lands on the current workspace.
-          onKeyDown={(event) => { if (event.key === "ArrowDown" || event.key === "ArrowUp") { event.preventDefault(); setOpen(true); } }}>
+          onKeyDown={(event) => { if (sidebarWorkspaceOpensOn(event.key)) { event.preventDefault(); setOpen(true); } }}>
           <span className={`zen-sidebar__workspace-name ${typographyStyles["Heading/4"]}`}>{current?.label ?? t.workspace}</span>
           <Icon name="icon-chevron-down-line" size="base" decorative />
         </button>
@@ -297,22 +290,12 @@ function useRailTooltip(enabled: boolean, delay = TOOLTIP_HOVER_DELAY) {
   const hide = () => { clear(); setPosition(null); };
   const show = (target: HTMLElement, wait: number, label?: string) => {
     clear();
-    const place = () => {
-      const rect = target.getBoundingClientRect();
-      const space = fixedLayerSpace(portal);
-      setPosition({ top: (rect.top + rect.height / 2 - space.top) / space.scale, left: (rect.right - space.left) / space.scale + 8, label });
-    };
+    const place = () => setPosition({ ...sidebarRailTooltipPosition(target, portal), label });
     if (wait <= 0) place(); else timer.current = window.setTimeout(place, wait);
   };
   useEffect(() => clear, []);
   useEffect(() => { if (!enabled) hide(); }, [enabled]);
-  useEffect(() => {
-    if (!position) return undefined;
-    const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") hide(); };
-    document.addEventListener("keydown", onKey);
-    window.addEventListener("scroll", hide, true);
-    return () => { document.removeEventListener("keydown", onKey); window.removeEventListener("scroll", hide, true); };
-  }, [position]);
+  useEffect(() => (position ? startSidebarRailTooltipDismiss(hide) : undefined), [position]);
   const triggerProps = enabled ? {
     onPointerEnter: (event: PointerEvent<HTMLElement>) => { if (event.pointerType !== "touch") show(event.currentTarget, delay); },
     onPointerLeave: hide,
@@ -330,8 +313,8 @@ function useRailTooltip(enabled: boolean, delay = TOOLTIP_HOVER_DELAY) {
 function useRailFooterTooltip(enabled: boolean) {
   const tooltip = useRailTooltip(enabled);
   const current = useRef<HTMLElement | null>(null);
-  const buttonOf = (target: EventTarget | null) => (target instanceof Element ? target.closest<HTMLElement>(".zen-sidebar__footer-content > button:not(:disabled)") : null);
-  const nameOf = (button: HTMLElement) => button.getAttribute("aria-label")?.trim() || button.textContent?.trim() || "";
+  const buttonOf = sidebarFooterButtonOf;
+  const nameOf = sidebarFooterNameOf;
   const footerProps = enabled ? {
     onPointerOver: (event: PointerEvent<HTMLElement>) => {
       const button = buttonOf(event.target);
@@ -360,22 +343,6 @@ function useRailFooterTooltip(enabled: boolean) {
 /** Sidebar-level navigation settings (`selectedId`, `linkAs`), shared with the item rows of the panel and its flyout. */
 const SidebarNavContext = createContext<{ selectedId?: string; linkAs?: ElementType }>({});
 
-function defaultExpanded(item: SidebarItem, selectedId?: string): boolean {
-  if (selectedId !== undefined) return Boolean(item.children?.some((child) => child.id === selectedId || defaultExpanded(child, selectedId)));
-  return Boolean(item.active || item.selected || item.children?.some((child) => defaultExpanded(child)));
-}
-
-/** Ids of the items that contain `id` (its parent groups), outermost first. */
-function ancestorsOf(items: SidebarItem[], id: string): string[] {
-  for (const item of items) {
-    if (!item.children?.length) continue;
-    if (item.children.some((child) => child.id === id)) return [item.id];
-    const path = ancestorsOf(item.children, id);
-    if (path.length) return [item.id, ...path];
-  }
-  return [];
-}
-
 function SidebarItemView({
   item,
   depth,
@@ -395,45 +362,27 @@ function SidebarItemView({
 }) {
   const { selectedId, linkAs } = useContext(SidebarNavContext);
   const nest = useNested();
-  const hasChildren = Boolean(item.children?.length);
-  const isOpen = openItems[item.id] ?? defaultExpanded(item, selectedId);
-  const selected = selectedId !== undefined ? item.id === selectedId : (item.selected ?? item.active ?? false);
-  // Figma's Theme defaults to Neutral for Master and Child rows alike (HR-Platform Time Off › Leave Types is grey);
-  // child rows were accent before 2026-10-05.
-  const theme = item.theme ?? "neutral";
-  const state = item.disabled ? "disabled" : (item.state ?? "default");
+  const isOpen = openItems[item.id] ?? sidebarDefaultExpanded(item, selectedId);
+  const { hasChildren, toggles, dot, isLink, level, attributes } = sidebarItemModel(item, { depth, collapsed, isOpen, selectedId });
   const tooltip = useRailTooltip(collapsed && !item.disabled);
-  // A counter the collapsed rail hides (Approvals 3): its text joins the row's name and a Notification-Dot shows it.
-  const railCount = collapsed && (typeof item.counter === "number" ? item.counter > 0 : typeof item.counter === "string" ? item.counter.trim() !== "" && item.counter.trim() !== "0" : false) ? String(item.counter) : "";
-  // The rail has no room for the counter: Figma's Notification-Dot (in every Item's Icon-Wrapper) marks it instead.
-  const dot = Boolean(item.notificationDot || railCount);
-  // An item with a destination is a link (the Sidebar's router link when given); everything else stays a button.
-  const isLink = Boolean(item.href) && !item.disabled;
   const Row: ElementType = isLink ? (linkAs ?? "a") : "button";
 
   return (
-    <div {...dataAttributes(item)} ref={rootRef} className="zen-sidebar__item-group" data-level={depth === 0 ? "master" : "child"}>
+    <div {...dataAttributes(item)} ref={rootRef} className="zen-sidebar__item-group" data-level={level}>
       <Row
         className="zen-sidebar__item"
-        data-depth={depth}
-        data-selected={selected ? "true" : "false"}
-        data-tone={theme}
-        data-state={state}
-        {...(isLink ? { href: item.href } : { type: "button", disabled: item.disabled })}
+        {...attributes}
         onClick={() => {
-          if (hasChildren || item.dropdown) setOpenItems((current) => ({ ...current, [item.id]: !isOpen }));
+          if (toggles) setOpenItems((current) => sidebarToggleOpen(current, item.id, isOpen));
           onItemClick?.(item);
         }}
-        aria-current={selected ? "page" : undefined}
-        aria-expanded={hasChildren || item.dropdown ? isOpen : undefined}
-        aria-label={collapsed ? (railCount ? `${item.label}, ${railCount}` : item.label) : undefined}
         {...tooltip.triggerProps}
       >
         {item.icon ? <span className="zen-sidebar__item-icon">{nest("Icon", renderIcon(item.icon, { size: "base" }))}{dot ? <NotificationDot className="zen-sidebar__notification-dot" /> : null}</span> : null}
         <span className="zen-sidebar__item-label">{item.label}</span>
         {item.counter !== undefined ? nest("Badge-Counter", <BadgeCounter className="zen-sidebar__counter" size="small" theme="neutral" background="subtle" value={item.counter} />) : null}
         {dot && !item.icon ? <NotificationDot className="zen-sidebar__notification-dot zen-sidebar__notification-dot--row" /> : null}
-        {hasChildren || item.dropdown ? (
+        {toggles ? (
           <span className="zen-sidebar__item-dropdown" data-open={isOpen} aria-hidden="true">
             <Icon name="icon-chevron-down-01-line" size="base" />
           </span>
@@ -664,47 +613,31 @@ function SidebarFlyout({ children, label, onClose, rootRef }: { children: ReactN
   // dropping it on the page. The opener is read on the first render, before an autofocused field inside takes focus;
   // layout cleanup runs while the flyout is still in the document, so it can tell whether focus was inside (a press
   // outside that moved focus elsewhere keeps it there).
-  const [opener] = useState(() => (typeof document !== "undefined" && document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : null));
+  const [opener] = useState(sidebarFlyoutOpener);
   useLayoutEffect(() => {
     const surface = surfaceRef.current;
-    return () => {
-      if (!opener || !surface?.contains(document.activeElement)) return;
-      // Only once the flyout is really gone (StrictMode's trial unmount keeps it in the document).
-      queueMicrotask(() => { if (!surface.isConnected && opener.isConnected) opener.focus({ preventScroll: true }); });
-    };
+    return () => restoreSidebarFlyoutFocus(surface, opener);
   }, [opener]);
-  useEffect(() => {
-    if (!onClose) return undefined;
-    const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") onClose(event); };
-    const onPointer = (event: globalThis.PointerEvent) => { if (isOutside(event.target as Node)) onClose(event); };
-    document.addEventListener("keydown", onKey);
-    document.addEventListener("pointerdown", onPointer);
-    return () => { document.removeEventListener("keydown", onKey); document.removeEventListener("pointerdown", onPointer); };
-  }, [onClose, rootRef]);
+  useEffect(() => (onClose ? startSidebarFlyoutDismiss(onClose, isOutside) : undefined), [onClose, rootRef]);
   return <div ref={surfaceRef} className="zen-sidebar__submenu" role="region" aria-label={label}>{children}</div>;
 }
 
 export function Sidebar({ variant: requestedVariant, density: requestedDensity, collapsed: collapsedArg, onCollapsedChange: onCollapsedChangeProp, brand, logo, logoCollapsed, productName, "aria-label": ariaLabel, sections = [], selectedId, linkAs, children, footer, search, searchCollapsed, onItemClick, className, background = "default", divider = false, shadow = true, theme: themeProp, subHeader, workspaceBrand, workspaceItems = [], workspaceFooter, workspaceAction, headerAction, workspaceBar = true, railBackground = "default", subMenu, subMenuLabel: subMenuLabelProp, onSubMenuClose, overrides, ref, ...rest }: SidebarProps) {
   // Unset is not "expanded": an AppShell's pattern decides where the rail starts (List-Detail on the rail), so the
   // shell hears `collapsed` only when it was given.
-  const collapsedProp = collapsedArg ?? false;
   const nest = useNested(overrides);
   const t = useZenLabels();
   // Inside an AppShell (directly or wrapped in an app component) the shell owns the rail unless the Sidebar has its own
   // onCollapsedChange; its drawer always shows the whole navigation with no collapse control.
   const shell = useSidebarShell();
-  const collapsed = shell?.drawer ? false : onCollapsedChangeProp ? collapsedProp : (shell?.collapsed ?? collapsedProp);
+  // AppShell pattern="grid" (Figma Layout=Grid) draws Patterns/Sidebar Theme=Border, Density=Small: Basic rows at 36px.
+  const { variant, collapsed, theme, density } = sidebarState({ variant: requestedVariant, density: requestedDensity, theme: themeProp, collapsed: collapsedArg, owns: Boolean(onCollapsedChangeProp), shell });
   // AppShell collapse="sidebar" (Figma Collapse=Sidebar): the header control is the shell's toggle, drawn here.
-  const onCollapsedChange = shell?.drawer ? undefined : onCollapsedChangeProp ?? shell?.toggleHere;
-  const expandRail = onCollapsedChange ? () => onCollapsedChange(false) : shell?.expand;
+  const { onCollapsedChange, expandRail } = sidebarCollapseHandlers(onCollapsedChangeProp, shell);
   const subMenuLabel = subMenuLabelProp ?? t.subMenu;
   const rootRef = useRef<HTMLElement>(null);
   const navRef = useMergedRefs(ref, rootRef);
   const flyout = subMenu ? <SidebarFlyout label={subMenuLabel} onClose={onSubMenuClose} rootRef={rootRef}>{subMenu}</SidebarFlyout> : null;
-  const variant = requestedVariant ?? "basic";
-  // AppShell pattern="grid" (Figma Layout=Grid) draws Patterns/Sidebar Theme=Border, Density=Small: Basic rows at 36px.
-  const theme = themeProp ?? shell?.theme ?? "default";
-  const density = requestedDensity ?? shell?.density ?? (variant === "small-density" ? "small" : "medium");
   // Tells the AppShell beside it what it is (wherever it sits under the shell's `sidebar`): the shell shows its toggle,
   // starts the rail from `collapsed` and, when this Sidebar owns the rail, sends its toggle here. Before paint, so the
   // shell's first frame already has the toggle.
@@ -723,13 +656,14 @@ export function Sidebar({ variant: requestedVariant, density: requestedDensity, 
   useIsomorphicLayoutEffect(() => { itemsRef.current = items; });
   useEffect(() => {
     if (selectedId === undefined) return;
-    const path = ancestorsOf(itemsRef.current, selectedId);
-    if (path.length) setOpenItems((current) => (path.every((id) => current[id] === true) ? current : { ...current, ...Object.fromEntries(path.map((id) => [id, true])) }));
+    const path = sidebarAncestorsOf(itemsRef.current, selectedId);
+    if (path.length) setOpenItems((current) => sidebarOpenPath(current, path));
   }, [selectedId]);
+  const rootAttributes = sidebarRootAttributes({ variant, background, divider, shadow, theme, collapsed, density });
 
   if (variant === "workspace") {
     return (
-      <nav {...dataAttributes(rest)} ref={navRef} className={rootClassName} data-variant="workspace" data-background={background} data-divider={divider ? "true" : undefined} data-collapsed="false" aria-label={ariaLabel ?? t.workspaceNavigation}>
+      <nav {...dataAttributes(rest)} ref={navRef} className={rootClassName} {...rootAttributes} aria-label={ariaLabel ?? t.workspaceNavigation}>
         {workspaceBar ? <div className="zen-sidebar__workspace-rail" data-background={railBackground === "default" ? undefined : railBackground}>
           <div className="zen-sidebar__workspace-header">{workspaceBrand ?? <span className="zen-sidebar__workspace-default-mark" aria-hidden="true"><Icon name="icon-zen" size="lg" /></span>}</div>
           <div className="zen-sidebar__workspace-body"><div className="zen-sidebar__workspace-items">
@@ -748,7 +682,7 @@ export function Sidebar({ variant: requestedVariant, density: requestedDensity, 
   }
 
   return (
-    <nav {...dataAttributes(rest)} ref={navRef} className={rootClassName} data-variant={variant} data-background={background} data-divider={divider ? "true" : undefined} data-shadow={shadow ? undefined : "false"} data-theme={theme === "default" ? undefined : theme} data-collapsed={collapsed ? "true" : "false"} data-sidebar-density={density} aria-label={ariaLabel ?? t.mainNavigation}>
+    <nav {...dataAttributes(rest)} ref={navRef} className={rootClassName} {...rootAttributes} aria-label={ariaLabel ?? t.mainNavigation}>
       <SidebarNavContext value={nav}>
         {nest.scope(<SidebarPanel className="zen-sidebar__surface" brand={brand} brandSlots={{ logo, logoCollapsed, productName }} sections={sections} footer={footer} search={search} searchCollapsed={searchCollapsed} subHeader={subHeader} collapsed={collapsed} onCollapsedChange={onCollapsedChange} expandRail={expandRail} openItems={openItems} setOpenItems={setOpenItems} onItemClick={onItemClick}>{children}</SidebarPanel>)}
         {flyout}

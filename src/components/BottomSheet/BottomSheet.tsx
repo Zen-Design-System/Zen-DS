@@ -2,7 +2,7 @@ import { useId, useRef, useState, type ButtonHTMLAttributes, type FormEvent, typ
 import { usePresence } from "../Motion";
 import { Button } from "../Button";
 import { type DialogAction } from "../Dialog";
-import { modalFieldSelector, useModal, useOverlayHost } from "../Dialog/Dialog";
+import { useModal, useOverlayHost } from "../Dialog/Dialog";
 import { Icon, type IconName } from "../Icon";
 import { TopNavigationActionButton } from "../TopNavigation";
 import { renderIcon } from "../_shared/icon";
@@ -15,11 +15,9 @@ import { useNested, type NestedOverrides } from "../_shared/nested";
 import { SearchShapeContext } from "../_shared/search-shape";
 import { useMergedRefs } from "../_shared/merge-refs";
 import { dataAttributes } from "../_shared/data-attributes";
+import { bottomSheetActionOrder, bottomSheetInitialSelector, sheetDragDismisses, type BottomSheetSize, type BottomSheetType } from "./model";
 
-/** Figma Type: Modal (contents + Actions footer) · Action (a list of Sheet-Actions items). */
-export type BottomSheetType = "modal" | "action";
-/** Figma Size: Flex (hugs its content) · Max-Fixed (full height, minus the top gap). */
-export type BottomSheetSize = "flex" | "max";
+export type { BottomSheetSize, BottomSheetType } from "./model";
 
 export interface BottomSheetItem {
   id: string;
@@ -105,17 +103,14 @@ export function BottomSheet({ open: openProp, isOpen, onOpenChange: onOpenChange
   const mergedPanelRef = useMergedRefs(panelRef, ref);
   const drag =useRef<{ y: number; id: number } | null>(null);
   const [offset, setOffset] = useState(0);
-  // Initial focus: `data-autofocus` inside the sheet wins. A form sheet (Modal + onSubmit) or a sheet with a Search slot
-  // starts on its first field, the Search first when there is one (as ModalForm starts on its first field), so typing
-  // can begin at once. Any other sheet focuses itself (announced by its title), not Close: a pointer-opened sheet shows
-  // no stray focus ring and Tab still reaches Close first.
-  const startsOnField = (type === "modal" && Boolean(onSubmit)) || Boolean(search);
+  // Initial focus (./model): `data-autofocus`, else the Search or first field of a form sheet, else the sheet itself.
+  const initialSelector = bottomSheetInitialSelector({ type, form: Boolean(onSubmit), search: Boolean(search) });
   const { mounted, phase } = usePresence(open, 200);
   // Inside a device frame (`[data-zen-overlay-root]`: PlatformPhone, an app's device preview) the sheet opens in that
   // frame, as Dialog and Menu do, so it covers that screen only; elsewhere it goes to the page portal. `inline` keeps it
   // in its nearest positioned ancestor.
   const host = useOverlayHost(mounted && !inline);
-  useModal(open && (inline || host.ready), panelRef, dismissible, onOpenChange, startsOnField ? modalFieldSelector : "[data-autofocus]", { isolate: !inline, container: host.container });
+  useModal(open && (inline || host.ready), panelRef, dismissible, onOpenChange, initialSelector, { isolate: !inline, container: host.container });
   if (!mounted || typeof document === "undefined") return null;
   const closing = phase === "closing";
 
@@ -130,7 +125,7 @@ export function BottomSheet({ open: openProp, isOpen, onOpenChange: onOpenChange
     if (!drag.current) return;
     drag.current = null;
     const height = panelRef.current?.offsetHeight ?? 400;
-    if (offset > Math.min(96, height / 4)) onOpenChange(false);
+    if (sheetDragDismisses(offset, height)) onOpenChange(false);
     setOffset(0);
   };
 
@@ -139,7 +134,7 @@ export function BottomSheet({ open: openProp, isOpen, onOpenChange: onOpenChange
   const isForm = type === "modal" && Boolean(onSubmit);
   const actionButtons = hasActions ? (
     <div className="zen-bottom-sheet__actions" data-direction={actionsDirection} data-count={primaryAction && secondaryAction ? 2 : 1}>
-      {[actionsDirection === "vertical" ? primaryAction : secondaryAction, actionsDirection === "vertical" ? secondaryAction : primaryAction].map((action, index) => {
+      {bottomSheetActionOrder(primaryAction, secondaryAction, actionsDirection).map((action, index) => {
         if (!action) return null;
         const isPrimary = action === primaryAction;
         const submits = isPrimary && isForm;

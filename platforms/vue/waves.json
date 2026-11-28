@@ -69,11 +69,6 @@
     "Tooltip": ["Tooltip", "TooltipSurface"]
   },
   "waits": {
-    "BottomSheet": "Dialog (wave 3): its focus trap, Escape and overlay host are Dialog's useModal and useOverlayHost",
-    "SidePanel": "Dialog (wave 3): its focus trap, Escape and overlay host are Dialog's useModal and useOverlayHost",
-    "Search": "Input (wave 3): a Search is an InputField with a search icon and a clear button",
-    "Pagination": "Input and Chip (wave 3): the page numbers are Chips, the jump-to-page box an InputField",
-    "PaginationItem": "Chip (wave 3): a page number is a Chip",
-    "NpsScale": "Chip (wave 3): its score buttons are Chips"
+    "ColorField": "ColorSwatch and ColorPicker (in no wave yet): the closed field draws a ColorSwatch, the open one a ColorPicker"
   }
 }

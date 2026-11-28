@@ -20,7 +20,7 @@ import { Button, type ButtonProps } from "../Button";
 import { InputHelpText, InputLabel } from "../Input";
 import { Stack, type ZenGap } from "../Layout";
 import { VisuallyHidden } from "../VisuallyHidden";
-import { gapValue, paddingValue, type ZenPadding } from "../_shared/scale";
+import type { ZenPadding } from "../_shared/scale";
 import { useZen, useZenLabels } from "../_shared/zen-context";
 import { typographyStyles } from "../../tokens/typography.generated";
 import { afterErrorsRender, focusFirstInvalidField } from "./focus";
@@ -29,8 +29,10 @@ import "./form.css";
 import { useNested, type NestedOverrides } from "../_shared/nested";
 import { useIsomorphicLayoutEffect } from "../_shared/use-isomorphic-layout-effect";
 import { useMergedRefs } from "../_shared/merge-refs";
+import { formActionsInsetVars, formActionsNarrow, formCleanId as cleanId, formFieldHasLabel, formFieldModel, formFieldsetModel, type FormControlProps, type FormFieldsetKind as FieldsetKind, type FormActionsAlign as ActionsAlign } from "./model";
 
-const cleanId = (id: string) => id.replace(/:/g, "");
+// The kinds and alignments live in the web core (model.ts, shared with the Vue port).
+export { formActionsAlignments, formFieldsetKinds } from "./model";
 
 /* ───────────── Form ───────────── */
 
@@ -157,7 +159,7 @@ export interface FormFieldProps extends Omit<HTMLAttributes<HTMLDivElement>, "ch
   ref?: Ref<HTMLDivElement>;
 }
 
-type ControlProps = { id?: string; "aria-label"?: string; "aria-labelledby"?: string; "aria-describedby"?: string };
+type ControlProps = FormControlProps;
 
 /**
  * Label, help text and error for a control that has no built-in ones (Slider, ColorSelector, a custom picker). Zen
@@ -168,33 +170,22 @@ export function FormField({ label, helpText, error, required = false, optional =
   const nest = useNested(overrides);
   const generated = cleanId(useId());
   const child = Children.only(children) as ReactElement<ControlProps>;
-  const id = controlId ?? child.props.id ?? `zen-form-field-${generated}`;
-  const labelId = `${id}-label`;
-  const messageId = `${id}-message`;
-  const hasLabel = label !== undefined && label !== null && label !== false;
-  const message = error || helpText;
-  const describedBy = [child.props["aria-describedby"], message ? messageId : undefined].filter(Boolean).join(" ") || undefined;
-  const named = Boolean(child.props["aria-label"] || child.props["aria-labelledby"]);
-  const control = cloneElement(child, {
-    id,
-    "aria-labelledby": hasLabel && !named ? labelId : child.props["aria-labelledby"],
-    "aria-describedby": describedBy,
-    "aria-invalid": error ? true : undefined,
-    "aria-required": required || undefined,
-  } as ControlProps & Record<string, unknown>);
+  const hasLabel = formFieldHasLabel(label);
+  const field = formFieldModel({ controlId, child: child.props, generated, hasLabel, error, helpText, required });
+  const { id, labelId, messageId } = field;
+  const control = cloneElement(child, field.control as ControlProps & Record<string, unknown>);
   return (
-    <div {...rest} ref={ref} className={["zen-form-field", className].filter(Boolean).join(" ")} data-zen-invalid={error ? "true" : undefined}>
+    <div {...rest} ref={ref} className={["zen-form-field", className].filter(Boolean).join(" ")} {...field.root}>
       {hasLabel ? nest("Label", <InputLabel id={id} labelId={labelId} optional={optional} tooltip={labelTooltip} action={labelAction}>{label}{required ? <span aria-hidden="true"> *</span> : null}</InputLabel>) : null}
       {control}
-      {message ? nest("Help-Text", <InputHelpText id={messageId} theme={error ? "negative" : "neutral"}>{error || helpText}</InputHelpText>) : null}
+      {field.hasMessage ? nest("Help-Text", <InputHelpText id={messageId} theme={error ? "negative" : "neutral"}>{error || helpText}</InputHelpText>) : null}
     </div>
   );
 }
 
 /* ───────────── FormFieldset ───────────── */
 
-export const formFieldsetKinds = ["group", "checkbox", "radio", "toggle"] as const;
-export type FormFieldsetKind = (typeof formFieldsetKinds)[number];
+export type FormFieldsetKind = FieldsetKind;
 
 export interface FormFieldsetProps extends Omit<FieldsetHTMLAttributes<HTMLFieldSetElement>, "children"> {
   /** Names the group ("Delivery speed", "Email me about"); read before each option. Required. */
@@ -235,23 +226,15 @@ export function FormFieldset({ legend, hideLegend = false, kind = "group", direc
   const t = useZenLabels();
   const nest = useNested(overrides);
   const id = `zen-form-fieldset-${cleanId(useId())}`;
-  const messageId = `${id}-message`;
-  const message = error || helpText;
-  const radio = kind === "radio";
-  const describedBy = [rest["aria-describedby"], message ? messageId : undefined].filter(Boolean).join(" ") || undefined;
-  const optionsGap = gapValue(gap ?? (kind === "toggle" ? "md" : "sm"));
+  const fieldset = formFieldsetModel({ id, kind, gap, error, helpText, required, role: rest.role, describedBy: rest["aria-describedby"] });
+  const { messageId } = fieldset;
   return (
     <fieldset
       {...rest}
       ref={ref}
       className={["zen-form-fieldset", className].filter(Boolean).join(" ")}
-      style={{ "--zen-form-fieldset-gap": optionsGap, ...style } as CSSProperties}
-      role={radio ? "radiogroup" : rest.role}
-      aria-describedby={describedBy}
-      aria-invalid={radio && error ? true : undefined}
-      aria-required={radio && required ? true : undefined}
-      data-kind={kind}
-      data-zen-invalid={error ? "true" : undefined}
+      style={{ "--zen-form-fieldset-gap": fieldset.optionsGap, ...style } as CSSProperties}
+      {...fieldset.attributes}
     >
       <legend className={`zen-form-fieldset__legend ${typographyStyles["Body/Small/Regular"]}`} data-hidden={hideLegend ? "true" : undefined}>
         {legend}
@@ -259,15 +242,14 @@ export function FormFieldset({ legend, hideLegend = false, kind = "group", direc
         {required ? <span aria-hidden="true"> *</span> : null}
       </legend>
       <div className="zen-form-fieldset__options" data-direction={direction}>{nest.slot(children)}</div>
-      {message ? nest("Help-Text", <InputHelpText id={messageId} theme={error ? "negative" : "neutral"}>{error || helpText}</InputHelpText>) : null}
+      {fieldset.hasMessage ? nest("Help-Text", <InputHelpText id={messageId} theme={error ? "negative" : "neutral"}>{error || helpText}</InputHelpText>) : null}
     </fieldset>
   );
 }
 
 /* ───────────── FormActions ───────────── */
 
-export const formActionsAlignments = ["end", "start", "between"] as const;
-export type FormActionsAlign = (typeof formActionsAlignments)[number];
+export type FormActionsAlign = ActionsAlign;
 
 export interface FormActionsProps extends Omit<HTMLAttributes<HTMLDivElement>, "children"> {
   /**
@@ -284,9 +266,6 @@ export interface FormActionsProps extends Omit<HTMLAttributes<HTMLDivElement>, "
   /** Ref to the root `<div>` element. */
   ref?: Ref<HTMLDivElement>;
 }
-
-/** Width below which the actions stack (Primary on top, full-width Large buttons), as on phones. */
-const STACK_BELOW = 480;
 
 /** Maps Buttons (inside fragments too) to Large for the stacked, full-width layout. */
 function largeButtons(children: ReactNode): ReactNode {
@@ -312,12 +291,7 @@ export function FormActions({ align = "end", sticky = false, inset, className, s
     // Measure the container (the form), not the row itself: a stacked row is narrower than a wide one.
     const host = row?.parentElement;
     if (!row || !host) return undefined;
-    const update = () => {
-      const styles = getComputedStyle(host);
-      const width = host.clientWidth - parseFloat(styles.paddingLeft || "0") - parseFloat(styles.paddingRight || "0");
-      const mobile = row.closest("[data-breakpoint]")?.getAttribute("data-breakpoint") === "mobile";
-      setNarrow(mobile || (width > 0 && width < STACK_BELOW));
-    };
+    const update = () => setNarrow(formActionsNarrow(row, host));
     update();
     if (typeof ResizeObserver === "undefined") return undefined;
     const observer = new ResizeObserver(update);
@@ -333,7 +307,7 @@ export function FormActions({ align = "end", sticky = false, inset, className, s
       data-align={align}
       data-stacked={stacked ? "true" : "false"}
       data-sticky={sticky ? "true" : undefined}
-      style={inset !== undefined ? ({ "--zen-form-actions-inset": paddingValue(inset), ...style } as CSSProperties) : style}
+      style={inset !== undefined ? ({ ...formActionsInsetVars(inset), ...style } as CSSProperties) : style}
     >
       {stacked ? largeButtons(children) : children}
     </div>

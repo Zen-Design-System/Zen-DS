@@ -1,9 +1,9 @@
 import { createContext, isValidElement, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type FormEvent, type KeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactElement, type ReactNode, type Ref } from "react";
 import { createPortal } from "react-dom";
-import { Avatar, type AvatarTheme } from "../Avatar";
+import { Avatar } from "../Avatar";
 import { Badge } from "../Badge";
 import { Button, IconButton } from "../Button";
-import { DockIcon, type DockIconTheme } from "../DockIcon";
+import { DockIcon } from "../DockIcon";
 import { Icon, type IconName } from "../Icon";
 import { ListItem } from "../ListItem";
 import { Popover } from "../Popover";
@@ -13,9 +13,15 @@ import { TopNavigationActionButton } from "../TopNavigation";
 import { useIconTooltip } from "../Tooltip";
 import { scaleKey } from "../_shared/scale";
 import { renderIcon } from "../_shared/icon";
-import { resolveZenLabels, type ZenLabels } from "../_shared/labels";
 import { useZenLabels } from "../_shared/zen-context";
-import { ChatComposerReply, ChatReplyQuote, type ChatReplyTarget } from "./ChatReply";
+import { ChatComposerReply, ChatReplyQuote } from "./ChatReply";
+import {
+  chatAvatarGroupSizes, chatAvatarOf, chatCallModel, chatComposerActions, chatComposerKey, chatConversationModel, chatFileBackground, chatFileIcon, chatFileTheme, chatHoldPlacement, chatHoverIcon,
+  chatHoverToolbar, chatOpensMenu, chatPhotosModel, chatPickerExtra, chatPillKeepsKey, chatReactionEmojis, chatReactionGlyph, chatReactionOrder, chatReactionsModel, chatReadListModel,
+  chatVoiceModel, chatVoiceSeekAt, chatVoiceSeekKey, localizeChatHoldActions, CHAT_HOLD_INITIAL_FOCUS, CHAT_HOLD_MS, CHAT_HOLD_SLOP, CHAT_PICKER_FOCUS,
+  type ChatCallState, type ChatConversationCall, type ChatDomain, type ChatFileKind, type ChatHoverKind, type ChatHoverMenu, type ChatPerson, type ChatReaction, type ChatReactionKind, type ChatReplyTarget, type ChatSide,
+} from "./model";
+import { createChatThreadPinState, pinChatThread, type ChatThreadPinState } from "./thread";
 import { ChatReactorsPanel } from "./ChatReactors";
 import { typographyStyles } from "../../tokens/typography.generated";
 import { ChatEmojiPicker } from "./ChatEmojiPicker";
@@ -25,25 +31,7 @@ import { useNested, type NestedOverrides } from "../_shared/nested";
 import { useMergedRefs } from "../_shared/merge-refs";
 import { dataAttributes } from "../_shared/data-attributes";
 
-/** Figma Side: You (right, Bubble-Chat-You) · Others (left, Surface + Neutral/Subtle, with a 24px avatar). */
-export type ChatSide = "you" | "others";
-/** Figma Domain: Social (radius 20, time under the thread) · Business (radius 16, time inside the bubble). */
-export type ChatDomain = "social" | "business";
-/** Figma Chat/Reaction/Emoji set. */
-export const chatReactionEmojis = { like: "👍", heart: "❤️", lol: "😆", surprised: "😮", sad: "😢", angry: "😡" } as const;
-/** One of the six quick reactions, or any emoji picked from the "+" panel. */
-export type ChatQuickReaction = keyof typeof chatReactionEmojis;
-export type ChatReactionKind = ChatQuickReaction | (string & {});
-/** The glyph for a reaction: quick kinds map to their emoji, anything else is already an emoji. */
-export const chatReactionGlyph = (kind: ChatReactionKind) => (chatReactionEmojis as Record<string, string>)[kind] ?? kind;
-
-export interface ChatPerson { name: string; src?: string; theme?: AvatarTheme }
-export interface ChatReaction {
-  kind: ChatReactionKind;
-  count?: number;
-  /** Who reacted: pressing the pill then opens the "Reactions" panel (ChatReactorsPanel) listing them by emoji. */
-  by?: ChatPerson[];
-}
+export { chatReactionEmojis, chatReactionGlyph, chatReactionOrder, type ChatCallState, type ChatConversationCall, type ChatDomain, type ChatFileKind, type ChatPerson, type ChatQuickReaction, type ChatReaction, type ChatReactionKind, type ChatSide } from "./model";
 
 export interface ChatMessageProps {
   side: ChatSide;
@@ -104,69 +92,11 @@ export interface ChatHoldAction {
   destructive?: boolean;
 }
 
-/** The built-in hold actions' labels in English (the `en` dictionary); every other locale translates them. */
-const englishHoldLabels = resolveZenLabels("en").holdActions;
-/** Built-in hold action id → its ZenLabels `holdActions` key. */
-const holdLabelKeys = new Map<string, keyof ZenLabels["holdActions"]>([
-  ["reply", "reply"], ["forward", "forward"], ["copy", "copy"], ["pin", "pin"], ["delete", "delete"], ["report", "report"], ["call-back", "callBack"], ["more", "more"],
-]);
-
-/** Built-in actions that still carry their English label take the given text; labels you wrote yourself stay. */
-function localizeHoldActions(actions: ChatHoldAction[], labels: Partial<ZenLabels["holdActions"]>): ChatHoldAction[] {
-  return actions.map((action) => {
-    const key = holdLabelKeys.get(action.id);
-    const label = key && action.label === englishHoldLabels[key] ? labels[key] : undefined;
-    return label === undefined || label === action.label ? action : { ...action, label };
-  });
-}
-
 /**
- * Figma hold menus: text from others · your text · a call. Delete is Content/Negative/Light. The labels are English;
- * ChatMessage shows them in the ZenProvider locale (or pass labels to `chatHoldActionsFor`).
+ * Figma hold menus (`chatHoldActions`: text from others · your text · a file · a call) and the set for a message
+ * (`chatHoldActionsFor`). The labels are English; ChatMessage shows them in the ZenProvider locale.
  */
-export const chatHoldActions = {
-  others: [
-    { id: "reply", label: englishHoldLabels.reply, icon: "icon-reply-solid" },
-    { id: "forward", label: englishHoldLabels.forward, icon: "icon-share-01-solid" },
-    { id: "copy", label: englishHoldLabels.copy, icon: "icon-copy-solid" },
-    { id: "delete", label: englishHoldLabels.delete, icon: "icon-trash-solid", destructive: true },
-    { id: "more", label: englishHoldLabels.more, icon: "icon-dots-horizontal-line" },
-  ],
-  you: [
-    { id: "reply", label: englishHoldLabels.reply, icon: "icon-reply-solid" },
-    { id: "copy", label: englishHoldLabels.copy, icon: "icon-copy-solid" },
-    { id: "delete", label: englishHoldLabels.delete, icon: "icon-trash-solid", destructive: true },
-    { id: "more", label: englishHoldLabels.more, icon: "icon-dots-horizontal-line" },
-  ],
-  /** Figma Focused/File (6220:59108): Reply · Forward · Pin · Delete (plus the Reaction-Bar). */
-  file: [
-    { id: "reply", label: englishHoldLabels.reply, icon: "icon-reply-solid" },
-    { id: "forward", label: englishHoldLabels.forward, icon: "icon-share-01-solid" },
-    { id: "pin", label: englishHoldLabels.pin, icon: "icon-pin-02-solid" },
-    { id: "delete", label: englishHoldLabels.delete, icon: "icon-trash-solid", destructive: true },
-  ],
-  /** Figma Focused/Call, Side=Others: Call back · Report · Delete (no Reaction-Bar). */
-  call: [
-    { id: "call-back", label: englishHoldLabels.callBack, icon: "icon-phone-incoming-solid" },
-    { id: "report", label: englishHoldLabels.report, icon: "icon-alert-triangle-solid" },
-    { id: "delete", label: englishHoldLabels.delete, icon: "icon-trash-solid", destructive: true },
-  ],
-  /** Figma Focused/Call, Side=You: Call back · Delete. */
-  callYou: [
-    { id: "call-back", label: englishHoldLabels.callBack, icon: "icon-phone-incoming-solid" },
-    { id: "delete", label: englishHoldLabels.delete, icon: "icon-trash-solid", destructive: true },
-  ],
-} satisfies Record<string, ChatHoldAction[]>;
-
-/**
- * The Figma hold/hover action set for a message: text & photos by side, files their own, calls by side.
- * `labels` (e.g. `useZenLabels().holdActions`, or a few entries of it) replaces the English action text.
- */
-export function chatHoldActionsFor(kind: "text" | "photo" | "file" | "call" | "voice", side: ChatSide, labels?: Partial<ZenLabels["holdActions"]>): ChatHoldAction[] {
-  // A voice message is held like a file (Reply · Forward · Pin · Delete): there is no text to copy.
-  const actions = kind === "file" || kind === "voice" ? chatHoldActions.file : kind === "call" ? (side === "you" ? chatHoldActions.callYou : chatHoldActions.call) : chatHoldActions[side];
-  return labels ? localizeHoldActions(actions, labels) : actions;
-}
+export { chatHoldActions, chatHoldActionsFor } from "./model";
 
 const isText = (node: ReactNode) => typeof node === "string" || typeof node === "number";
 
@@ -174,17 +104,6 @@ const isText = (node: ReactNode) => typeof node === "string" || typeof node === 
 const ChatMessageContext = createContext<{ domain: ChatDomain; time?: ReactNode }>({ domain: "social" });
 /** Set by ChatThread: desktop threads add the hover toolbar beside each bubble (mobile keeps hold-to-react only). */
 const ChatDeviceContext = createContext<"mobile" | "desktop">("mobile");
-
-type ChatHoverKind = "text" | "file" | "photo" | "call";
-/** Figma desktop Hover (Text/File/Photo/Call "Actions", Button/Icon-Flat Small Secondary 32px, gap 0, 8px beside the
- *  bubble, vertically centred): Text & File = React · Reply · More, Photo = Share · React · More, Call = More.
- *  Others read left→right away from the bubble; for "you" the row is mirrored so React stays next to the bubble. */
-const chatHoverOrder: Record<ChatHoverKind, Array<"react" | "reply" | "forward" | "more">> = {
-  text: ["react", "reply", "more"], file: ["react", "reply", "more"], photo: ["forward", "react", "more"], call: ["more"],
-};
-const chatHoverIcon = { react: "icon-face-smile-line", reply: "icon-reply-solid", forward: "icon-share-01-line", more: "icon-dots-vertical-line" } as const;
-
-type ChatHoverMenu = "react" | "more" | null;
 
 function ChatHoverActions({ kind, side, reaction, onReact, onMoreReactions, actions = [], onAction, open: openProp, onOpenChange, fromBubble = false, onReturnFocus }: {
   kind: ChatHoverKind; side: ChatSide; reaction?: ChatReactionKind; onReact?: (kind: ChatReactionKind | undefined) => void; onMoreReactions?: () => void;
@@ -207,19 +126,15 @@ function ChatHoverActions({ kind, side, reaction, onReact, onMoreReactions, acti
   const focusPicker = useCallback((node: HTMLDivElement | null) => {
     if (!node || node === pickerNode.current) return;
     pickerNode.current = node;
-    node.querySelector<HTMLElement>(".zen-chat-picker__emoji[aria-pressed='true'], .zen-chat-picker__emoji")?.focus({ preventScroll: true });
+    node.querySelector<HTMLElement>(CHAT_PICKER_FOCUS)?.focus({ preventScroll: true });
   }, []);
   const requested = openProp !== undefined ? openProp : ownOpen;
   const setOpen = (next: ChatHoverMenu) => { if (openProp === undefined) setOwnOpen(next); onOpenChange?.(next); };
-  const has = (id: string) => actions.some((action) => action.id === id);
-  const shown = chatHoverOrder[kind].filter((id) => id === "react" ? Boolean(onReact) : id === "more" ? actions.length > 0 : has(id));
-  if (!shown.length) return null;
-  const order = side === "you" ? [...shown].reverse() : shown;
-  // "More" lists the hold actions the row doesn't already show (one list for hold and hover — chatHoldActions).
-  const menu = actions.filter((action) => action.id !== "more" && !shown.includes(action.id as never));
-  // A context-menu request for "more" falls back to React when there is no More menu (e.g. a text with only reactions).
-  const open: ChatHoverMenu = requested === "more" && !(shown.includes("more") && menu.length) ? (shown.includes("react") ? "react" : null) : requested;
-  const label = (id: string) => id === "react" ? t.react : id === "more" ? t.moreActions : actions.find((action) => action.id === id)?.label ?? id;
+  // The buttons in reading order, the More list (the hold actions the row doesn't already show) and the open menu.
+  const toolbar = chatHoverToolbar({ kind, side, canReact: Boolean(onReact), actions, requested });
+  if (!toolbar) return null;
+  const { order, menu, open } = toolbar;
+  const label = (id: string) => toolbar.label(id, t);
   // Closing a menu (Escape, outside click, a pick) hands focus back to its trigger unless the user moved it somewhere else.
   const close = (trigger: { current: HTMLButtonElement | null }) => {
     setOpen(null);
@@ -242,8 +157,8 @@ function ChatHoverActions({ kind, side, reaction, onReact, onMoreReactions, acti
       {order.map((id) => (
         // zen-allow-secondary: Figma Chat Hover toolbar = Button/Icon-Flat Small Secondary. zen-allow-filter-button: React / More open message menus, not filters.
         <IconButton key={id} ref={id === "react" ? reactRef : id === "more" ? moreRef : undefined} appearance="flat" level="secondary" size="sm" aria-label={label(id)}
-          aria-haspopup={id === "react" || id === "more" ? "listbox" : undefined} aria-expanded={id === "react" || id === "more" ? open === id : undefined}
-          onClick={(event) => { if (id === "react" || id === "more") { setFromKeys(event.detail === 0); setOpen(open === id ? null : id); } else onAction?.(id); }}
+          aria-haspopup={toolbar.opensMenu(id) ? "listbox" : undefined} aria-expanded={toolbar.opensMenu(id) ? open === id : undefined}
+          onClick={(event) => { if (toolbar.opensMenu(id)) { setFromKeys(event.detail === 0); setOpen(open === id ? null : id); } else onAction?.(id); }}
           icon={<Icon name={chatHoverIcon[id]} />} />
       ))}
       {/* Both menus are portalled to the page's overlay layer so they always sit above the thread: inline, they shared the
@@ -276,7 +191,7 @@ export function ChatMessage({ side, domain = "social", author, showName = false,
   const nest = useNested(overrides);
   const device = useContext(ChatDeviceContext);
   // The built-in actions (chatHoldActions) follow the locale; labels the app wrote itself are shown as they are.
-  const holdActions = holdActionsProp && localizeHoldActions(holdActionsProp, t.holdActions);
+  const holdActions = holdActionsProp && localizeChatHoldActions(holdActionsProp, t.holdActions);
   // A call bubble takes no reactions: its hold layer and hover toolbar show only the actions popover.
   const kind = chatHoverKind(children);
   const reactable = kind === "call" ? undefined : onReact;
@@ -296,7 +211,7 @@ export function ChatMessage({ side, domain = "social", author, showName = false,
     onContextMenu: (event: { preventDefault: () => void }) => { event.preventDefault(); setMenuFromKeys(false); setHoverMenu("more"); },
     onKeyDown: (event: KeyboardEvent<HTMLDivElement>) => {
       if (event.target !== event.currentTarget) return;
-      if (event.key === "ContextMenu" || (event.key === "F10" && event.shiftKey) || event.key === "Enter") { event.preventDefault(); setMenuFromKeys(true); setHoverMenu("more"); }
+      if (chatOpensMenu(event)) { event.preventDefault(); setMenuFromKeys(true); setHoverMenu("more"); }
     },
   } : {};
   // Only the bubble's own keys (above) open a menu that hands focus back to the bubble. What the toolbar opens or closes
@@ -312,7 +227,7 @@ export function ChatMessage({ side, domain = "social", author, showName = false,
         <div className="zen-chat-message__avatar" aria-hidden={continued || undefined}>
           {/* No photo: the name's initials, which Avatar cuts to one letter at XSmall (small avatars show one; user,
               2026-10-13). */}
-          {!continued && author ? nest("Avatar", <Avatar size="xsmall" theme={author.src ? "photo" : author.theme ?? "neutral"} background="subtle" src={author.src} alt={author.name}>{author.src ? null : initialsOf(author.name)}</Avatar>) : null}
+          {!continued && author ? nest("Avatar", <Avatar size="xsmall" theme={chatAvatarOf(author).theme} background="subtle" src={author.src} alt={author.name}>{chatAvatarOf(author).initials}</Avatar>) : null}
         </div>
       ) : null}
       <div className="zen-chat-message__stack">
@@ -360,9 +275,9 @@ function useChatHold(enabled: boolean) {
       if (event.button !== 0) return;
       fired.current = false; start.current = { x: event.clientX, y: event.clientY }; setPressing(true);
       window.clearTimeout(timer.current);
-      timer.current = window.setTimeout(() => { fired.current = true; setPressing(false); setOpen(true); }, 450);
+      timer.current = window.setTimeout(() => { fired.current = true; setPressing(false); setOpen(true); }, CHAT_HOLD_MS);
     },
-    onPointerMove: (event: ReactPointerEvent<HTMLDivElement>) => { if (start.current && Math.hypot(event.clientX - start.current.x, event.clientY - start.current.y) > 8) cancel(); },
+    onPointerMove: (event: ReactPointerEvent<HTMLDivElement>) => { if (start.current && Math.hypot(event.clientX - start.current.x, event.clientY - start.current.y) > CHAT_HOLD_SLOP) cancel(); },
     onPointerUp: cancel,
     onPointerLeave: cancel,
     onPointerCancel: cancel,
@@ -371,7 +286,7 @@ function useChatHold(enabled: boolean) {
     onContextMenu: (event: { preventDefault: () => void }) => { event.preventDefault(); cancel(); setOpen(true); },
     onKeyDown: (event: KeyboardEvent<HTMLDivElement>) => {
       if (event.target !== event.currentTarget) return;
-      if (event.key === "ContextMenu" || (event.key === "F10" && event.shiftKey) || event.key === "Enter" || event.key === " ") { event.preventDefault(); setOpen(true); }
+      if (chatOpensMenu(event, true)) { event.preventDefault(); setOpen(true); }
     },
   } : {};
   return { ref, enabled, open, pressing, close: () => setOpen(false), triggerProps };
@@ -392,7 +307,7 @@ function ChatHoldLayer({ anchor, side, onClose, reaction, onReact, onMoreReactio
   const stackRef = useRef<HTMLDivElement>(null);
   const root = anchor?.closest<HTMLElement>("[data-zen-overlay-root]") ?? null;
   const [place, setPlace] = useState<CSSProperties>({ visibility: "hidden" });
-  useModal(true, panelRef, true, (next) => { if (!next) onClose(); }, ".zen-chat-picker__emoji, .zen-popover__item");
+  useModal(true, panelRef, true, (next) => { if (!next) onClose(); }, CHAT_HOLD_INITIAL_FOCUS);
   // Inside a container root (device frame) blur the app itself: backdrop-filter skips layers that composite on their own
   // (blurred bars, glass bubbles), so Figma's full-screen blur is applied as a filter on the root's other children.
   useLayoutEffect(() => {
@@ -404,21 +319,7 @@ function ChatHoldLayer({ anchor, side, onClose, reaction, onReact, onMoreReactio
     const stack = stackRef.current;
     if (!anchor || !stack) return undefined;
     // Re-place whenever the stack changes size (the "+" emoji panel is taller than the bar), so it never leaves the screen.
-    const place = () => {
-    const frame = root?.getBoundingClientRect() ?? { top: 0, left: 0, width: window.innerWidth, height: window.innerHeight };
-    const scale = root ? frame.width / root.offsetWidth || 1 : 1;
-    const width = root ? root.offsetWidth : window.innerWidth;
-    const height = root ? root.offsetHeight : window.innerHeight;
-    const bubble = anchor.getBoundingClientRect();
-    const bar = stack.querySelector<HTMLElement>(".zen-chat-hold__bar");
-    const barOffset = bar ? bar.offsetHeight + 8 : 0;
-    const top = (bubble.top - frame.top) / scale - barOffset;
-    const stackHeight = stack.offsetHeight;
-    const safeTop = 48, safeBottom = 20;
-    const clamped = Math.max(safeTop, Math.min(top, height - safeBottom - stackHeight));
-    const x = side === "you" ? { right: width - (bubble.right - frame.left) / scale } : { left: (bubble.left - frame.left) / scale };
-    setPlace({ top: clamped, ...x, ["--zen-chat-hold-bubble" as string]: `${bubble.width / scale}px` } as CSSProperties);
-    };
+    const place = () => setPlace(chatHoldPlacement(anchor, stack, root, side) as CSSProperties);
     place();
     const observer = new ResizeObserver(place);
     observer.observe(stack);
@@ -461,12 +362,6 @@ export function ChatBubble({ side, domain = "social", time, children, ref, ...re
   );
 }
 
-export type ChatFileKind = "doc" | "pdf" | "sheet" | "other";
-const fileTheme: Record<ChatFileKind, DockIconTheme> = { doc: "blue", pdf: "red", sheet: "green", other: "neutral" };
-/* Figma Type=Others is a Neutral Subtle Dock-Icon; the typed files are Solid. */
-const fileBackground = (kind: ChatFileKind) => (kind === "other" ? "subtle" : "solid");
-const fileIcon: Record<ChatFileKind, IconName> = { doc: "icon-file-doc-line", pdf: "icon-file-doc-line", sheet: "icon-table-line", other: "icon-file-attachment-05-line" };
-
 /** Size line; Business adds the message time on its right (Figma Footed: Body/Small + Caption/Regular). */
 function ChatCardFooter({ detail, time }: { detail?: ReactNode; time?: ReactNode }) {
   if (!time) return detail ? <span className={`zen-chat-file__size ${typographyStyles["Body/Small/Regular"]}`}>{detail}</span> : null;
@@ -489,7 +384,7 @@ export function ChatFile({ side = "others", kind = "other", name, size, href, on
   const { domain, time } = useContext(ChatMessageContext);
   const body = (
     <>
-      {nest("Icon", <DockIcon size="small" theme={fileTheme[kind]} background={fileBackground(kind)} icon={fileIcon[kind]} />)}
+      {nest("Icon", <DockIcon size="small" theme={chatFileTheme[kind]} background={chatFileBackground(kind)} icon={chatFileIcon[kind]} />)}
       <span className="zen-chat-file__text">
         <span className={`zen-chat-file__name ${typographyStyles["Body/Base/Bold"]}`}>{name}</span>
         <ChatCardFooter detail={size} time={time} />
@@ -500,20 +395,6 @@ export function ChatFile({ side = "others", kind = "other", name, size, href, on
     ? <a {...dataAttributes(rest)} ref={ref as Ref<HTMLAnchorElement>} className="zen-chat-card zen-chat-file" data-side={side} data-domain={domain} href={href} download>{body}</a>
     : <button {...dataAttributes(rest)} ref={ref as Ref<HTMLButtonElement>} type="button" className="zen-chat-card zen-chat-file" data-side={side} data-domain={domain} onClick={onOpen}>{body}</button>;
 }
-
-export type ChatCallState = "in-call" | "in-missed" | "out-call" | "out-missed";
-/** Figma Chat/Bubble/Call glyphs (solid) per Type × State; only an incoming missed call is Red Solid, the rest Neutral Subtle. */
-const callGlyph: Record<"audio" | "video", Record<ChatCallState, IconName>> = {
-  audio: { "in-call": "icon-phone-incoming-solid", "out-call": "icon-phone-outgoing-solid", "in-missed": "icon-phone-x-solid", "out-missed": "icon-phone-x-solid" },
-  video: { "in-call": "icon-video-in-solid", "out-call": "icon-video-out-solid", "in-missed": "icon-video-recorder-x-solid", "out-missed": "icon-video-recorder-x-solid" },
-};
-/** Figma copy: "Audio call" / "Missed audio call" (video alike); the button says Call back (a call, or one you missed — Figma's
- * "Call Back") or Call again (they missed yours). Built-in labels are sentence case. */
-const callTitle = (t: ZenLabels, type: "audio" | "video", state: ChatCallState) =>
-  state.endsWith("missed") ? (type === "audio" ? t.missedAudioCall : t.missedVideoCall) : type === "audio" ? t.audioCall : t.videoCall;
-const callAction = (t: ZenLabels): Record<ChatCallState, string> => ({ "in-call": t.callBack, "out-call": t.callBack, "in-missed": t.callBackMissed, "out-missed": t.callAgain });
-/** Business shows an action only on missed calls: Call back (you missed it) · Send voice message (they missed yours). */
-const businessCallAction = (t: ZenLabels): Partial<Record<ChatCallState, string>> => ({ "in-missed": t.callBackMissed, "out-missed": t.sendVoice });
 
 /**
  * Figma Chat/Bubble/Call (6349:59813): 220 wide, padding 8; a 40px row (padding 4, gap 8) of a Small Dock-Icon with the
@@ -529,15 +410,14 @@ export function ChatCall({ side = "others", type = "audio", state = "in-call", d
   const t = useZenLabels();
   const nest = useNested(overrides);
   const { domain, time } = useContext(ChatMessageContext);
-  const alert = state === "in-missed";
-  const action = domain === "business" ? businessCallAction(t)[state] : callAction(t)[state];
-  const showAction = Boolean(onAction) && (domain !== "business" || Boolean(action));
+  // The Dock Icon (Red Solid only for an incoming missed call), the title, and the action (Business: missed calls only).
+  const { icon, title, action, showAction } = chatCallModel({ type, state, domain, hasAction: Boolean(onAction), labels: t });
   return (
     <div {...dataAttributes(rest)} ref={ref} className="zen-chat-card zen-chat-call" data-side={side} data-domain={domain} data-action={showAction ? "true" : undefined}>
       <div className="zen-chat-call__row">
-        {nest("Icon", <DockIcon size="small" theme={alert ? "red" : "neutral"} background={alert ? "solid" : "subtle"} icon={callGlyph[type][state]} />)}
+        {nest("Icon", <DockIcon size="small" theme={icon.theme} background={icon.background} icon={icon.icon} />)}
         <span className="zen-chat-file__text">
-          <span className={`zen-chat-file__name ${typographyStyles["Body/Base/Bold"]}`}>{callTitle(t, type, state)}</span>
+          <span className={`zen-chat-file__name ${typographyStyles["Body/Base/Bold"]}`}>{title}</span>
           <ChatCardFooter detail={detail} time={time} />
         </span>
       </div>
@@ -552,9 +432,7 @@ export function ChatCall({ side = "others", type = "audio", state = "in-call", d
 }
 
 /** Playback speeds a voice message steps through (the "1×" button). */
-export const chatVoiceSpeeds = [1, 1.5, 2] as const;
-/** Figma Chat/Bubble/Voice's waveform: 34 levels of a 32px row. */
-const CHAT_VOICE_LEVELS = [8, 12, 18, 10, 24, 30, 16, 22, 12, 26, 32, 20, 14, 24, 18, 10, 16, 28, 22, 12, 30, 24, 16, 10, 20, 28, 18, 12, 24, 16, 10, 18, 12, 6].map((px) => px / 32);
+export { chatVoiceSpeeds } from "./model";
 
 export type ChatVoiceProps = {
   side?: ChatSide;
@@ -594,47 +472,34 @@ export function ChatVoice({ side = "others", duration, elapsed, progress = 0, pl
   const t = useZenLabels();
   const nest = useNested(overrides);
   const { domain, time } = useContext(ChatMessageContext);
-  const bars = levels ?? CHAT_VOICE_LEVELS;
-  const share = Math.max(0, Math.min(1, progress));
-  const played = Math.round(share * bars.length);
+  // The bars (the played share full strength), the control, the speed, the slider's ARIA and the Business line.
+  const voice = chatVoiceModel({ progress, levels, playing, speed, elapsed, duration, labels: t });
   // Seek (APG slider): the share under the pointer (from the right edge in a right-to-left page), or a keyboard step.
   const seekAt = (event: ReactPointerEvent<HTMLSpanElement>) => {
-    const box = event.currentTarget.getBoundingClientRect();
-    if (!box.width) return;
-    const rtl = getComputedStyle(event.currentTarget).direction === "rtl";
-    const x = (event.clientX - box.left) / box.width;
-    onSeek?.(Math.max(0, Math.min(1, rtl ? 1 - x : x)));
+    const next = chatVoiceSeekAt(event.currentTarget, event.clientX);
+    if (next !== null) onSeek?.(next);
   };
   const seekKey = (event: KeyboardEvent<HTMLSpanElement>) => {
-    const step = { ArrowRight: 0.05, ArrowUp: 0.05, ArrowLeft: -0.05, ArrowDown: -0.05, PageUp: 0.1, PageDown: -0.1 }[event.key];
-    const next = event.key === "Home" ? 0 : event.key === "End" ? 1 : step === undefined ? null : share + step;
+    const next = chatVoiceSeekKey(event.key, voice.share);
     if (next === null) return;
     event.preventDefault();
-    onSeek?.(Math.max(0, Math.min(1, next)));
+    onSeek?.(next);
   };
   const seek = onSeek ? {
-    role: "slider" as const,
-    tabIndex: 0,
-    "aria-label": t.voicePosition,
-    "aria-valuemin": 0,
-    "aria-valuemax": 100,
-    "aria-valuenow": Math.round(share * 100),
-    "aria-valuetext": elapsed ? t.voicePositionValue(elapsed, duration) : `${Math.round(share * 100)}%`,
-    "data-seek": "true",
+    ...voice.slider,
     onKeyDown: seekKey,
     onPointerDown: (event: ReactPointerEvent<HTMLSpanElement>) => { event.currentTarget.setPointerCapture?.(event.pointerId); seekAt(event); },
     onPointerMove: (event: ReactPointerEvent<HTMLSpanElement>) => { if (event.currentTarget.hasPointerCapture?.(event.pointerId)) seekAt(event); },
   } : { "aria-hidden": true as const };
   const business = domain === "business";
   const control = {
-    icon: (playing ? "icon-pause-solid" : "icon-play-solid") as IconName,
-    "aria-label": playing ? t.pauseVoiceMessage : t.playVoiceMessage,
+    icon: voice.control.icon,
+    "aria-label": voice.control.label,
     size: "sm" as const,
     tooltip: false as const,
     onClick: () => onPlayingChange?.(!playing),
   };
-  const next = chatVoiceSpeeds[(chatVoiceSpeeds.indexOf(speed as (typeof chatVoiceSpeeds)[number]) + 1) % chatVoiceSpeeds.length];
-  const speedText = `${speed}×`;
+  const { next, speedText } = voice;
   return (
     <div {...dataAttributes(rest)} ref={ref} className="zen-chat-voice" data-side={side} data-domain={domain} data-playing={playing || undefined}>
       <div className="zen-chat-voice__playback">
@@ -642,19 +507,19 @@ export function ChatVoice({ side = "others", duration, elapsed, progress = 0, pl
           ? nest("Play", <IconButton appearance="overlay" level="inverse" {...control} />)
           : nest("Play", <IconButton appearance="main" level={business ? "tertiary" : "surface"} {...control} />)}
         <span className="zen-chat-voice__wave" {...seek}>
-          {bars.map((level, index) => (
+          {voice.bars.map((bar, index) => (
             // zen-allow-inline-style: each bar's height is the message's sound level (a data value, not a token).
-            <span key={index} className="zen-chat-voice__bar" data-played={index < played || undefined} style={{ height: `${Math.max(0, Math.min(1, level)) * 100}%` }} />
+            <span key={index} className="zen-chat-voice__bar" data-played={bar.played || undefined} style={{ height: bar.height }} />
           ))}
         </span>
         {onSpeedChange
-          ? <button type="button" className={`zen-chat-voice__speed ${typographyStyles["Label/Small/Medium"]}`} aria-label={t.playbackSpeed(speedText)} onClick={() => onSpeedChange(next)}>{speedText}</button>
-          : <span className={`zen-chat-voice__speed ${typographyStyles["Label/Small/Medium"]}`} aria-label={t.playbackSpeed(speedText)}>{speedText}</span>}
+          ? <button type="button" className={`zen-chat-voice__speed ${typographyStyles["Label/Small/Medium"]}`} aria-label={voice.speedLabel} onClick={() => onSpeedChange(next)}>{speedText}</button>
+          : <span className={`zen-chat-voice__speed ${typographyStyles["Label/Small/Medium"]}`} aria-label={voice.speedLabel}>{speedText}</span>}
       </div>
       {business ? (
         <div className={`zen-chat-voice__meta ${typographyStyles["Caption/Regular"]}`}>
-          <span className="zen-chat-voice__duration">{playing && elapsed ? `${elapsed} / ${duration}` : duration}</span>
-          <span className="zen-chat-voice__status">{playing ? t.voicePlaying : t.voiceReadyToPlay}</span>
+          <span className="zen-chat-voice__duration">{voice.meta.duration}</span>
+          <span className="zen-chat-voice__status">{voice.meta.status}</span>
           {time ? <span className="zen-chat-voice__time">{time}</span> : null}
         </div>
       ) : null}
@@ -670,14 +535,14 @@ export function ChatVoice({ side = "others", duration, elapsed, progress = 0, pl
 export function ChatPhotos({ side = "others", photos, onOpen, ref, ...rest }: { side?: ChatSide; photos: { src: string; alt: string }[]; onOpen?: (index: number) => void; /** Ref to the root `<div>` (the grid, or the Business card around it). */ ref?: Ref<HTMLDivElement> }) {
   const t = useZenLabels();
   const { domain, time } = useContext(ChatMessageContext);
-  const shown = photos.slice(0, 4);
-  const more = photos.length - shown.length;
+  // The first four tiles; the fourth names how many more there are ("+N").
+  const { count, tiles } = chatPhotosModel(photos, t);
   const grid = (
-    <div {...dataAttributes(rest)} ref={domain !== "business" ? ref : undefined} className="zen-chat-photos" data-side={side} data-count={Math.min(photos.length, 4)}>
-      {shown.map((photo, index) => (
-        <button key={index} type="button" className="zen-chat-photos__tile" onClick={() => onOpen?.(index)} aria-label={index === 3 && more > 0 ? t.andMorePhotos(photo.alt, more) : photo.alt}>
+    <div {...dataAttributes(rest)} ref={domain !== "business" ? ref : undefined} className="zen-chat-photos" data-side={side} data-count={count}>
+      {tiles.map(({ photo, more, label }, index) => (
+        <button key={index} type="button" className="zen-chat-photos__tile" onClick={() => onOpen?.(index)} aria-label={label}>
           <img src={photo.src} alt="" />
-          {index === 3 && more > 0 ? <span className={`zen-chat-photos__more ${typographyStyles["Heading/2"]}`} aria-hidden="true">+{more}</span> : null}
+          {more ? <span className={`zen-chat-photos__more ${typographyStyles["Heading/2"]}`} aria-hidden="true">+{more}</span> : null}
         </button>
       ))}
     </div>
@@ -702,16 +567,15 @@ export function ChatReactions({ reactions, mine, onRemoveMine, side = "others", 
   const [open, setOpen] = useState(false);
   const pillRef = useRef<HTMLButtonElement>(null);
   const pillRefs = useMergedRefs<HTMLButtonElement>(pillRef, ref as Ref<HTMLButtonElement> | undefined);
-  const total = reactions.reduce((sum, r) => sum + (r.count ?? r.by?.length ?? 1), 0);
-  // English on purpose: the reaction kind ids ("heart", "lol"…) double as their spoken names.
-  const label = reactions.map((r) => `${r.count ?? r.by?.length ?? 1} ${r.kind}`).join(", ");
+  // The total, up to three emojis, the spoken summary, and whether the pill opens the reactors panel.
+  const { total, label, emojis, opensPanel } = chatReactionsModel(reactions, mine);
   const content = (
     <>
       {total > 1 ? <span className={typographyStyles["Body/Small/Regular"]}>{total}</span> : null}
-      <span className="zen-chat-reactions__emojis" aria-hidden="true">{reactions.slice(0, 3).map((r) => <span key={r.kind}>{chatReactionGlyph(r.kind)}</span>)}</span>
+      <span className="zen-chat-reactions__emojis" aria-hidden="true">{emojis.map((emoji) => <span key={emoji.kind}>{emoji.glyph}</span>)}</span>
     </>
   );
-  if (!reactions.some((r) => r.by?.length) && !mine) {
+  if (!opensPanel) {
     return <span {...dataAttributes(rest)} ref={ref as Ref<HTMLSpanElement> | undefined} className="zen-chat-reactions" role="img" aria-label={t.reactionsSummary(label)}>{content}</span>;
   }
   return (
@@ -719,7 +583,7 @@ export function ChatReactions({ reactions, mine, onRemoveMine, side = "others", 
       <button {...dataAttributes(rest)} ref={pillRefs} type="button" className="zen-chat-reactions" aria-label={t.showWhoReacted(label)} aria-haspopup="dialog" aria-expanded={open}
         onPointerDown={(event) => event.stopPropagation()} onContextMenu={(event) => event.stopPropagation()}
         // Keys that would open the hold layer stay on the pill; Escape still reaches the panel to close it.
-        onKeyDown={(event) => { if (["Enter", " ", "ContextMenu"].includes(event.key) || (event.key === "F10" && event.shiftKey)) event.stopPropagation(); }}
+        onKeyDown={(event) => { if (chatPillKeepsKey(event)) event.stopPropagation(); }}
         onClick={(event) => { event.stopPropagation(); setOpen((was) => !was); }}>
         {content}
       </button>
@@ -728,16 +592,13 @@ export function ChatReactions({ reactions, mine, onRemoveMine, side = "others", 
   );
 }
 
-/** Figma Chat/Reaction/Emoji/Interactive (6101:61682): six 28px emojis; Selected sits on a 36px Active/Neutral/Subtle circle. */
-/** Figma Chat/Reaction-Bar order: Heart · LOL · Surprised · Sad · Angry · Like. */
-export const chatReactionOrder: ChatQuickReaction[] = ["heart", "lol", "surprised", "sad", "angry", "like"];
-
+// Figma Chat/Reaction/Emoji/Interactive (6101:61682): six 28px emojis (chatReactionOrder); Selected sits on a 36px Active/Neutral/Subtle circle.
 export function ChatReactionPicker({ value, onValueChange, label: labelProp, onMore, ref, ...rest }: { value?: ChatReactionKind; onValueChange: (kind: ChatReactionKind | undefined) => void; /** Accessible name of the bar; defaults to the locale's "React". */ label?: string; /** Figma Reaction-Bar "+": replace the built-in emoji panel with your own full picker. */ onMore?: () => void; /** Ref to the root `<div>` (the bar, or the emoji panel while it is open). */ ref?: Ref<HTMLDivElement> }) {
   const t = useZenLabels();
   const label = labelProp ?? t.react;
   // Figma Chat/Reaction-Bar always ends with "+" (Button/Icon-Main Small Tertiary); without `onMore` it opens the built-in panel.
   const [more, setMore] = useState(false);
-  const extra = value !== undefined && !(chatReactionOrder as string[]).includes(value) ? value : undefined;
+  const extra = chatPickerExtra(value);
   if (more) return <ChatEmojiPicker {...dataAttributes(rest)} ref={ref} value={value} onPick={(emoji) => { setMore(false); onValueChange(emoji === value ? undefined : emoji); }} onBack={() => setMore(false)} />;
   return (
     <div {...dataAttributes(rest)} ref={ref} className="zen-chat-picker" role="group" aria-label={label}>
@@ -757,12 +618,12 @@ export function ChatReactionPicker({ value, onValueChange, label: labelProp, onM
 /** Figma Chat/Section/Read-List (6101:61545): 20px avatars (gap 4); more than 5 shows "+N". */
 export function ChatReadList({ people, ref, ...rest }: { people: ChatPerson[]; /** Ref to the root `<span>`. */ ref?: Ref<HTMLSpanElement> }) {
   const t = useZenLabels();
-  const shown = people.slice(0, 5);
+  const { shown, more } = chatReadListModel(people);
   return (
     <span {...dataAttributes(rest)} ref={ref} className="zen-chat-read" role="img" aria-label={t.seenBy(people.map((p) => p.name).join(", "))}>
       {/* Figma Seen by=5+: a "+N" pill leads the row, then the five most recent readers. */}
-      {people.length > 5 ? <Badge size="small" theme="neutral" background="subtle" leadingIcon={false}>+{people.length - 5}</Badge> : null}
-      {shown.map((person) => <Avatar key={person.name} size="2xsmall" theme={person.src ? "photo" : person.theme ?? "neutral"} background="subtle" src={person.src} alt="">{person.src ? null : initialsOf(person.name)}</Avatar>)}
+      {more ? <Badge size="small" theme="neutral" background="subtle" leadingIcon={false}>+{more}</Badge> : null}
+      {shown.map((person) => <Avatar key={person.name} size="2xsmall" theme={chatAvatarOf(person).theme} background="subtle" src={person.src} alt="">{chatAvatarOf(person).initials}</Avatar>)}
     </span>
   );
 }
@@ -773,15 +634,6 @@ export function ChatDateDivider({ children, ref, ...rest }: { children: ReactNod
 }
 
 /** Scrollable thread: messages from different people get 16px, a run from one person 4px. */
-/** The element that actually scrolls the thread: the thread itself, or its nearest scrollable ancestor (a screen / panel). */
-const scrollerOf = (el: HTMLElement) => {
-  for (let node: HTMLElement | null = el; node; node = node.parentElement) {
-    const { overflowY } = getComputedStyle(node);
-    if (/(auto|scroll)/.test(overflowY) && node.scrollHeight > node.clientHeight) return node;
-  }
-  return null;
-};
-
 /**
  * Opens at the latest message and stays pinned to the bottom when new messages arrive — unless the reader has scrolled up
  * (more than 48px from the bottom), in which case their position is kept. It pins again whenever the messages change size
@@ -793,80 +645,13 @@ export function ChatThread({ children, device = "mobile", "aria-label": ariaLabe
   const ariaLabel = ariaLabelProp ?? t.messages;
   const ref = useRef<HTMLDivElement>(null);
   const threadRefs = useMergedRefs<HTMLDivElement>(ref, refProp);
-  const pinned = useRef(true);
-  // The reader's last input and scroll position outlive the effect below, which re-runs whenever the messages change.
-  const inputAt = useRef(Number.NEGATIVE_INFINITY);
-  const lastTop = useRef(0);
-  // Whether the thread sat at its end at the last pin or scroll: an input unpins only a thread the reader had already left,
-  // not one a photo or reaction row has just grown a moment before it is re-pinned.
-  const atEnd = useRef(true);
-  // The reader's own new message brings the thread back to its end, wherever they had scrolled. Only a real append counts:
-  // the last message is one never seen before and the previous newest is now right above it, so older history loading,
-  // a removed last message or an Undo that puts one back keep the reader's place. Messages are told apart by their
-  // `id` (data-message-id), else by their text.
-  const newestKey = useRef<string | null>(null);
-  const seenKeys = useRef(new Set<string>());
+  // The reader's input, position and the messages seen outlive the effect below, which re-runs whenever the messages change.
+  const pin = useRef<ChatThreadPinState | null>(null);
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return undefined;
-    // The element that scrolls can change after the first layout (the thread only overflows once the fonts load), so it is
-    // looked up again on every pin and the reader's position is tracked on whichever one it is.
-    let scroller: HTMLElement | null = null;
-    const inputs = ["wheel", "touchstart", "touchmove", "pointerdown", "keydown", "focusin"] as const;
-    // An input while the thread is away from its end (a click on an older message, Tab into it, a scrollbar drag) means the
-    // reader is there: unpin, so a re-render (a new message, a call card flipping) no longer snaps the thread, and an open
-    // message menu with it, to the bottom (2026-10-02).
-    const onInput = () => {
-      inputAt.current = performance.now();
-      if (!atEnd.current) pinned.current = false;
-    };
-    // Only the reader moving up (a scroll within a second of their wheel, touch, pointer, key or focus input) leaves the end.
-    // Text reflowing as the fonts load, photos decoding or scroll anchoring keeping a message in place move it with no
-    // input: those must not unpin the thread.
-    const onScroll = () => {
-      if (!scroller) return;
-      const top = scroller.scrollTop;
-      atEnd.current = scroller.scrollHeight - top - scroller.clientHeight < 48;
-      if (atEnd.current) pinned.current = true;
-      else if (top < lastTop.current && performance.now() - inputAt.current < 1000) pinned.current = false;
-      lastTop.current = top;
-    };
-    const listen = (node: HTMLElement | null, on: boolean) => {
-      if (!node) return;
-      const method = on ? "addEventListener" : "removeEventListener";
-      node[method]("scroll", onScroll, { passive: true });
-      inputs.forEach((name) => node[method](name, onInput, { passive: true }));
-    };
-    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(() => pin());
-    const pin = () => {
-      const next = scrollerOf(el);
-      if (next !== scroller) {
-        listen(scroller, false);
-        if (scroller && scroller !== el) observer?.unobserve(scroller);
-        scroller = next;
-        listen(scroller, true);
-        // A screen or panel that scrolls the thread can change size on its own (a composer growing under it).
-        if (scroller && scroller !== el) observer?.observe(scroller);
-      }
-      if (!scroller) return;
-      if (pinned.current) scroller.scrollTop = scroller.scrollHeight;
-      lastTop.current = scroller.scrollTop;
-      atEnd.current = scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < 48;
-    };
-    if (observer) [el, ...Array.from(el.children)].forEach((node) => observer.observe(node));
-    const messages = Array.from(el.querySelectorAll(":scope > .zen-chat-message"));
-    const keyOf = (message: Element) => message.getAttribute("data-message-id") ?? message.textContent ?? "";
-    const last = messages.at(-1);
-    if (last) {
-      const appended = newestKey.current !== null && messages.length > 1 && keyOf(messages[messages.length - 2]) === newestKey.current;
-      if (appended && !seenKeys.current.has(keyOf(last)) && last.getAttribute("data-side") === "you") pinned.current = true;
-      newestKey.current = keyOf(last);
-    }
-    messages.forEach((message) => seenKeys.current.add(keyOf(message)));
-    pin();
-    let live = true;
-    void document.fonts?.ready.then(() => { if (live) requestAnimationFrame(() => { if (live) pin(); }); });
-    return () => { live = false; observer?.disconnect(); listen(scroller, false); };
+    pin.current ??= createChatThreadPinState();
+    return pinChatThread(el, pin.current);
   }, [children]);
   return <ChatDeviceContext.Provider value={device}><div {...dataAttributes(rest)} ref={threadRefs} className={["zen-chat-thread", className].filter(Boolean).join(" ")} data-device={device} role="log" aria-label={ariaLabel} aria-live="polite">{children}</div></ChatDeviceContext.Provider>;
 }
@@ -926,7 +711,7 @@ export function ChatComposer({ onSend, placeholder: placeholderProp, label: labe
     fieldRef.current?.focus();
   }, [replyId, disabled]);
   // Figma Chat-Control (both devices): plus · mic · photo; while typing only plus stays so the field can grow.
-  const leading = actions ?? [{ icon: "icon-plus-circle-line" as IconName, label: t.addAttachment }, { icon: "icon-microphone-line" as IconName, label: t.recordVoice }, { icon: "icon-image-line" as IconName, label: t.sendPhoto }];
+  const leading = actions ?? chatComposerActions(t);
   const typing = text.trim().length > 0;
   const submit = (event?: FormEvent) => { event?.preventDefault(); if (!typing) return; onSend(text.trim()); setText(""); };
   const sendTip = useIconTooltip(t.send);
@@ -934,7 +719,10 @@ export function ChatComposer({ onSend, placeholder: placeholderProp, label: labe
   const action = (item: { icon: IconName | ReactElement; label: string; onClick?: () => void }) => device === "desktop"
     ? nest("Action", <IconButton key={item.label} appearance="flat" level="primary" size="md" icon={renderIcon(item.icon)} aria-label={item.label} onClick={item.onClick} disabled={disabled} />, item.label)
     : <TopNavigationActionButton key={item.label} action={{ ...item, disabled }} variant="flat-chat" />;
-  const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => { if (event.key === "Escape" && replyTo && onCancelReply) { event.preventDefault(); onCancelReply(); return; } if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); submit(); } };
+  const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
+    const key = chatComposerKey({ key: event.key, shiftKey: event.shiftKey, isComposing: event.nativeEvent.isComposing }, { canCancelReply: Boolean(replyTo && onCancelReply) });
+    if (key === "cancel-reply") { event.preventDefault(); onCancelReply?.(); } else if (key === "send") { event.preventDefault(); submit(); }
+  };
   return (
     <form {...dataAttributes(rest)} ref={ref} className={["zen-chat-composer", className].filter(Boolean).join(" ")} data-device={device} data-typing={typing ? "true" : undefined} data-replying={replyTo ? "true" : undefined} onSubmit={submit}>
       {replyTo ? <ChatComposerReply target={replyTo} onCancel={onCancelReply} /> : null}
@@ -958,9 +746,6 @@ export function ChatComposer({ onSend, placeholder: placeholderProp, label: labe
   );
 }
 
-/** Figma State of the conversation preview: a text message, or a call entry. */
-export type ChatConversationCall = "missed-audio" | "missed-video" | "incoming" | "outgoing" | "ongoing";
-
 export interface ChatConversationItemProps {
   person: ChatPerson;
   /** A group conversation shows two overlapping avatars (Figma Chat/Avatar-Group). */
@@ -983,24 +768,6 @@ export interface ChatConversationItemProps {
   ref?: Ref<HTMLElement>;
 }
 
-/** Two-letter initials for people without a photo: first + last name ("Nguyen Van Bao" → "NB"); one word gives one letter. */
-const initialsOf = (name: string) => {
-  const words = name.split(/\s+/).filter(Boolean);
-  return (words.length > 1 ? [words[0], words[words.length - 1]] : words).map((part) => Array.from(part)[0]).join("").toUpperCase();
-};
-
-/** The preview's call icon, label (its ZenLabels key; `callLabel` overrides it) and tone. */
-const callMeta: Record<ChatConversationCall, { icon: IconName | null; label: "previewMissedCall" | "previewAudioCall" | "previewOngoingCall"; tone: "negative" | "positive" | "neutral" }> = {
-  "missed-audio": { icon: "icon-phone-x-solid", label: "previewMissedCall", tone: "negative" },
-  "missed-video": { icon: "icon-video-recorder-x-solid", label: "previewMissedCall", tone: "negative" },
-  incoming: { icon: "icon-phone-incoming-solid", label: "previewAudioCall", tone: "neutral" },
-  outgoing: { icon: "icon-phone-outgoing-solid", label: "previewAudioCall", tone: "neutral" },
-  ongoing: { icon: null, label: "previewOngoingCall", tone: "positive" },
-};
-
-/** ChatAvatarGroup CSS / Figma keys (its `data-size` values). */
-const chatAvatarGroupSizes = ["large", "medium", "small"] as const;
-
 /** Figma Chat/Avatar-Group (6340:46191): two overlapping photo avatars on the diagonal — Medium 40px frame with 28px
  *  avatars (conversation list), Small 32px with 20px avatars (compact rows, thread headers). Decorative: name the
  *  conversation in the surrounding text. */
@@ -1009,7 +776,7 @@ export function ChatAvatarGroup({ people, size: sizeProp = "md", online = false,
   const size = scaleKey(sizeProp, chatAvatarGroupSizes);
   return (
     <span {...dataAttributes(rest)} ref={ref} className={["zen-chat-group", className].filter(Boolean).join(" ")} data-size={size} aria-hidden="true">
-      {people.slice(0, 2).map((p, index) => nest("Avatar", <Avatar key={p.name} size="xsmall" theme={p.src ? "photo" : p.theme ?? "neutral"} background="subtle" src={p.src} alt="">{p.src ? null : initialsOf(p.name)}</Avatar>, index))}
+      {people.slice(0, 2).map((p, index) => nest("Avatar", <Avatar key={p.name} size="xsmall" theme={chatAvatarOf(p).theme} background="subtle" src={p.src} alt="">{chatAvatarOf(p).initials}</Avatar>, index))}
       {online ? <span className="zen-chat-group__status" /> : null}
     </span>
   );
@@ -1027,21 +794,20 @@ export function ChatConversationItem({ person, group, preview, call, callLabel, 
   const nest = useNested(overrides);
   const leading = group?.length
     ? nest("Avatar-Group", <ChatAvatarGroup people={group} online={online} />)
-    : nest("Avatar", <Avatar size="medium" theme={person.src ? "photo" : person.theme ?? "neutral"} background="subtle" src={person.src} alt="" status={online}>{person.src ? null : initialsOf(person.name)}</Avatar>);
-  const meta = call ? callMeta[call] : null;
-  const tone = meta ? (meta.tone === "negative" && !unread ? "neutral" : meta.tone) : unread ? "strong" : "neutral";
-  const subtitleStyle = meta ? (unread || meta.tone === "positive" ? "Body/Small/Medium" : "Body/Small/Regular") : unread ? "Body/Small/Bold" : "Body/Small/Regular";
+    : nest("Avatar", <Avatar size="medium" theme={chatAvatarOf(person).theme} background="subtle" src={person.src} alt="" status={online}>{chatAvatarOf(person).initials}</Avatar>);
+  // The title's weight, the preview's style and tone, the call's icon and label, and the unread dot.
+  const row = chatConversationModel({ call, unread, labels: t });
   return (
     <ListItem {...dataAttributes(rest)}
       ref={ref}
       className="zen-chat-convo"
       leading={leading}
-      title={<span className="zen-chat-convo__title"><span className={`zen-chat-convo__name ${typographyStyles[unread ? "Body/Base/Bold" : "Body/Base/Medium"]}`}>{person.name}</span><span className={`zen-chat-convo__time ${typographyStyles["Body/Small/Regular"]}`} aria-hidden="true">•</span><span className={`zen-chat-convo__time ${typographyStyles["Body/Small/Regular"]}`}>{time}</span></span>}
+      title={<span className="zen-chat-convo__title"><span className={`zen-chat-convo__name ${typographyStyles[row.titleStyle]}`}>{person.name}</span><span className={`zen-chat-convo__time ${typographyStyles["Body/Small/Regular"]}`} aria-hidden="true">•</span><span className={`zen-chat-convo__time ${typographyStyles["Body/Small/Regular"]}`}>{time}</span></span>}
       caption={
-        <span className={`zen-chat-convo__preview ${typographyStyles[subtitleStyle]}`} data-tone={tone}>
-          {meta?.icon ? <Icon name={meta.icon} size="sm" decorative /> : null}
-          <span className="zen-chat-convo__preview-text">{meta ? callLabel ?? t[meta.label] : preview}</span>
-          {unread && !meta ? <span className="zen-chat-convo__unread" role="img" aria-label={t.unread} /> : null}
+        <span className={`zen-chat-convo__preview ${typographyStyles[row.subtitleStyle]}`} data-tone={row.tone}>
+          {row.call?.icon ? <Icon name={row.call.icon} size="sm" decorative /> : null}
+          <span className="zen-chat-convo__preview-text">{row.call ? callLabel ?? row.call.label : preview}</span>
+          {row.unreadDot ? <span className="zen-chat-convo__unread" role="img" aria-label={t.unread} /> : null}
         </span>
       }
       selected={selected}

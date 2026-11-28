@@ -3,6 +3,7 @@ import { pageHeaderOnPhone, pageHeaderTitleStyle, type PageHeaderBack } from "@z
 import "../../_shared/core-icons";
 import { restAttrs } from "../../_shared/attrs";
 import { useAppShellChrome } from "../../_shared/app-shell-chrome";
+import { phoneTrail } from "../../_shared/trail-back";
 import { useZen } from "../../_shared/context";
 import { hasContent, slotContent } from "../../_shared/slots";
 import { Button } from "../Button/Button";
@@ -47,10 +48,10 @@ export const PageHeader = defineComponent({
     const chrome = useAppShellChrome();
     return () => {
       const back = props.back;
-      // On a phone a trail gives way: nothing beside a `back` of the page's own. (A Breadcrumbs becomes Back to its
-      // parent with the Breadcrumbs port, wave 2.)
+      // On a phone a trail gives way: nothing beside a `back` of the page's own, else a Breadcrumbs becomes Back to its
+      // parent crumb (nothing on a root).
       const crumbs = slotContent(slots.breadcrumbs);
-      const trail = !pageHeaderOnPhone(chrome()?.phone, zen?.breakpoint) ? crumbs : back ? null : crumbs;
+      const trail = !pageHeaderOnPhone(chrome()?.phone, zen?.breakpoint) ? crumbs : back ? null : phoneTrail(crumbs);
       const eyebrow = contentOf(slots.eyebrow, props.eyebrow);
       const childTitle = contentOf(slots.childTitle, props.childTitle);
       const description = contentOf(slots.description, props.description);

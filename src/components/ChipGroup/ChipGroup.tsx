@@ -4,6 +4,7 @@ import type { IconName } from "../Icon";
 import "./chip-group.css";
 import { useControllableState } from "../_shared/use-controllable-state";
 import { useNested, type NestedOverrides } from "../_shared/nested";
+import { chipGroupKeyAction, chipGroupTabStop } from "./model";
 
 export interface ChipGroupOption {
   /** What `value` / `onValueChange` carry for this chip. */
@@ -58,19 +59,14 @@ export function ChipGroup({ ref, options, value: valueProp, defaultValue = null,
     name: "ChipGroup value",
   });
   const chips = useRef(new Map<string, HTMLButtonElement>());
-  const enabled = options.filter((option) => !disabled && !option.disabled);
-  const tabStop = enabled.find((option) => option.value === value)?.value ?? enabled[0]?.value;
+  const tabStop = chipGroupTabStop(options, value, disabled);
   const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>, current: string) => {
-    const step = event.key === "ArrowRight" || event.key === "ArrowDown" ? 1 : event.key === "ArrowLeft" || event.key === "ArrowUp" ? -1 : 0;
-    if (event.key === " ") { event.preventDefault(); pick(current); return; }
-    if (!step || !enabled.length) return;
+    const chip = event.currentTarget;
+    const action = chipGroupKeyAction(event.key, { options, current, disabled, rtl: () => getComputedStyle(chip).direction === "rtl" });
+    if (!action) return;
     event.preventDefault();
-    // Right-to-left rows step the other way on the horizontal arrows.
-    const rtl = getComputedStyle(event.currentTarget).direction === "rtl" && (event.key === "ArrowRight" || event.key === "ArrowLeft");
-    const at = enabled.findIndex((option) => option.value === current);
-    const next = enabled[(at + (rtl ? -step : step) + enabled.length) % enabled.length];
-    pick(next.value);
-    chips.current.get(next.value)?.focus();
+    pick(action.pick);
+    if (action.focus) chips.current.get(action.pick)?.focus();
   };
   return (
     <div {...rest} ref={ref} role="radiogroup" aria-disabled={disabled || undefined} className={["zen-chip-group", className].filter(Boolean).join(" ")}>

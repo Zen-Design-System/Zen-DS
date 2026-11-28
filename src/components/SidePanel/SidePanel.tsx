@@ -2,7 +2,7 @@ import { useContext, useEffect, useId, useRef, type ReactElement, type ReactNode
 import { usePresence } from "../Motion";
 import { IconButton } from "../Button";
 import { ModalActions, type DialogAction } from "../Dialog";
-import { modalIsOpen, openPopupTrigger, useModal, useOverlayHost } from "../Dialog/Dialog";
+import { useModal, useOverlayHost } from "../Dialog/Dialog";
 import { Icon, type IconName } from "../Icon";
 import { renderIcon } from "../_shared/icon";
 import { InlineOverlayContext, useOverlayOpen, type OverlayOpenProps } from "../_shared/overlay";
@@ -13,9 +13,9 @@ import "../Icon/core";
 import { useNested, type NestedOverrides } from "../_shared/nested";
 import { useMergedRefs } from "../_shared/merge-refs";
 import { dataAttributes } from "../_shared/data-attributes";
+import { startDockedPanel, type SidePanelSize, type SidePanelType } from "./model";
 
-export type SidePanelType = "standard" | "modal";
-export type SidePanelSize = "default" | "small";
+export type { SidePanelSize, SidePanelType } from "./model";
 
 export interface SidePanelProps extends OverlayOpenProps {
   /** Figma Header Heading (Heading/3). */
@@ -89,35 +89,10 @@ export function SidePanel({ open: openProp, isOpen, onOpenChange: onOpenChangePr
   // it), unless an inner popup or a modal owns the key or the press was in a text field on the page. Closing returns focus
   // to the opener when focus was in the panel (or fell to the body as it closed). Listeners on window, as useModal's, so
   // document-level popup handlers have their turn first.
-  const openerRef = useRef<Element | null>(null);
   const closable = !modal && Boolean(onOpenChangeProp || onClose);
   useEffect(() => {
     if (!open || !closable) return undefined;
-    openerRef.current = document.activeElement;
-    let popupEscape: Event | null = null;
-    const onKeyCapture = (event: KeyboardEvent) => { popupEscape = event.key === "Escape" && event.target instanceof Element && event.target.matches(openPopupTrigger) ? event : null; };
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key !== "Escape" || event.defaultPrevented || event === popupEscape || modalIsOpen()) return;
-      const target = event.target instanceof Element ? event.target : null;
-      const inside = Boolean(target && panelRef.current?.contains(target));
-      // "The page beside it" is the app the panel docks in: docked in an AppShell, a press outside that shell (another
-      // app on the same page, a docs page's other examples) is not its business.
-      const shell = panelRef.current?.closest(".zen-app-shell");
-      if (!inside && shell && target && !shell.contains(target)) return;
-      if (!inside && target?.closest("input, textarea, select, [contenteditable='true']")) return;
-      event.preventDefault();
-      onOpenChange(false);
-    };
-    window.addEventListener("keydown", onKeyCapture, true);
-    window.addEventListener("keydown", onKey);
-    const panel = panelRef.current;
-    return () => {
-      window.removeEventListener("keydown", onKeyCapture, true);
-      window.removeEventListener("keydown", onKey);
-      const active = document.activeElement;
-      const opener = openerRef.current;
-      if (opener instanceof HTMLElement && opener.isConnected && (!active || active === document.body || panel?.contains(active))) opener.focus();
-    };
+    return startDockedPanel(() => panelRef.current, onOpenChange);
   }, [open, closable, onOpenChange]);
   if (!mounted) return null;
   const closing = phase === "closing";

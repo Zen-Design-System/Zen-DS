@@ -38,6 +38,11 @@ export function ratingDisplayModel({ value, max, label, labels, locale }: { valu
   return { value: clamped, fill: `${(clamped / max) * 100}%`, label: label ?? fallbackLabel };
 }
 
+/** NpsScale's scores 0…scale (its Number-only chips), each with whether it is the chosen one. */
+export function npsScaleScores(scale: number, current: number | null | undefined): { score: number; selected: boolean }[] {
+  return Array.from({ length: scale + 1 }, (_, score) => ({ score, selected: current === score }));
+}
+
 /** The five emotions with their English labels; OpinionScale shows them in the ZenProvider locale (ZenLabels `opinion`). */
 export const opinionEmotions = [
   { id: "very-disappointed", emoji: "😡", label: "Very Disappointed" },

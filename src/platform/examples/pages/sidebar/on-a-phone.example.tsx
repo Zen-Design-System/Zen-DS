@@ -30,7 +30,9 @@ function PhoneList({ label, rows, titled = false, seeAll }: { label: string; row
       </Stack>
     ) : undefined}>
       <List aria-label={titled ? undefined : label} aria-labelledby={titled ? headingId : undefined}>
-        {rows.map(({ id, ...row }) => <ListItem key={id} as="li" titleLines={2} {...row} />)}
+        {rows.map((row) => (
+          <ListItem key={row.id} as="li" titleLines={2} title={row.title} caption={row.caption} leading={row.leading} trailing={row.trailing} onClick={row.onClick} />
+        ))}
       </List>
     </ListBox>
   );

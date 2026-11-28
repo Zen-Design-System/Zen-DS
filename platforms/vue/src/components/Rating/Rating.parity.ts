@@ -40,4 +40,19 @@ export default {
       { class: "wide", "data-testid": "mood", id: "dropped" },
     ],
   },
+  NpsScale: {
+    // The playground (PlatformExamples, Rating type "nps").
+    base: { scale: 10, "aria-label": "How likely are you to recommend Zen?" },
+    cases: [
+      { value: 8, $label: "controlled value" },
+      { value: 0, $label: "controlled zero" },
+      { value: null, $label: "controlled none" },
+      { scale: 5, value: 3 },
+      { lowLabel: "Not likely", highLabel: "Very likely", $label: "own end labels" },
+      { lowLabel: { $: "strong", children: "Never" }, highLabel: "", $label: "a node label and an empty one" },
+      { lowLabel: null, $label: "no low label" },
+      { "aria-label": undefined, $label: "default label" },
+      { class: "survey", "data-testid": "nps", id: "dropped" },
+    ],
+  },
 } satisfies ParitySpec;

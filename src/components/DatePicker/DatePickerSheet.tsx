@@ -8,6 +8,7 @@ import { useZenLabels, useZenLocale } from "../_shared/zen-context";
 import { useControllableState } from "../_shared/use-controllable-state";
 import { typographyStyles } from "../../tokens/typography.generated";
 import { DatePicker, weekdayInitials, type DatePickerProps, type DatePickerRange } from "./DatePicker";
+import { datePickerSheetFormats, datePickerSheetRangeText } from "./model";
 import "./date-picker.css";
 import { useNested, type NestedOverrides } from "../_shared/nested";
 import { dataAttributes } from "../_shared/data-attributes";
@@ -111,10 +112,7 @@ export function DatePickerSheet({ open: openProp, isOpen, onOpenChange: onOpenCh
   const ok = applyLabel ?? t.ok;
   const heading = title ?? (rangeMode ? t.chooseDates : t.chooseDate);
   const locale = useZenLocale();
-  const formats = useMemo(() => ({
-    date: new Intl.DateTimeFormat(locale, { month: "short", day: "numeric", year: "numeric" }),
-    rangeDay: new Intl.DateTimeFormat(locale, { weekday: "short", month: "short", day: "numeric" }),
-  }), [locale]);
+  const formats = useMemo(() => datePickerSheetFormats(locale), [locale]);
   const weekdays = useMemo(() => weekdayInitials(locale), [locale]);
   // The visible heading text is aria-hidden: BottomSheet keeps `title` as the dialog's name in a hidden h2.
   const selectionHeader = header !== "selection" ? undefined : rangeMode ? (
@@ -127,7 +125,7 @@ export function DatePickerSheet({ open: openProp, isOpen, onOpenChange: onOpenCh
       </div>
       <div className="zen-date-picker-sheet__range-row">
         <p className={`zen-date-picker-sheet__range ${typographyStyles["Body/Base/Regular"]}`}>
-          {draftRange?.start ? (draftRange.end ? formats.rangeDay.formatRange(draftRange.start, draftRange.end) : `${formats.rangeDay.format(draftRange.start)} –`) : t.noDatesSelected}
+          {datePickerSheetRangeText(draftRange, formats, t)}
         </p>
         <button type="button" className={`zen-date-picker-sheet__clear ${typographyStyles["Body/Base/Bold"]}`} disabled={!draftRange} onClick={() => { setDraftRange(null); onClear?.(); }}>{t.clearDates}</button>
       </div>

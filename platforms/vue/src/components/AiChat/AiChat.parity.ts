@@ -37,9 +37,12 @@ export default {
   },
   AiChatBubble: {
     base: { side: "ai", children: "Revenue grew 12% quarter on quarter." },
-    notPorted: { actions: "Tooltip (wave 3): each action is an IconButton inside a Tooltip" },
     cases: [
       { side: "you", children: "Summarise the Q3 report in three bullets." },
+      { side: "you", actions: [{ icon: "icon-copy-solid", label: "Copy" }, { icon: "icon-edit-02-line", label: "Edit" }], $label: "You: copy and edit in tooltips" },
+      { version: "1/1", actions: [{ icon: "icon-thumbs-up-line", label: "Good response", pressed: true, onClick: noop }, { icon: "icon-x-circle-line", label: "Bad response", pressed: false }, { icon: "icon-refresh-ccw-01-line", label: "Regenerate" }], $label: "AI: pressed actions beside the version" },
+      { actions: [{ icon: "icon-copy-solid", label: "Copy" }], thinking: true, $label: "one action under the thinking dots" },
+      { actions: [], $label: "no actions, no version: no row" },
       { streaming: true, $label: "streaming text: the caret" },
       { streaming: true, children: undefined, $label: "streaming with no text yet: the dots" },
       { streaming: true, children: "", $label: "streaming empty text: the dots" },
@@ -56,8 +59,11 @@ export default {
   AiChatBlock: {
     // The playground's empty state: the greeting, the Zen mark and the field.
     base: { children: field },
-    notPorted: { suggestions: "Chip (wave 3): each suggestion is a Chip" },
     cases: [
+      // The stories' suggestions: Chip/Normal Medium Secondary, Leading-Icon with an icon.
+      { suggestions: [{ label: "Help me write", icon: "icon-edit-02-line" }, { label: "Summarize text", icon: "icon-align-left-line" }], $label: "suggestions with icons" },
+      { suggestions: [{ label: "Plan a trip", onClick: noop }, { label: "Write a poem" }], $label: "text-only suggestions" },
+      { suggestions: [], $label: "no suggestions" },
       { headingLevel: 1 },
       { headingLevel: 3 },
       { greeting: "Welcome back, Lan" },

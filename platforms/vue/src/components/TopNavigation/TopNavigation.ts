@@ -32,15 +32,13 @@ import { SearchShapeProvider } from "../../_shared/search-shape";
 import { hasContent, slotContent } from "../../_shared/slots";
 import { useIconTooltip } from "../../_shared/tooltip";
 import { Icon } from "../Icon/Icon";
+import { Menu, type MenuEntry } from "../Menu/Menu";
 import { usePresence } from "../Motion/usePresence";
 import { VisuallyHidden } from "../VisuallyHidden/VisuallyHidden";
 
 export { topNavigationTypes, type TopNavigationHeading, type TopNavigationMargin, type TopNavigationType } from "@zen-ds/core";
 
-/**
- * An icon-only action of the bar (Figma Nav-Action). React's `menu` field (the action opens a Menu) is not in the Vue
- * type until Menu is ported (wave 3).
- */
+/** An icon-only action of the bar (Figma Nav-Action). */
 export interface TopNavigationAction {
   /** An icon name (drawn at 24px) or a vnode. */
   icon: IconName | VNode;
@@ -56,6 +54,12 @@ export interface TopNavigationAction {
    * three places; the compact types keep their Flat actions apart.
    */
   group?: string;
+  /**
+   * The action opens a Menu of these entries (on a phone an action Bottom Sheet, as every Menu): the ⋯ More action that
+   * holds what does not fit the bar, or the account's menu. Each entry runs its own `onSelect`; `onClick` still runs
+   * first when given.
+   */
+  menu?: MenuEntry[];
 }
 
 /** An item of `trailing` / `largeTitleAction`: an action, or a visual drawn as it is (a vnode: a Badge, an Avatar). */
@@ -105,9 +109,10 @@ export const TopNavigationActionButton = defineComponent({
     // Icon-only: the label shows as a tooltip after 1s hover (Zen rule); below the bar so it never covers the status bar.
     const tip = useIconTooltip(() => (props.state === "closing" ? false : props.action.label), { placement: "bottom" });
     const glass = useLiquidGlass("liquid-glass-normal", () => props.variant === "glass" || props.variant === "glass-dark");
-    return () => {
+    // Typed: Menu's own types reach back here (its sheet draws a bar), which TypeScript cannot infer around.
+    return (): VNode => {
       const { action } = props;
-      return h("button", tip.bind({
+      const button = h("button", tip.bind({
         ...dataAttrs(attrs),
         ref: glass,
         type: "button",
@@ -122,6 +127,8 @@ export const TopNavigationActionButton = defineComponent({
         action.dot ? notificationDot({ class: "zen-top-nav__dot" }) : null,
         tip.tooltip(),
       ]);
+      // The Menu clones the button as its trigger (its ref and click kept) and opens a sheet on a phone.
+      return action.menu?.length ? h(Menu, { items: action.menu, align: "end" }, { trigger: () => button }) : button;
     };
   },
 });
@@ -144,6 +151,9 @@ export const TopNavigation = defineComponent({
     subtitle: { type: [String, Number] },
     /** `@title-click`: the bar title is a button (open the profile, a picker of your own). */
     onTitleClick: { type: Function as PropType<() => void> },
+    /** Figma Heading-Text Type=Sub Dropdown: the bar title as a button with a chevron-down that opens a Menu of these
+     *  entries (on a phone an action Bottom Sheet, as every Menu), e.g. a list of mailboxes. */
+    titleMenu: { type: Array as PropType<MenuEntry[]> },
     /** The Dropdown chevron on a clickable title that opens the app's own picker. */
     titleDropdown: { type: Boolean, default: false },
     /** The title button's accessible name, when longer than the title. */
@@ -326,7 +336,9 @@ export const TopNavigation = defineComponent({
       const barTitle = title ?? (collapsed ? largeTitle() : undefined);
       // One title heading at all times: the large title while it shows, else the bar title (the copy under a large title is aria-hidden).
       const barIsTitle = filled(barTitle) && !showLarge;
-      const { clickable, dropdown } = topNavigationTitleControl({ onTitleClick: Boolean(props.onTitleClick), titleMenu: false, titleDropdown: props.titleDropdown });
+      const { clickable, dropdown } = topNavigationTitleControl({ onTitleClick: Boolean(props.onTitleClick), titleMenu: Boolean(props.titleMenu), titleDropdown: props.titleDropdown });
+      // The Menu clones the title button as its trigger (its click kept) and opens a sheet on a phone.
+      const withTitleMenu = (trigger: VNode): VNode => (props.titleMenu ? h(Menu, { items: props.titleMenu }, { trigger: () => [trigger] }) : trigger);
       const chevron = () => h(Icon, { name: "icon-chevron-down-line", size: "base", decorative: true, class: "zen-top-nav__chevron" });
       const searchButton: TopNavigationAction | null = props.searchAction
         ? { icon: props.searchAction.icon ?? topNavigationSearchIcon, label: props.searchAction.label ?? t.search, onClick: props.searchAction.onClick ?? openSearch }
@@ -347,7 +359,7 @@ export const TopNavigation = defineComponent({
             dropdown ? chevron() : null,
           ];
           if (!clickable) return h("div", { class: "zen-top-nav__identity" }, content);
-          const button = h("button", { type: "button", class: "zen-top-nav__identity", onClick: props.onTitleClick, "aria-label": props.titleLabel }, content);
+          const button = withTitleMenu(h("button", { type: "button", class: "zen-top-nav__identity", onClick: props.onTitleClick, "aria-label": props.titleLabel, "aria-haspopup": props.titleMenu ? "menu" : undefined }, content));
           // The heading is named by the title alone, not by the button's longer label.
           return barIsTitle ? h(level, { class: "zen-top-nav__identity-heading", "aria-labelledby": titleId }, [button]) : button;
         }
@@ -361,7 +373,7 @@ export const TopNavigation = defineComponent({
           "aria-hidden": barIsTitle ? undefined : true,
         }, [clickable
           // A button inside the heading (not around it); out of the tab order while the large title shows instead.
-          ? h("button", { type: "button", class: "zen-top-nav__title-button", onClick: props.onTitleClick, "aria-label": props.titleLabel, tabindex: barIsTitle ? undefined : -1 }, [barTitle, dropdown ? chevron() : null])
+          ? withTitleMenu(h("button", { type: "button", class: "zen-top-nav__title-button", onClick: props.onTitleClick, "aria-label": props.titleLabel, tabindex: barIsTitle ? undefined : -1 }, [barTitle, dropdown ? chevron() : null]))
           : barTitle]);
       };
 
