@@ -14,6 +14,8 @@ How to maintain it:
 
 ## [0.4.0] — Unreleased
 
+- QA gate: `npm run qa` runs `icons:check` on every run (under a second). Before, only CI caught a file that names
+  built-in icons without the core import.
 - Zen Studio project settings: every colour popover shows swatches. A chart sector's list has a dot per family (in the
   sector's tone), and the Primary, Neutral and status colour pickers have a Saved row: the project's own colours, then
   Zen's ramps.

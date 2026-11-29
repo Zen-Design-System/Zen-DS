@@ -162,6 +162,14 @@ User: "các phần popover chọn các màu trong phần project setting đang t
   479 works · 0 broken (DA-08 on retry; B-19, B-42, PT-28, PT-47 loaded twice). Contact sheets color-picker 390/1512:
   six saved colours still spread on one row as Figma.
 
+## Giám sát: the gate runs icons:check (XS)
+
+- Why: #445 (Vue W3) reached CI with eight `model.ts` files that name built-in icons without `import "../Icon/core"`.
+  Only CI ran `icons:check`. The user approved adding it to the gate (2026-11-29).
+- Change: `tools/qa/run.mjs` runs `scripts/check-icons.mjs` as the static step "Icons" on every run (0.9 s).
+- Checked: `node tools/qa/selftest.mjs` 43/43; the check exits 0 on main and 1 with the ✗ line when Table/model.ts loses
+  its core import (restored after).
+
 ## Unknown icon names: Constrain proportions, Duplicate, and the checks that missed them (tier S, Bug session)
 
 User: "Chỗ này không hiện icon?" (a screenshot of the Inspector's Constrain proportions tooltip over an empty pink
