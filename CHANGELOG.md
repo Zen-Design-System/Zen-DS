@@ -14,6 +14,11 @@ How to maintain it:
 
 ## [0.4.0] — Unreleased
 
+- Zen Studio project settings: every colour popover shows swatches. A chart sector's list has a dot per family (in the
+  sector's tone), and the Primary, Neutral and status colour pickers have a Saved row: the project's own colours, then
+  Zen's ramps.
+- ColorPicker: saved colours past six keep Figma's six columns, so a last row lines up with the rows above instead of
+  spreading its swatches to both ends.
 - Zen Studio: the Inspector's Constrain proportions button shows its link icon when on (it named an icon that does not
   exist), and a data slot's Duplicate item shows its copy icon.
 - Usage harness: `icon/unknown-name` also reads the icon names inside an icon prop's expression

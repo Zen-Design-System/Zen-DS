@@ -138,6 +138,30 @@ User via Giám sát (11-29): a trial link for the docs and Zen Studio on GitHub 
     - Studio E2E ran on a loaded machine (load ~7): I-38 and B-02 timed out, and 112 rows were not run (shards 1–2 hit their 30-min budget).
     - Re-runs: I-38 and B-02 alone with --no-retry, 2/2; the 112 rows, 112/112 with no retry.
 
+## Project settings: swatches in every colour popover (tier S, Bug session)
+
+User: "các phần popover chọn các màu trong phần project setting đang thiếu watch màu". Branch
+`zen/fix/studio-project-colour-swatches-20261129`, from main 91037df8.
+
+- **Cause.** In Color, a chart sector's Select listed families by name only (the status ramps had dots), and the
+  ColorFields (Primary, Neutral Custom, each status) passed no `savedColors`, so ColorPicker drew no Saved row.
+- **Fix (`project/ProjectSetup.tsx`).**
+  - Sector options lead with `familyDot(family, tone)`: the support token in the slot's tone (solid step 9, soft step
+    5); Primary and Neutral from the draft's own palettes (the chrome's brand is not the project's).
+  - `savedColors` on every ColorField: the project's Primary, Neutral and status colours first, then Zen's ramps (step 9),
+    duplicates dropped.
+- **E2E FW-311** (new, shell group): Sector 3's list has a dot on every option; the Primary picker's Saved row has
+  ≥ 20 swatches and its Teal sets the Primary.
+- **Met in the shot (Giám sát's GO 15:57), fixed at its owner (`ColorPicker/color-picker.css`).** The Saved row was a
+  wrapping flex row with `space-between` (Figma's six in 216px), so 20 colours left two swatches at both ends of the last
+  row. Now a grid of six `auto` columns, `space-between`: one row looks as before, later rows line up.
+  `tests/interaction/color-field.test.tsx`: eight colours, the 7th and 8th under the 1st and 2nd (10/10).
+- Measured: Sector 3's list 20 dots / 20 options; the Primary picker's Saved row 20 swatches. FW-311 works. tsc,
+  studio:selftest, icons:check, style:check ✓.
+- **Gate `npm run qa -- --isolated --files=…` PASS:** static steps, audit 1512/390/320, dark, behaviour 0 findings, Studio E2E
+  479 works · 0 broken (DA-08 on retry; B-19, B-42, PT-28, PT-47 loaded twice). Contact sheets color-picker 390/1512:
+  six saved colours still spread on one row as Figma.
+
 ## Unknown icon names: Constrain proportions, Duplicate, and the checks that missed them (tier S, Bug session)
 
 User: "Chỗ này không hiện icon?" (a screenshot of the Inspector's Constrain proportions tooltip over an empty pink
