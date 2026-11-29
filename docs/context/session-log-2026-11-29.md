@@ -186,3 +186,7 @@ button). Branch `zen/fix/unknown-icon-names-20261129`, from main 70d550fb.
   - `scripts/check-icons.mjs` (`npm run icons:check`): every quoted `icon-…-line|solid` name outside comments in `src/`
     and `tools/studio/` exists (generated files, stories, selftests and fixtures left out). On main it lists the three
     above; on the branch 0.
+- **Gate (GO 18:11) FAIL on time only:** static ✓ (usage self-test, Icons, Studio selftests, TS); Studio E2E took 7938 s at
+  load ~6: PT-07 timed out (30 s), 95 rows not run (budget). PT-07 alone --no-retry timed out again; `qa --failed` had
+  nothing to check (edits are per session). The prototype group once (GO 20:42): 66 works · 0 broken, PT-07 included.
+  Still to run: library, instance, starters (47 rows, budget only).
