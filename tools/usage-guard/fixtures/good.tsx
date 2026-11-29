@@ -52,6 +52,8 @@ export const Good = () => <>
   <Tooltip content="Duplicate"><IconButton onClick={act} aria-label="Duplicate" icon={<Icon name="icon-copy-line" />} /></Tooltip>
   {/* A plain alias of an icon that only comes in cuts is a valid name (draws icon-search-medium-line). */}
   <IconButton onClick={act} aria-label="Search" icon="icon-search-line" />
+  {/* Names inside the prop's expression are read too: both exist (Studio's Constrain proportions). */}
+  <Tooltip content="Constrain proportions"><IconButton onClick={act} aria-label="Constrain proportions" aria-pressed={locked} icon={locked ? "icon-link-01-line" : "icon-link-broken-01-line"} /></Tooltip>
   <Tabs aria-label="Settings" items={tabs} value={tab} onChange={setTab} />
   <Segmented aria-label="Layout" options={views} value={view} onChange={setView} />
   <Dialog open={open} onOpenChange={setOpen} theme="negative" title="Delete?" primaryAction={{ label: "Delete", level: "danger" }} />

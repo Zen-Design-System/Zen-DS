@@ -898,7 +898,13 @@ const closestIcons = (name, count = 3) => {
     .sort((a, b) => b.meaning - a.meaning || b.shared - a.shared || b.medium - a.medium || a.d - b.d).slice(0, count).map((c) => c.candidate);
 };
 /** Literal icon names in an element's props: name="…", icon="…", startIcon="…", endIcon="…" (JSX string attributes only). */
-const literalIconNames = (attrs) => [...attrs.matchAll(/(?:^|\s)(?:name|icon|startIcon|endIcon|leadingIcon|trailingIcon)="((?:icon|ic)-[a-z0-9-]+)"/g)].map((m) => m[1]);
+/** The icon names an element's icon props write: `icon="…"`, and the quoted names inside `icon={on ? "…" : "…"}` (a
+ *  Studio toggle drew no icon from a name in a ternary that the attribute form missed, user 2026-11-29). */
+const ICON_PROP = "(?:^|\\s)(?:name|icon|startIcon|endIcon|leadingIcon|trailingIcon)";
+const literalIconNames = (attrs) => [
+  ...[...attrs.matchAll(new RegExp(`${ICON_PROP}="((?:icon|ic)-[a-z0-9-]+)"`, "g"))].map((m) => m[1]),
+  ...[...attrs.matchAll(new RegExp(`${ICON_PROP}=\\{([^{}]*)\\}`, "g"))].flatMap((m) => [...m[1].matchAll(/["'`]((?:icon|ic)-[a-z0-9-]+)["'`]/g)].map((n) => n[1])),
+];
 /** Props marked `@deprecated` in the component sources (component → prop → "Use …" hint), read from docs/api. */
 const DEPRECATED = {};
 const deprecatedComponents = [];
