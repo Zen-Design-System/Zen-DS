@@ -585,7 +585,8 @@ components, 4,140 cases, 100%. Every React move was proven by its group's `--rea
   alias (PopoverBulkAction = PopoverBunkAction) takes its component's API in the manifest; StepperStep is a typed
   child that renders nothing, as BottomNavigationItem. The behaviour test gained hover and wait steps, finds portalled
   overlays, parks the pointer on a top-most corner after each click, and reads scenario files from
-  `tests/vue-behaviour/scenarios/`.
+  `tests/vue-behaviour/scenarios/` (since 2026-11-30 each `<group>.test.tsx` is its own test file, run through
+  `suite.ts`'s `describeBehaviour`, so each group gets a fresh iframe).
 - **Examples (emitter):** 346/346 whose components are all ported translate, compile and type-check (37 in W2). New
   rules: JSX as a value becomes `h()`; the snippet's own components become functional or `defineComponent` ones; early
   returns become v-if screens; TypeScript narrowing is kept with `!`; a handler that sets a state and reads it reads the

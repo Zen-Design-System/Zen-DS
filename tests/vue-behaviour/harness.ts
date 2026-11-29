@@ -61,8 +61,10 @@ let parking: HTMLElement | undefined;
 function park() {
   if (!parking?.isConnected) {
     parking = document.createElement("div");
-    // Above the scrim a modal lays over the page.
-    parking.setAttribute("style", "position: fixed; right: 0; bottom: 0; width: 8px; height: 8px; z-index: 2147483647");
+    // Above the scrim a modal lays over the page, at the top left: the iframe's bottom right can sit outside what the
+    // Vitest page shows, and Playwright then waits for it to come into view until the test times out (AlertBanner's
+    // first park waited 14.5 s on CI, #454).
+    parking.setAttribute("style", "position: fixed; left: 0; top: 0; width: 8px; height: 8px; z-index: 2147483647");
     document.body.append(parking);
   }
   // An open modal makes the rest of the page inert, this spot too: the pointer then stays where the click left it.

@@ -9,6 +9,7 @@ import { h } from "vue";
 import * as R from "../../../src/index";
 import * as V from "../../../platforms/vue/src/index";
 import { reactState, vueState, type Scenario } from "../harness";
+import { describeBehaviour } from "../suite";
 
 const actions = [{ id: "rename", label: "Rename" }, { id: "archive", label: "Archive" }];
 
@@ -43,3 +44,5 @@ export const scenarios: Scenario[] = [
     steps: [{ press: "{Tab}" }, { press: "{Enter}" }, { press: "{Tab}" }, { press: "{Tab}" }, { press: "{Tab}" }, { press: "{Escape}" }],
   },
 ];
+
+describeBehaviour("review", scenarios);

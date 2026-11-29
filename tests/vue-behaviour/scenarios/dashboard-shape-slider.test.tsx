@@ -9,6 +9,7 @@ import { h } from "vue";
 import * as R from "../../../src/index";
 import * as V from "../../../platforms/vue/src/index";
 import { reactState, vueState, type Scenario } from "../harness";
+import { describeBehaviour } from "../suite";
 
 const trail = [{ id: "home", label: "Home", href: "#home" }, { id: "leave", label: "Leave requests" }];
 
@@ -94,3 +95,5 @@ export const scenarios: Scenario[] = [
     ],
   },
 ];
+
+describeBehaviour("dashboard-shape-slider", scenarios);

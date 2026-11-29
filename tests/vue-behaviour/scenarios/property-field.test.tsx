@@ -22,6 +22,7 @@ import { h } from "vue";
 import * as R from "../../../src/index";
 import * as V from "../../../platforms/vue/src/index";
 import { reactState, vueState, type Scenario } from "../harness";
+import { describeBehaviour } from "../suite";
 
 /** Longer than the tooltip warm window (600 ms). */
 const COLD = 700;
@@ -118,3 +119,5 @@ export const scenarios: Scenario[] = [
     steps: [{ wait: COLD }, { click: plus }, { click: ".zen-property-value[data-type=status]" }, { click: ".zen-tag" }, { press: "{Tab}" }],
   },
 ];
+
+describeBehaviour("property-field", scenarios);

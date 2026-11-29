@@ -15,6 +15,7 @@ import { defineComponent, Fragment, h, type PropType } from "vue";
 import * as R from "../../../src/index";
 import * as V from "../../../platforms/vue/src/index";
 import type { Record as Recorder, Scenario } from "../harness";
+import { describeBehaviour } from "../suite";
 
 /** Longer than the warm window (600 ms): the next hover waits its full delay. */
 const COLD = 700;
@@ -82,3 +83,5 @@ export const scenarios: Scenario[] = [
     steps: [{ click: "button" }, { click: ".zen-toast__close" }, { wait: ROW_GONE }],
   },
 ];
+
+describeBehaviour("tooltip-toast", scenarios);

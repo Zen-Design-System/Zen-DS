@@ -9,6 +9,7 @@ import * as R from "../../../src/index";
 import * as V from "../../../platforms/vue/src/index";
 import type { AiVoiceState, VoiceRecorderState } from "../../../src/index";
 import { reactState, vueState, type Scenario } from "../harness";
+import { describeBehaviour } from "../suite";
 
 /** What the recorder shows for each state: the take's clock and the waveform window's times. */
 const take = (state: VoiceRecorderState) => (state === "ready"
@@ -93,3 +94,5 @@ export const scenarios: Scenario[] = [
     ],
   },
 ];
+
+describeBehaviour("sheet-voice", scenarios);

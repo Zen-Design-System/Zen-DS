@@ -19,6 +19,7 @@ import { h } from "vue";
 import * as R from "../../../src/index";
 import * as V from "../../../platforms/vue/src/index";
 import { reactState, vueState, type Record as Recorder, type Scenario } from "../harness";
+import { describeBehaviour } from "../suite";
 
 const today = new Date(2026, 8, 30);
 const now = new Date(2026, 8, 30, 13, 15);
@@ -194,3 +195,5 @@ export const scenarios: Scenario[] = [
     ],
   },
 ];
+
+describeBehaviour("calendar", scenarios);
