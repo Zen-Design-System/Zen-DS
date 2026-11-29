@@ -23411,7 +23411,7 @@
       "name": "TimelineActivity",
       "slug": "timeline",
       "folder": "Timeline",
-      "status": "stable",
+      "status": "verified",
       "import": "import { TimelineActivity, TimelineItem, TimelineMilestones, TimelineGantt, TimelineMarker, TimelineMilestone, TimelineGanttBar, TimelineGanttLabel } from \"@zen-ds/react\";",
       "purpose": "Show what happened and what is planned: an activity history (TimelineActivity of TimelineItem rows), dated project milestones (TimelineMilestones) and a roadmap of grouped tasks across weeks (TimelineGantt). Dates are Dates or local ISO strings.",
       "use": [
@@ -23488,7 +23488,7 @@
       "name": "TimelineGantt",
       "slug": "timeline",
       "folder": "Timeline",
-      "status": "stable",
+      "status": "verified",
       "import": "import { TimelineActivity, TimelineItem, TimelineMilestones, TimelineGantt, TimelineMarker, TimelineMilestone, TimelineGanttBar, TimelineGanttLabel } from \"@zen-ds/react\";",
       "purpose": "Show what happened and what is planned: an activity history (TimelineActivity of TimelineItem rows), dated project milestones (TimelineMilestones) and a roadmap of grouped tasks across weeks (TimelineGantt). Dates are Dates or local ISO strings.",
       "use": [
@@ -23581,7 +23581,7 @@
       "name": "TimelineGanttBar",
       "slug": "timeline",
       "folder": "Timeline",
-      "status": "stable",
+      "status": "verified",
       "import": "import { TimelineActivity, TimelineItem, TimelineMilestones, TimelineGantt, TimelineMarker, TimelineMilestone, TimelineGanttBar, TimelineGanttLabel } from \"@zen-ds/react\";",
       "purpose": "Show what happened and what is planned: an activity history (TimelineActivity of TimelineItem rows), dated project milestones (TimelineMilestones) and a roadmap of grouped tasks across weeks (TimelineGantt). Dates are Dates or local ISO strings.",
       "use": [
@@ -23667,7 +23667,7 @@
       "name": "TimelineGanttLabel",
       "slug": "timeline",
       "folder": "Timeline",
-      "status": "stable",
+      "status": "verified",
       "import": "import { TimelineActivity, TimelineItem, TimelineMilestones, TimelineGantt, TimelineMarker, TimelineMilestone, TimelineGanttBar, TimelineGanttLabel } from \"@zen-ds/react\";",
       "purpose": "Show what happened and what is planned: an activity history (TimelineActivity of TimelineItem rows), dated project milestones (TimelineMilestones) and a roadmap of grouped tasks across weeks (TimelineGantt). Dates are Dates or local ISO strings.",
       "use": [
@@ -23743,7 +23743,7 @@
       "name": "TimelineItem",
       "slug": "timeline",
       "folder": "Timeline",
-      "status": "stable",
+      "status": "verified",
       "import": "import { TimelineActivity, TimelineItem, TimelineMilestones, TimelineGantt, TimelineMarker, TimelineMilestone, TimelineGanttBar, TimelineGanttLabel } from \"@zen-ds/react\";",
       "purpose": "Show what happened and what is planned: an activity history (TimelineActivity of TimelineItem rows), dated project milestones (TimelineMilestones) and a roadmap of grouped tasks across weeks (TimelineGantt). Dates are Dates or local ISO strings.",
       "use": [
@@ -23823,7 +23823,7 @@
       "name": "TimelineMarker",
       "slug": "timeline",
       "folder": "Timeline",
-      "status": "stable",
+      "status": "verified",
       "import": "import { TimelineActivity, TimelineItem, TimelineMilestones, TimelineGantt, TimelineMarker, TimelineMilestone, TimelineGanttBar, TimelineGanttLabel } from \"@zen-ds/react\";",
       "purpose": "Show what happened and what is planned: an activity history (TimelineActivity of TimelineItem rows), dated project milestones (TimelineMilestones) and a roadmap of grouped tasks across weeks (TimelineGantt). Dates are Dates or local ISO strings.",
       "use": [
@@ -23922,7 +23922,7 @@
       "name": "TimelineMilestone",
       "slug": "timeline",
       "folder": "Timeline",
-      "status": "stable",
+      "status": "verified",
       "import": "import { TimelineActivity, TimelineItem, TimelineMilestones, TimelineGantt, TimelineMarker, TimelineMilestone, TimelineGanttBar, TimelineGanttLabel } from \"@zen-ds/react\";",
       "purpose": "Show what happened and what is planned: an activity history (TimelineActivity of TimelineItem rows), dated project milestones (TimelineMilestones) and a roadmap of grouped tasks across weeks (TimelineGantt). Dates are Dates or local ISO strings.",
       "use": [
@@ -23997,7 +23997,7 @@
       "name": "TimelineMilestones",
       "slug": "timeline",
       "folder": "Timeline",
-      "status": "stable",
+      "status": "verified",
       "import": "import { TimelineActivity, TimelineItem, TimelineMilestones, TimelineGantt, TimelineMarker, TimelineMilestone, TimelineGanttBar, TimelineGanttLabel } from \"@zen-ds/react\";",
       "purpose": "Show what happened and what is planned: an activity history (TimelineActivity of TimelineItem rows), dated project milestones (TimelineMilestones) and a roadmap of grouped tasks across weeks (TimelineGantt). Dates are Dates or local ISO strings.",
       "use": [

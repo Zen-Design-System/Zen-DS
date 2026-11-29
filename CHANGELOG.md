@@ -29,6 +29,9 @@ How to maintain it:
   board.
 - QA gate: `npm run qa` runs `icons:check` on every run (under a second). Before, only CI caught a file that names
   built-in icons without the core import.
+- Timeline re-synced with Figma: a Gantt task bar's title now starts after its 2px colour rule (10px, was 8), a group
+  row's chevron is 20px (was 24), and the phone Gantt's narrow task column no longer shows assignees. Figma parity suites
+  now cover Marker, Gantt-Bar, Gantt-Label, Milestone and Item.
 - Zen Studio project settings: every colour popover shows swatches. A chart sector's list has a dot per family (in the
   sector's tone), and the Primary, Neutral and status colour pickers have a Saved row: the project's own colours, then
   Zen's ramps.

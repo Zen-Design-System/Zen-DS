@@ -228,8 +228,8 @@ export function TimelineGanttLabel({ name, level = "task", assignee, expanded = 
     <div {...rest} ref={ref} className={join("zen-timeline-label", className)} {...model.attributes}>
       {level === "group"
         ? onToggle
-          ? <button type="button" className="zen-timeline-label__toggle" aria-expanded={expanded} onClick={onToggle}><Icon name="icon-chevron-down-line" size="md" decorative className="zen-timeline-label__chevron" />{text}</button>
-          : <><Icon name="icon-chevron-down-line" size="md" decorative className="zen-timeline-label__chevron" />{text}</>
+          ? <button type="button" className="zen-timeline-label__toggle" aria-expanded={expanded} onClick={onToggle}><Icon name="icon-chevron-down-line" size="base" decorative className="zen-timeline-label__chevron" />{text}</button>
+          : <><Icon name="icon-chevron-down-line" size="base" decorative className="zen-timeline-label__chevron" />{text}</>
         : <>{text}{assignee ? <Avatar size="xs" src={assignee.src} theme={assignee.src ? "photo" : "blue"} background="subtle" alt={assignee.alt ?? ""} /> : null}</>}
     </div>
   );

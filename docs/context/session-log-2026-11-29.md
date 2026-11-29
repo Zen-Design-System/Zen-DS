@@ -305,6 +305,29 @@ main 70d550fb.
 - **Gate `npm run qa -- --isolated --files=…` PASS** (GO 22:19): static ✓, Studio E2E 480 works · 0 broken (NO-13 on retry),
   FW-313 included (and alone first: click no tag / no pill, ⌥ both, let go hidden, resize live size).
 
+## Timeline re-sync with Figma (tier M, branch zen/fix/timeline-figma-sync-20261129)
+
+User: "Update thêm các component Timeline từ figma" → picked "Đồng bộ lại 8 set". ❖ Timeline 16121:9 still has the same
+8 sets as #198 (no new set in the file or the published library). Evidence:
+
+| Set | How | Result |
+| --- | --- | --- |
+| Marker 16130:55, Item 16131:1090 | new suites | 152/152, 292/292 match |
+| Gantt-Bar 16130:77 | new suite | title x 8 vs Figma 10: the 2px rule takes layout space → `border-left` instead of an inset shadow |
+| Gantt-Label 16130:90 | new suite | chevron 24 vs 20 (Element-Size/Popular/Base) → Icon `size="base"` |
+| Milestone 16130:147 | new suite | 768/768 match |
+| Activity, Milestones, Gantt | read-only dump | Gantt Device=Mobile has Assignee=false in the 128px column → code drops the assignee on phones; rest matches |
+
+Contract `docs/figma-contracts/timeline.json` (mcp-capture, 5 sets, 30 variants); `contracts.lock.json` gained only these
+sets (main's lock is stale for Input-Conditions / Metric-Trend: left alone). Vue W4 (#450) merged first: merged main
+here (580f1a24, no rebase), chevron and phone assignee mirrored in platforms/vue (CSS is shared). tsc, vue:check,
+vue:parity Gantt/Bar/Label 53/53, icons:check, guidelines:check, studio:selftest ✓. nested-paths needed one ALLOWED
+(TimelineItem Avatar: the Marker's Type=Avatar layer, which Item's own variants never show).
+Merged main fc2da450 (GO 00:36). The gate first had no recorded edits (session restarted) → `--files=` the branch's
+Timeline files; the AI UI catalog was stale (8 Timeline components are `verified` once they have a contract) →
+`ai-ui:build`. **Gate `npm run qa -- --isolated --files=…` PASS**: all Figma suites (Gantt-Bar with the border), Vitest
+96/96, audit 1512/390/320 + dark + behaviour 0 errors, Studio E2E 480 works · 0 broken (B-43 on retry); sheets OK.
+
 ## Component page: ChatComposer's Chat-Control at its Figma width (tier XS, Bug session)
 
 User: a screenshot of ChatComposer's component page, set Chat-Control (Desktop · Mobile): the field a thin grey sliver,

@@ -4103,6 +4103,71 @@
     "Color=Primary": "94719955",
     "Color=Secondary": "01d85b75"
    }
+  },
+  "16130:55": {
+   "name": ".Primitives/Timeline/Marker",
+   "file": "timeline.json",
+   "h": "ecb7d828",
+   "v": {
+    "Type=Dot,Tone=Neutral": "c4d99999",
+    "Type=Dot,Tone=Accent": "0fbc9a22",
+    "Type=Dot,Tone=Positive": "a6bf77aa",
+    "Type=Dot,Tone=Warning": "57e0b886",
+    "Type=Dot,Tone=Negative": "5356de36",
+    "Type=Icon,Tone=Neutral": "4df6255d",
+    "Type=Icon,Tone=Accent": "8fc83730",
+    "Type=Icon,Tone=Positive": "6d32920b",
+    "Type=Icon,Tone=Warning": "47ae9767",
+    "Type=Icon,Tone=Negative": "b461a060",
+    "Type=Avatar,Tone=Neutral": "245e989e"
+   }
+  },
+  "16130:77": {
+   "name": ".Primitives/Timeline/Gantt-Bar",
+   "file": "timeline.json",
+   "h": "f7f99af4",
+   "v": {
+    "Kind=Task,Color=Brand": "cd0d562d",
+    "Kind=Task,Color=Blue": "5f575abc",
+    "Kind=Task,Color=Violet": "7e1f504a",
+    "Kind=Task,Color=Teal": "33a033bc",
+    "Kind=Task,Color=Green": "60373230",
+    "Kind=Task,Color=Orange": "e1bb1eb4",
+    "Kind=Task,Color=Pink": "be815b98",
+    "Kind=Summary,Color=Neutral": "4c8128cd",
+    "Kind=Milestone,Color=Brand": "41962f4f"
+   }
+  },
+  "16130:90": {
+   "name": ".Primitives/Timeline/Gantt-Label",
+   "file": "timeline.json",
+   "h": "1383570f",
+   "v": {
+    "Level=Group": "01d1a4fb",
+    "Level=Task": "11db2cb1"
+   }
+  },
+  "16130:147": {
+   "name": ".Primitives/Timeline/Milestone",
+   "file": "timeline.json",
+   "h": "1cc54d15",
+   "v": {
+    "Orientation=Horizontal,Status=Done": "f2c2f4ef",
+    "Orientation=Horizontal,Status=Current": "b190a70f",
+    "Orientation=Horizontal,Status=Upcoming": "1f9a4afa",
+    "Orientation=Vertical,Status=Done": "a30af5b5",
+    "Orientation=Vertical,Status=Current": "17ba758b",
+    "Orientation=Vertical,Status=Upcoming": "b410ffb6"
+   }
+  },
+  "16131:1090": {
+   "name": "Timeline/Item",
+   "file": "timeline.json",
+   "h": "30d79874",
+   "v": {
+    "Size=Medium": "b50a9105",
+    "Size=Small": "acc1baa7"
+   }
   }
  },
  "duplicates": {}
