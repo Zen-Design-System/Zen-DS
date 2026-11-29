@@ -21,6 +21,8 @@ How to maintain it:
   Zen's ramps.
 - ColorPicker: saved colours past six keep Figma's six columns, so a last row lines up with the rows above instead of
   spreading its swatches to both ends.
+- Search: the popover search (`variant="popover"`, the search in a Popover, SelectField, Chip and Menu lists) draws
+  no focus ring, as Figma Search/Popover: the caret shows focus. Studio's Quick actions uses it, as Quick insert does.
 - `@zen-ds/vue` 0.2.0 (wave 4, not tagged yet): the components made after the plan are in Vue too, 49 more, so the
   package has every component: Calendar, Schedule, Timeline, PropertyField, BadgeStatus, SheetTable, VoiceRecorder,
   AiVoiceConversation, ColorSwatch, ColorPicker, ColorField, CurvePreview, DashboardHeader, Shape and SliderField. The
