@@ -29,6 +29,10 @@ How to maintain it:
   Code view shows Vue for 497 examples, up from 346.
 - SliderField: leaving the typed number for another field (a click, Tab) applies it and leaves focus there; before, the
   slider took focus back a frame later. Enter and Escape still return focus to the slider.
+- Zen Studio: the Inspector's Constrain proportions button shows its link icon when on (it named an icon that does not
+  exist), and a data slot's Duplicate item shows its copy icon.
+- Usage harness: `icon/unknown-name` also reads the icon names inside an icon prop's expression
+  (`icon={on ? "…" : "…"}`), and `npm run icons:check` fails on any icon name in the repo's sources that does not exist.
 - Zen Studio: a layer in a frame without auto layout (a Box, or a Screen without a layout root) drags anywhere in it, as
   in Figma, even when the frame's layers still sit in flow. The drop pins them where they show and puts the dragged one
   where it is let go, one ⌘Z; layers in a Stack or Grid still reorder.

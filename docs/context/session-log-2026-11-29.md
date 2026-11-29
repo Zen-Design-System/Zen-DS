@@ -225,6 +225,29 @@ The user decided through the supervisor: "Phát hành sau W3, W4 cho 0.2.0". 0.1
     - One new focus warning on the popover page's Search. It comes from #449 (merged from main), so it was reported to
       the supervisor for its owner.
 
+## Unknown icon names: Constrain proportions, Duplicate, and the checks that missed them (tier S, Bug session)
+
+User: "Chỗ này không hiện icon?" (a screenshot of the Inspector's Constrain proportions tooltip over an empty pink
+button). Branch `zen/fix/unknown-icon-names-20261129`, from main 70d550fb.
+
+- **Cause.** `inspector/SizingSection.tsx` drew `icon={locked ? "icon-link-03-line" : "icon-link-broken-01-line"}`;
+  icon-link-03 does not exist (01, 02 do). TypeScript took it (`icon` is `IconName | ReactNode`), and the harness's
+  `icon/unknown-name` read only `icon="…"`, not names inside an expression.
+- **Fixed:** `icon-link-01-line` (the pair of link-broken-01); `slots/dataSlots.ts` Duplicate `icon-copy-01-line` →
+  `icon-copy-line`; an E2E page's `icon-shopping-cart-01-line` → `icon-shopping-cart-line` (e2e/scenarios/figma.mjs).
+- **Every mistake becomes a rule.**
+  - `tools/usage-guard/check-usage.mjs` `literalIconNames` also reads quoted names inside an icon prop's `{…}`;
+    fixtures: bad.tsx expects the ternary with icon-link-03, good.tsx has the fixed one. `usage:selftest` ✓ (264 rules).
+  - `scripts/check-icons.mjs` (`npm run icons:check`): every quoted `icon-…-line|solid` name outside comments in `src/`
+    and `tools/studio/` exists (generated files, stories, selftests and fixtures left out). On main it lists the three
+    above; on the branch 0.
+- **Gate (GO 18:11) FAIL on time only:** static ✓ (usage self-test, Icons, Studio selftests, TS); Studio E2E took 7938 s at
+  load ~6: PT-07 timed out (30 s), 95 rows not run (budget). PT-07 alone --no-retry timed out again; `qa --failed` had
+  nothing to check (edits are per session). The prototype group once (GO 20:42): 66 works · 0 broken, PT-07 included.
+  Still to run: library, instance, starters (47 rows, budget only).
+- Rest of the gate (GO 22:19): library, instance and starters once: 58 works · 1 broken (SP-13 timed out at load ~12);
+  SP-13 alone --no-retry works (20 s). Every gate row has now run.
+
 ## Free drags in a frame without auto layout (tier M, Bug session)
 
 User: "Khi frame không có auto layout tôi k di chuyển các element bên trong tự do như figma được?" (a drawn Frame 1
