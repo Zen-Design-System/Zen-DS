@@ -21,6 +21,8 @@ How to maintain it:
   Zen's ramps.
 - ColorPicker: saved colours past six keep Figma's six columns, so a last row lines up with the rows above instead of
   spreading its swatches to both ends.
+- Search: the popover search (`variant="popover"`, the search in a Popover, SelectField, Chip and Menu lists) draws
+  no focus ring, as Figma Search/Popover: the caret shows focus. Studio's Quick actions uses it, as Quick insert does.
 - Zen Studio: the Inspector's Constrain proportions button shows its link icon when on (it named an icon that does not
   exist), and a data slot's Duplicate item shows its copy icon.
 - Usage harness: `icon/unknown-name` also reads the icon names inside an icon prop's expression

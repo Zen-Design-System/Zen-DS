@@ -61,8 +61,9 @@ function Palette({ onClose }: { onClose: (run?: Command) => void }) {
   return (
     <div className="studio-quick" role="dialog" aria-modal="true" aria-label="Actions" onKeyDown={onKeyDown}>
       <div className="studio-quick__search">
+        {/* The popover search, as Quick insert's: no focus ring (user 2026-11-29). */}
         <Search
-          size="sm"
+          variant="popover"
           autoFocus
           placeholder="Search actions"
           aria-label="Search actions"
