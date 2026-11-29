@@ -2,6 +2,8 @@ import { typographyStyles } from "../../tokens/typography.generated";
 import type { IconName } from "../../icons/generated/names";
 import type { ZenLabels } from "../_shared/labels";
 import { scaleKey } from "../_shared/scale";
+// The icons it names draw at once: the core set registers them (npm run icons:check).
+import "../Icon/core";
 
 /*
  * Input's framework-free part (Code view P4, plan docs/research/code-languages-plan-2026-10-03.md §13): sizes and states,

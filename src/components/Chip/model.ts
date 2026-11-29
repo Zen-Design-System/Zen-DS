@@ -1,6 +1,8 @@
 import { typographyStyles } from "../../tokens/typography.generated";
 import type { ZenLabels } from "../_shared/labels";
 import { scaleKey } from "../_shared/scale";
+// The icons it names draw at once: the core set registers them (npm run icons:check).
+import "../Icon/core";
 
 /*
  * Chip's framework-free part (the web core, src/core): the Figma axes, the choice an Advanced chip keeps itself, what the

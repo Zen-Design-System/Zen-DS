@@ -1,6 +1,8 @@
 import type { ZenLabels } from "../_shared/labels";
 import { scaleKey } from "../_shared/scale";
 import { typographyStyles } from "../../tokens/typography.generated";
+// The icons it names draw at once: the core set registers them (npm run icons:check).
+import "../Icon/core";
 
 /*
  * The Date Picker's framework-free part (React: DatePicker.tsx, DatePickerSheet.tsx; Vue: platforms/vue DatePicker): the

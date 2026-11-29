@@ -1,6 +1,8 @@
 import { fixedLayerSpace } from "../_shared/layer-space";
 import type { IconName } from "../../icons/generated/names";
 import { ISO_DAY } from "./tableDates";
+// The icons it names draw at once: the core set registers them (npm run icons:check).
+import "../Icon/core";
 
 /*
  * Table's framework-free part (the web core, src/core): sorting, selection, the row ids, which editor a column takes and

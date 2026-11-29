@@ -1,5 +1,7 @@
 import type { ButtonLevel } from "../Button/model";
 import type { IconName } from "../../icons/generated/names";
+// The icons it names draw at once: the core set registers them (npm run icons:check).
+import "../Icon/core";
 
 /*
  * Dialog, ModalForm and ModalActions without a framework (web core, plan §12): the Figma themes, directions and
