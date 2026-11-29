@@ -2,7 +2,10 @@ import { Fragment, type HTMLAttributes, type ReactNode, type Ref } from "react";
 import { dataAttributes } from "../_shared/data-attributes";
 import { TableText } from "../Table";
 import { typographyStyles } from "../../tokens/typography.generated";
+import { sheetKeysParts, sheetTableCellText, sheetTableRowId, type SheetTableContent } from "./model";
 import "./sheet-table.css";
+
+export { sheetTableContents, type SheetTableContent } from "./model";
 
 /**
  * One column of a SheetTable (Figma Table/Sheet: a Table/Cell/Header over Table/Sheet/Cell instances, page ❖ Table
@@ -32,10 +35,6 @@ export interface SheetTableColumn<T> {
   bold?: boolean;
 }
 
-/** Figma Table/Sheet/Cell Content: Primitives/Table/Cell/Text-Cell, .Primitives/Table/Sheet/Code or Key chips. */
-export const sheetTableContents = ["text", "code", "keys"] as const;
-export type SheetTableContent = (typeof sheetTableContents)[number];
-
 /** Standard HTML attributes (`id`, `data-*`, `aria-*`, `style`…) go to the root element, the scroll box. */
 export interface SheetTableProps<T> extends Omit<HTMLAttributes<HTMLDivElement>, "children"> {
   /** The root element (the scroll box around the `<table>`). */
@@ -62,18 +61,14 @@ export interface SheetTableProps<T> extends Omit<HTMLAttributes<HTMLDivElement>,
 /** A column's cell for a row: its `cell`, else the row's `field` drawn as its `content`. */
 function cellOf<T>(column: SheetTableColumn<T>, row: T, index: number): ReactNode {
   if (column.cell) return column.cell(row, index);
-  const value = row !== null && typeof row === "object" ? (row as Record<string, unknown>)[column.field ?? column.id] : undefined;
-  if (value === undefined || value === null || value === "") return null;
-  const words = String(value);
+  const words = sheetTableCellText(column, row);
+  if (words === null) return null;
   if (column.content === "code") return <SheetCode>{words}</SheetCode>;
   if (column.content === "keys") return <SheetKeys value={words} />;
   return <TableText bold={column.bold}>{words}</TableText>;
 }
 
-const rowIdOf = (row: unknown, index: number) => {
-  const own = row !== null && typeof row === "object" ? (row as { id?: unknown }).id : undefined;
-  return typeof own === "string" || typeof own === "number" ? String(own) : `row-${index}`;
-};
+const rowIdOf = (row: unknown, index: number) => sheetTableRowId(row, index);
 
 /**
  * Figma Table/Sheet (page ❖ Table, doc frame 17100:7996; cell set Table/Sheet/Cell 17100:8027): reference rows whose
@@ -145,9 +140,6 @@ export function SheetKey({ ref, children, ...rest }: {
   return <kbd {...dataAttributes(rest)} ref={ref} className={`zen-sheet-key ${typographyStyles["Body/Code/Regular"]}`}>{children}</kbd>;
 }
 
-/** The words between keys that SheetKeys draws as separators (not as keys). */
-const SEPARATOR = /^\s*(\+|\/|then)\s*$/;
-
 /**
  * A shortcut written as text — "Shift + Tab / Tab", "G then I" — as SheetKey chips with their separators between them:
  * Spacing/Gap/2XSmall apart, the separators in Body/Small/Regular, Content/Neutral/Light (Figma Table/Sheet Keyboard
@@ -159,14 +151,14 @@ export function SheetKeys({ ref, value, ...rest }: {
   /** The shortcut: keys joined by " + ", " / " or " then ". */
   value: string;
 }) {
-  const parts = value.split(/(\s*[+/]\s*|\s+then\s+)/).filter((part) => part.trim());
+  const parts = sheetKeysParts(value);
   return (
     <span {...dataAttributes(rest)} ref={ref} className="zen-sheet-keys">
       {parts.map((part, index) => (
         <Fragment key={index}>
-          {SEPARATOR.test(part)
-            ? <span className={`zen-sheet-keys__separator ${typographyStyles["Body/Small/Regular"]}`}>{part.trim()}</span>
-            : <SheetKey>{part.trim()}</SheetKey>}
+          {part.separator
+            ? <span className={`zen-sheet-keys__separator ${typographyStyles["Body/Small/Regular"]}`}>{part.text}</span>
+            : <SheetKey>{part.text}</SheetKey>}
         </Fragment>
       ))}
     </span>

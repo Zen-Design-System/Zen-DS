@@ -1,32 +1,13 @@
 import { useEffect, useRef, useState } from "react";
+import { voiceLevelOf, type VoiceLevelsOptions } from "./model";
+
+export type { VoiceLevelsOptions } from "./model";
 
 /*
  * Real levels for VoiceRecorder and AiVoiceConversation from a microphone stream (voice review R7, 2026-10-13): one level
  * every 1/7 s — the recorder's waveform speed, Figma's 56 bars being the 8-second window under it — read from an
  * AnalyserNode, so a real take scrolls like the sample does and every app's voice moves the same way.
  */
-
-export type VoiceLevelsOptions = {
-  /** How many levels to keep, oldest first: 56 for VoiceRecorder (Figma's 8-second window), 5 for AiVoiceConversation
-   *  while listening (7 while responding). Default 56. */
-  bars?: number;
-  /** Levels a second. Default 7, the recorder's waveform speed. */
-  rate?: number;
-  /** Hold the levels still (a paused take): no new level comes in until it is false again. */
-  paused?: boolean;
-};
-
-/** Silence and full scale in dBFS: a level is the frame's loudness between them. */
-const FLOOR_DB = -60;
-
-/** The loudness of one frame of samples, 0–1: its RMS in dBFS, from −60 (silence) to 0 (full scale). */
-function levelOf(samples: Float32Array): number {
-  let sum = 0;
-  for (const sample of samples) sum += sample * sample;
-  const rms = Math.sqrt(sum / Math.max(1, samples.length));
-  const db = 20 * Math.log10(Math.max(rms, 1e-8));
-  return Math.max(0, Math.min(1, (db - FLOOR_DB) / -FLOOR_DB));
-}
 
 /**
  * The recent sound levels of a microphone stream (0–1 each, oldest first) for a Voice component's `levels`: start from
@@ -59,7 +40,7 @@ export function useVoiceLevels(stream: MediaStream | null | undefined, { bars = 
     const timer = window.setInterval(() => {
       if (held.current) return;
       analyser.getFloatTimeDomainData(samples);
-      const level = levelOf(samples);
+      const level = voiceLevelOf(samples);
       setLevels((current) => [...(current ?? []).slice(-(bars - 1)), level]);
     }, 1000 / Math.max(1, rate));
     return () => {

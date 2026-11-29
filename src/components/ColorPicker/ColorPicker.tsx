@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent as ReactPointerEvent, type Ref, type RefObject } from "react";
-import { ColorSelector, type ColorOption } from "../ColorSelector";
+import { ColorSelector } from "../ColorSelector";
 import { InputField, SelectField } from "../Input";
 import { Slider } from "../Slider";
 import { useAnchoredPosition } from "../Popover/useAnchoredPosition";
@@ -7,12 +7,16 @@ import { useExclusivePopover } from "../Popover/useExclusivePopover";
 import { useMergedRefs } from "../_shared/merge-refs";
 import { useControllableState } from "../_shared/use-controllable-state";
 import { useZenLabels } from "../_shared/zen-context";
-import { typographyStyles } from "../../tokens/typography.generated";
-import { colorFormats, formatChannels, hexToHsb, hexToRgb, hsbToHex, normalizeHex, parseChannel, type ColorFormat, type Hsb } from "./color";
+import {
+  colorPickerAnchorBox, colorPickerArea, colorPickerAreaKey, colorPickerAreaPoint, colorPickerChannels, colorPickerDefaultValue, colorPickerFormatOptions,
+  colorPickerInitialHsb, colorPickerIsOutside, colorPickerKeepHue, colorPickerReturnTarget, colorPickerRoot, colorPickerSaved, colorPickerSavedLabelClass,
+  colorPickerSavedOptions, colorPickerValue, hexToHsb, hsbToHex, parseChannel, type ColorFormat, type Hsb,
+} from "./model";
 import "./color-picker.css";
 import { dataAttributes } from "../_shared/data-attributes";
 
-export { colorFormats, type ColorFormat } from "./color";
+// The colour maths (color.ts) and what the picker renders (model.ts) live in the web core, shared with the Vue port.
+export { colorFormats, type ColorFormat } from "./model";
 
 export interface ColorPickerProps {
   /** The colour as a hex value (`"#1F6FEB"`; 3-digit and lowercase are read too). Controlled with onValueChange. */
@@ -40,17 +44,6 @@ export interface ColorPickerProps {
   className?: string;
   /** The panel's root `<div>`. */
   ref?: Ref<HTMLDivElement>;
-}
-
-const FORMAT_LABELS: Record<ColorFormat, string> = { hex: "Hex", rgb: "RGB", hsl: "HSL", hsb: "HSB" };
-const clamp = (value: number) => Math.min(1, Math.max(0, value));
-
-/** A hex colour's check contrast on a ColorSelector swatch: a light colour takes the dark check. */
-function contrastOf(hex: string): ColorOption["contrast"] {
-  const rgb = hexToRgb(hex);
-  if (!rgb) return undefined;
-  const luminance = (0.2126 * rgb.r + 0.7152 * rgb.g + 0.0722 * rgb.b) / 255;
-  return luminance > 0.6 ? "dark" : "light";
 }
 
 /** One channel of the Format (Figma: an inline Input field, the channel letter inside). Edits apply on Enter or blur. */
@@ -109,17 +102,17 @@ export function ColorPicker({
 }: ColorPickerProps) {
   const t = useZenLabels();
   const [hex, setHex] = useControllableState<string>({
-    value: value === undefined ? undefined : normalizeHex(value) ?? "#000000",
-    defaultValue: () => normalizeHex(defaultValue) ?? "#000000",
+    value: colorPickerValue(value),
+    defaultValue: () => colorPickerDefaultValue(defaultValue),
     onChange: onValueChange,
     name: "ColorPicker value",
   });
   // HSB is the picker's own state: it keeps the hue of a grey and the saturation of black while you drag.
-  const [hsb, setHsb] = useState<Hsb>(() => hexToHsb(hex) ?? { h: 0, s: 0, b: 0 });
+  const [hsb, setHsb] = useState<Hsb>(() => colorPickerInitialHsb(hex));
   useEffect(() => {
     if (hsbToHex(hsb) === hex) return;
     const next = hexToHsb(hex);
-    if (next) setHsb((current) => (next.s === 0 ? { ...next, h: current.h } : next));
+    if (next) setHsb((current) => colorPickerKeepHue(next, current));
   }, [hex]); // eslint-disable-line react-hooks/exhaustive-deps -- only a value set from outside resyncs
   const commit = (next: Hsb) => {
     setHsb(next);
@@ -130,7 +123,7 @@ export function ColorPicker({
   // Popover behaviour, as DatePicker: anchored under the field, one popover at a time, light dismiss, Escape.
   const rootRef = useRef<HTMLDivElement>(null);
   const mergedRef = useMergedRefs(rootRef, ref);
-  const placement = useAnchoredPosition(rootRef, open, { anchor: () => anchorRef?.current?.querySelector<HTMLElement>(".zen-input__control") ?? anchorRef?.current ?? null });
+  const placement = useAnchoredPosition(rootRef, open, { anchor: () => colorPickerAnchorBox(anchorRef?.current) });
   const closeRef = useRef<() => void>(() => undefined);
   closeRef.current = () => { onClose?.(); onOpenChange?.(false); };
   const hasClose = Boolean(onClose || onOpenChange);
@@ -139,8 +132,7 @@ export function ColorPicker({
   useEffect(() => {
     if (!open || !hasClose) return undefined;
     const handlePointerDown = (event: PointerEvent) => {
-      const target = event.target as Node | null;
-      if (!target || rootRef.current?.contains(target) || anchorRef?.current?.contains(target)) return;
+      if (!colorPickerIsOutside(event.target as Node | null, rootRef.current, anchorRef?.current)) return;
       closeRef.current();
     };
     document.addEventListener("pointerdown", handlePointerDown);
@@ -153,41 +145,23 @@ export function ColorPicker({
   const moveTo = (event: ReactPointerEvent<HTMLDivElement>) => {
     const box = areaRef.current?.getBoundingClientRect();
     if (!box) return;
-    commit({ ...hsb, s: clamp((event.clientX - box.left) / box.width), b: clamp(1 - (event.clientY - box.top) / box.height) });
+    commit(colorPickerAreaPoint(hsb, box, event.clientX, event.clientY));
   };
   const onAreaKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    const step = event.shiftKey ? 0.1 : 0.01;
-    const moves: Record<string, Partial<Hsb>> = {
-      ArrowRight: { s: clamp(hsb.s + step) }, ArrowLeft: { s: clamp(hsb.s - step) },
-      ArrowUp: { b: clamp(hsb.b + step) }, ArrowDown: { b: clamp(hsb.b - step) },
-      Home: { s: 0 }, End: { s: 1 }, PageUp: { b: clamp(hsb.b + 0.1) }, PageDown: { b: clamp(hsb.b - 0.1) },
-    };
-    const move = moves[event.key];
-    if (!move) return;
+    const next = colorPickerAreaKey(hsb, event.key, event.shiftKey);
+    if (!next) return;
     event.preventDefault();
-    commit({ ...hsb, ...move });
+    commit(next);
   };
-  const saturation = Math.round(hsb.s * 100);
-  const brightness = Math.round(hsb.b * 100);
-
-  const channelNames: Record<ColorFormat, [string, string][]> = {
-    hex: [["#", t.hexValue]],
-    rgb: [["R", t.red], ["G", t.green], ["B", t.blue]],
-    hsl: [["H", t.hue], ["S", t.saturation], ["L", t.lightness]],
-    hsb: [["H", t.hue], ["S", t.saturation], ["B", t.brightness]],
-  };
-  const channels = formatChannels(hsb, format);
-  const saved = savedColors.map((color) => normalizeHex(color)).filter((color): color is string => Boolean(color));
+  const area = colorPickerArea(hsb, t);
+  const saved = colorPickerSaved(savedColors);
 
   if (!open) return null;
   return (
     <div {...dataAttributes(rest)}
       ref={mergedRef}
       className={["zen-color-picker", className].filter(Boolean).join(" ")}
-      role={inline ? "group" : "dialog"}
-      aria-label={ariaLabelledBy ? undefined : ariaLabel ?? t.chooseColour}
-      aria-labelledby={ariaLabelledBy}
-      data-placement={inline ? "inline" : "popover"}
+      {...colorPickerRoot({ inline, ariaLabel, ariaLabelledBy, labels: t })}
       data-side={inline ? undefined : placement.side}
       style={inline ? undefined : placement.style}
       onKeyDown={(event) => {
@@ -197,7 +171,7 @@ export function ColorPicker({
         event.preventDefault();
         event.stopPropagation();
         // Focus goes back to the field that opened it (a click outside keeps the focus where it landed).
-        const returnTo = rootRef.current?.contains(document.activeElement) ? anchorRef?.current?.querySelector<HTMLElement>("input, button, [tabindex]:not([tabindex='-1'])") : null;
+        const returnTo = colorPickerReturnTarget(rootRef.current, anchorRef?.current);
         closeRef.current();
         returnTo?.focus({ preventScroll: true });
       }}
@@ -207,19 +181,19 @@ export function ColorPicker({
         className="zen-color-picker__area"
         role="slider"
         tabIndex={0}
-        aria-label={t.saturationBrightness}
+        aria-label={area.label}
         aria-valuemin={0}
         aria-valuemax={100}
-        aria-valuenow={saturation}
-        aria-valuetext={t.saturationBrightnessValue(saturation, brightness)}
-        style={{ "--zen-color-picker-hue": `hsl(${Math.round(hsb.h)} 100% 50%)` } as CSSProperties}
+        aria-valuenow={area.valueNow}
+        aria-valuetext={area.valueText}
+        style={area.hueStyle as CSSProperties}
         onPointerDown={(event) => { dragging.current = true; event.currentTarget.setPointerCapture(event.pointerId); event.currentTarget.focus({ preventScroll: true }); moveTo(event); }}
         onPointerMove={(event) => { if (dragging.current) moveTo(event); }}
         onPointerUp={() => { dragging.current = false; }}
         onPointerCancel={() => { dragging.current = false; }}
         onKeyDown={onAreaKeyDown}
       >
-        <span className="zen-color-picker__handle" aria-hidden="true" style={{ left: `${hsb.s * 100}%`, top: `${(1 - hsb.b) * 100}%` }} />
+        <span className="zen-color-picker__handle" aria-hidden="true" style={area.handleStyle} />
       </div>
       <Slider
         className="zen-color-picker__hue"
@@ -238,24 +212,24 @@ export function ColorPicker({
           layout="inline"
           size="sm"
           label={t.colourFormat}
-          options={colorFormats.map((key) => ({ value: key, label: FORMAT_LABELS[key] }))}
+          options={colorPickerFormatOptions}
           value={format}
           onValueChange={(next) => setFormat(next as ColorFormat)}
         />
         <div className="zen-color-picker__channels">
-          {channelNames[format].map(([letter, name], index) => (
-            <ChannelField key={`${format}-${letter}-${index}`} letter={letter} name={name} value={channels[index]} onCommit={(text) => { const next = parseChannel(hsb, format, index, text); if (next) commit(next); }} />
+          {colorPickerChannels(hsb, format, t).map(({ key, letter, name, value: channel }, index) => (
+            <ChannelField key={key} letter={letter} name={name} value={channel} onCommit={(text) => { const next = parseChannel(hsb, format, index, text); if (next) commit(next); }} />
           ))}
         </div>
       </div>
       {saved.length ? (
         <div className="zen-color-picker__saved">
-          <span className={`zen-color-picker__saved-label ${typographyStyles["Body/Small/Medium"]}`} aria-hidden="true">{t.savedColours}</span>
+          <span className={colorPickerSavedLabelClass} aria-hidden="true">{t.savedColours}</span>
           <ColorSelector
             aria-label={t.savedColours}
-            colors={saved.map((color) => ({ value: color, label: color, contrast: contrastOf(color) }))}
+            colors={colorPickerSavedOptions(saved)}
             value={saved.includes(hex) ? hex : undefined}
-            onValueChange={(color) => { const next = hexToHsb(color); if (next) commit(next.s === 0 ? { ...next, h: hsb.h } : next); }}
+            onValueChange={(color) => { const next = hexToHsb(color); if (next) commit(colorPickerKeepHue(next, hsb)); }}
           />
         </div>
       ) : null}

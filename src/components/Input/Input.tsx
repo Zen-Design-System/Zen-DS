@@ -27,7 +27,8 @@ import { sheetLeading, usePhoneSheet } from "../_shared/phone-sheet";
 import { dataAttributes } from "../_shared/data-attributes";
 
 import {
-  autocompleteHasLabel, autocompleteLists, autocompleteRemoval, autocompleteState, calendarDay, cleanRichTextEditor, closePopupOnEscape, dateFieldFocusDay,
+  autocompleteHasLabel, autocompleteLists, autocompleteRemoval, autocompleteState, calendarDay, cleanRichTextEditor, closePopupOnEscape,
+  colorFieldPickerArea, colorFieldSwatchSize, colorFieldWholeHex, dateFieldFocusDay,
   emptyRichTextHistory, focusFieldFromControl, formatDateFieldText, headingFieldClass, headingFieldPasteText, inputCharacterCount, inputConditionIcon,
   inputContentClass, inputDescribedBy as describedBy, inputFieldShellModel, inputFieldStateFrom as fieldStateFrom, inputFieldTextStyle as fieldTextStyle,
   inputHasCharacterLimit, inputHelpClass, inputHelpIcon, inputLabelTooltipContent, inputLeadingTrailingModel, inputSizes, isDateOutOfRange,
@@ -844,7 +845,7 @@ export function ColorField({ value, defaultValue, onValueChange, colorPicker = t
     setDraft(null);
   };
   const sizeKey = scaleKey(size, inputSizes);
-  const swatch = <ColorSwatch color={normalizeHex(draft ?? "") ?? (hex || "transparent")} size={sizeKey === "small" ? "sm" : sizeKey === "xlarge" ? "lg" : "md"} />;
+  const swatch = <ColorSwatch color={normalizeHex(draft ?? "") ?? (hex || "transparent")} size={colorFieldSwatchSize(sizeKey)} />;
   const inline = layout === "inline";
   return (
     <div
@@ -876,7 +877,7 @@ export function ColorField({ value, defaultValue, onValueChange, colorPicker = t
         onValueChange={(text) => {
           setDraft(text);
           // Six digits are a whole colour: apply at once, so the swatch and the open picker follow the typing.
-          if (/^#?[0-9a-f]{6}$/i.test(text.trim())) commit(normalizeHex(text)!);
+          if (colorFieldWholeHex(text)) commit(normalizeHex(text)!);
         }}
         onBlur={(event) => { finishDraft(); onBlur?.(event); }}
         onKeyDown={(event) => {
@@ -889,7 +890,7 @@ export function ColorField({ value, defaultValue, onValueChange, colorPicker = t
             event.preventDefault();
             setOpen(true);
             const focusArea = (tries: number) => requestAnimationFrame(() => {
-              const area = fieldRef.current?.querySelector<HTMLElement>(".zen-color-picker__area");
+              const area = colorFieldPickerArea(fieldRef.current);
               if (area) area.focus({ preventScroll: true });
               else if (tries > 0) focusArea(tries - 1);
             });

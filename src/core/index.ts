@@ -127,3 +127,33 @@ export * from "../components/Pagination/model";
 // days of a date column (table-prefixed: the names are generic).
 export * from "../components/Table/model";
 export { dayFromText as tableDayFromText, dayOf as tableDayOf, dayText as tableDayText, isoOf as tableIsoOf, ISO_DAY as TABLE_ISO_DAY } from "../components/Table/tableDates";
+// Wave 4, group 1: Calendar's date maths (calendarDates: ISO days in local time, Monday-first weeks and month grids,
+// events on a day, Time-Grid lanes, Intl formats, the Toolbar title and period steps; Schedule and Timeline read it too)
+// and what each primitive and view renders (model: the device, the month's cells, the Time-Grid's placed blocks and now
+// line, the Agenda's day groups, the Week-Strip's days, the Toolbar's period and labels; the day keys, DOM only).
+export * from "../components/Calendar/calendarDates";
+export * from "../components/Calendar/model";
+// Wave 4, group 3: SheetTable's cell contents, how a cell reads its row, row ids and SheetKeys' split; Voice's states,
+// sample takes, what each component draws for a state, its bar sizes and a microphone frame's loudness (useVoiceLevels).
+export * from "../components/SheetTable/model";
+export * from "../components/Voice/model";
+// Wave 4, group 4: ColorSwatch's sizes and root; ColorPicker's colour maths (color.ts: hex, RGB, HSB, HSL, the Format
+// channels and their parsing), the Saturation area's keys and pointer, the Format and saved rows, its popover lookups
+// (DOM only); CurvePreview's types, name and plot paths (the curve maths is curve.ts).
+export * from "../components/ColorSwatch/model";
+export * from "../components/ColorPicker/model";
+export * from "../components/CurvePreview/model";
+// Wave 4, group 2: BadgeStatus's steps, sizes, what its root, ring or icon and label render, and the ring's pie;
+// PropertyField's cell states, naming, date parsing, the People / Tags picker's list and toggle, the +, the text cell's
+// keys and where focus goes when a picker closes (DOM only).
+export * from "../components/BadgeStatus/model";
+export * from "../components/PropertyField/model";
+// Wave 4, group 5: DashboardHeader's types and row attributes; Shape's types, root and drawing (model), its geometry and
+// paints, and the image pattern and gradient layers it draws; SliderField's steps, keys, pointer value and state.
+export * from "../components/DashboardHeader/model";
+export * from "../components/Shape/model";
+export { arcData, arcFromData, ellipseAngle, ellipsePath, ellipsePoint, ellipseScale, FULL_ARC, isFullArc, lineFromEnds, normalizeArc, polygonPoints, starPoints, STAR_RATIO, parseVectorPath, vectorPathData, parseViewBox, vectorBounds, fitVectorPath, type ShapeArc, type PathCommand, type ViewBox } from "../components/Shape/geometry";
+export { shapeFills, shapeStrokes, shapeFillTokens, shapeStrokeTokens, shapeSupportHues, cssVarOf as shapeCssVarOf, DEFAULT_SHAPE_FILL, DEFAULT_LINE_STROKE, type ShapeFill, type ShapeStroke } from "../components/Shape/paint";
+export { coverCrop, imagePattern } from "../components/_shared/image-fill";
+export { gradientLayers, gradientTypes, svgGradient, type GradientFillProps, type GradientStop, type GradientType } from "../components/_shared/gradient";
+export * from "../components/SliderField/model";

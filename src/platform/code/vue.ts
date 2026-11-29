@@ -187,7 +187,7 @@ const GLOBALS = new Set([
   "undefined", "NaN", "Infinity", "globalThis", "window", "document", "navigator", "console", "Math", "JSON", "Date", "Intl", "Number", "String",
   "Boolean", "Array", "Object", "Promise", "Set", "Map", "WeakMap", "RegExp", "Error", "Symbol", "BigInt", "parseInt", "parseFloat", "isNaN",
   "encodeURIComponent", "decodeURIComponent", "setTimeout", "clearTimeout", "setInterval", "clearInterval", "requestAnimationFrame", "URL",
-  "structuredClone", "alert", "confirm", "fetch", "HTMLElement", "Event", "KeyboardEvent", "MouseEvent",
+  "structuredClone", "alert", "confirm", "fetch", "HTMLElement", "Event", "KeyboardEvent", "MouseEvent", "performance",
 ]);
 
 /* ── the template, as a tree before it is printed ──────────────────────────────────────────────────────────────────── */
@@ -313,7 +313,10 @@ const TYPE_RENAMES: Record<string, string> = { StepperStep: "StepperStepData" };
 /** Zen hooks that only read what a provider gives (Vue's inject): a component calling only these needs no state of its own. */
 const INJECTED_HOOKS = new Set(["useToast", "useZen"]);
 /** Zen hooks whose Vue composable gives a computed ref (React's gives the value), and the name the script keeps it by. */
-const REF_HOOKS: Record<string, string> = { useAppShell: "appShell", useZenLabels: "labels", useZenLocale: "locale" };
+const REF_HOOKS: Record<string, string> = { useAppShell: "appShell", useZenLabels: "labels", useZenLocale: "locale", useVoiceLevels: "levels", useCalendarDevice: "device" };
+/** Zen composables that take their arguments as refs or getters (React's hook reads them again on every render): each
+ *  argument is passed as a getter, so the composable follows it (`useVoiceLevels(() => stream.value, () => ({ … }))`). */
+const GETTER_HOOKS = new Set(["useVoiceLevels"]);
 /** Array methods that change the array they are called on (`rows.push(total)` while building `rows`). */
 const MUTATORS = new Set(["push", "unshift", "splice", "sort", "reverse", "fill", "set", "add", "delete"]);
 /** TypeScript nodes that hold code (the rest are types). */
@@ -322,6 +325,7 @@ const TS_EXPRESSIONS = new Set(["TSAsExpression", "TSSatisfiesExpression", "TSNo
 const TEMPLATE_UNREACHABLE = new Set([
   "window", "document", "navigator", "location", "localStorage", "sessionStorage", "globalThis", "setTimeout", "clearTimeout", "setInterval",
   "clearInterval", "requestAnimationFrame", "cancelAnimationFrame", "fetch", "alert", "confirm", "structuredClone", "URL", "Promise", "WeakMap",
+  "performance",
 ]);
 /** React's types and the Vue types that stand for them (imported from "vue"). */
 const VUE_TYPES: Record<string, string> = {
@@ -1265,7 +1269,16 @@ class Emitter {
       return typeArg ? `const ${name}: { current: ${typeArg}${first?.type === "NullLiteral" && !/\bnull\b/.test(typeArg) ? " | null" : ""} } = { current: ${value} };` : `const ${name} = { current: ${value} };`;
     }
     // A Zen hook (useToast, useFormState) is a Vue composable of the same name, arguments and result.
-    if (callee && this.library.has(callee) && /^use[A-Z]/.test(callee)) return `${kind} ${this.text(id)} = ${this.rewrite(init as AnyNode, "script", start)};`;
+    if (callee && this.library.has(callee) && /^use[A-Z]/.test(callee)) {
+      if (GETTER_HOOKS.has(callee) && init?.type === "CallExpression") {
+        const args = (init.arguments as AnyNode[]).map((arg) => {
+          const code = this.rewrite(arg, "script", start);
+          return `() => ${arg.type === "ObjectExpression" ? `(${code})` : code}`;
+        });
+        return `${kind} ${this.text(id)} = ${callee}(${args.join(", ")});`;
+      }
+      return `${kind} ${this.text(id)} = ${this.rewrite(init as AnyNode, "script", start)};`;
+    }
     if (callee && /^use[A-Z]/.test(callee)) return fail(`${callee} has no Vue translation yet`);
     // Markup made once before the screens split (`const summary = <OrderSummary …/>` shown on two screens) is a value
     // as in React: drawn in a screen, TypeScript would read it under that screen's narrowing.

@@ -2,6 +2,8 @@ import { typographyStyles } from "../../tokens/typography.generated";
 import type { IconName } from "../../icons/generated/names";
 import type { ZenLabels } from "../_shared/labels";
 import { scaleKey } from "../_shared/scale";
+// The icons it names draw at once: the core set registers them (npm run icons:check).
+import "../Icon/core";
 
 /*
  * Input's framework-free part (Code view P4, plan docs/research/code-languages-plan-2026-10-03.md §13): sizes and states,
@@ -265,6 +267,15 @@ export function dateFieldFocusDay(root: ParentNode | null | undefined): HTMLElem
     ?? grid?.querySelector<HTMLElement>(".zen-date-picker__day:not(:disabled):not(.is-blank)")
     ?? null;
 }
+
+/* ── ColorField ─────────────────────────────────────────────────────────────────────────────────────────────────── */
+
+/** The ColorSwatch beside the hex follows the field's leading icon: sm 16 in Small, md 20 in Medium and Large, lg 24 in XLarge. */
+export const colorFieldSwatchSize = (size: InputSizeKey): "sm" | "md" | "lg" => (size === "small" ? "sm" : size === "xlarge" ? "lg" : "md");
+/** Six typed hex digits (with or without `#`) are a whole colour, applied at once; a shorter hex waits for Enter or blur. */
+export const colorFieldWholeHex = (text: string) => /^#?[0-9a-f]{6}$/i.test(text.trim());
+/** The picker's Saturation area, which ArrowDown in the field opens and focuses. */
+export const colorFieldPickerArea = (root: ParentNode | null | undefined) => root?.querySelector<HTMLElement>(".zen-color-picker__area") ?? null;
 
 /* ── AutocompleteField ──────────────────────────────────────────────────────────────────────────────────────────── */
 
