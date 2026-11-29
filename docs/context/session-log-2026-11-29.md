@@ -255,6 +255,14 @@ supervisor pushed the annotated tag `vue-v0.2.0` at 22:50. Release run 462806902
 `vue:verify-package`, and its log shows `+ @zen-ds/vue@0.2.0` (22:53). This entry, the CHANGELOG line and HANDOFF now
 say 0.2.0 is published.
 
+## Baseline: the popover search's caret-only focus (tier XS, Bug session)
+
+W4's gate (with the popover page) met a new behaviour warning after #449: `[focus] popover@1512 Popover:
+input[type=search] "Search": text field shows no focus indicator besides the caret`. #449's own gate ran no popover
+page. It is the user's decision ("tất cả các search trong popover … đều bỏ focus ring"; memory: baseline it, never
+re-add the ring), so `node tools/platform-audit/behaviour.mjs --pages=popover --checks=focus --baseline-update
+--isolated` (Giám sát's GO 22:19) added that one key to `tools/platform-audit/behaviour-baseline.json` (it held none).
+
 ## Free drags in a frame without auto layout (tier M, Bug session)
 
 User: "Khi frame không có auto layout tôi k di chuyển các element bên trong tự do như figma được?" (a drawn Frame 1
