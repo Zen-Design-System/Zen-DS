@@ -207,9 +207,13 @@ const scenarios: Scenario[] = [
 // Wave 3 on: each folder group keeps its scenarios in scenarios/<group>.tsx (export const scenarios).
 const more = Object.values(import.meta.glob<Scenario[]>("./scenarios/*.tsx", { eager: true, import: "scenarios" })).flat();
 
+// One scenario plays twice (React, then Vue) with its waits: on a slow CI runner it outgrew the default test timeout,
+// and Playwright's click got only what was left of it (Stepper, "Timeout 114ms exceeded", main 863d2643).
+const SCENARIO_TIMEOUT = 60_000;
+
 describe("the Vue port behaves as React", () => {
   for (const scenario of [...scenarios, ...more]) {
-    it(scenario.name, async () => {
+    it(scenario.name, { timeout: SCENARIO_TIMEOUT }, async () => {
       const react = await play(scenario, "react");
       const vue = await play(scenario, "vue");
       // A scenario that changes nothing would compare nothing.

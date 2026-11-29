@@ -1,6 +1,7 @@
 // node tools/studio/relayout.selftest.mjs — Add / Remove auto layout as one code change (relayout.mjs).
 import assert from "node:assert/strict";
 import { relayoutCode } from "./relayout.mjs";
+import { pinPlan } from "../../src/platform/studio/edit/autoLayoutPlan.ts";
 
 let count = 0;
 const test = (name, run) => { run(); count += 1; };
@@ -88,6 +89,33 @@ test("an empty plan writes the element as it is, a Text's words too (Detach of a
   const text = `    <Component id="promo" name="Promo">\n      <Text tone="light">\n        Promo\n      </Text>\n    </Component>`;
   const element = `<Text tone="light">\n        Promo\n      </Text>`;
   assert.equal(relayoutCode(text, at(text, element), {}), `<Text tone="light">\n  Promo\n</Text>`);
+});
+
+test("pin a frame without auto layout: flow layers float where they show, the dragged one at the drop, floats stay (user 2026-11-29)", () => {
+  const text = `    <Box surface="surface" width="fill" height={160}>
+      <Button level="primary">Save changes</Button>
+      <Stack gap="xs" width="fill">
+        <Text>Draft saved</Text>
+      </Stack>
+      <Shape type="ellipse" position="absolute" insetLeft={200} insetTop={20} width={40} height={40} />
+    </Box>`;
+  const element = text.trim();
+  const plan = pinPlan([
+    { box: { x: 180, y: 50, w: 120, h: 32 }, name: "Button", floatWrapper: false, floating: false },
+    { box: { x: 0, y: 32, w: 400, h: 20 }, name: "Stack", floatWrapper: false, floating: false, fill: { width: true } },
+    { box: { x: 200, y: 20, w: 40, h: 40 }, name: "Shape", floatWrapper: false, floating: true },
+  ]);
+  assert.equal(relayoutCode(text, at(text, element), plan), [
+    `<Box surface="surface" width="fill" height={160}>`,
+    `  <Box position="absolute" insetLeft={180} insetTop={50}>`,
+    `    <Button level="primary">Save changes</Button>`,
+    `  </Box>`,
+    `  <Stack gap="xs" position="absolute" insetLeft={0} insetTop={32} width={400}>`,
+    `    <Text>Draft saved</Text>`,
+    `  </Stack>`,
+    `  <Shape type="ellipse" position="absolute" insetLeft={200} insetTop={20} width={40} height={40} />`,
+    `</Box>`,
+  ].join("\n"));
 });
 
 console.log(`relayout selftest: ${count} passed`);

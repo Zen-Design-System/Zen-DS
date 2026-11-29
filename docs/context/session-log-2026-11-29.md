@@ -248,6 +248,38 @@ button). Branch `zen/fix/unknown-icon-names-20261129`, from main 70d550fb.
 - Rest of the gate (GO 22:19): library, instance and starters once: 58 works · 1 broken (SP-13 timed out at load ~12);
   SP-13 alone --no-retry works (20 s). Every gate row has now run.
 
+## `@zen-ds/vue` 0.2.0 published
+
+#450 (W4) merged at 22:48, at main 863d2643. The user said "đẩy tag vue-v0.2.0" in the supervisor's chat, and the
+supervisor pushed the annotated tag `vue-v0.2.0` at 22:50. Release run 46280690222 passed `vue:check` and
+`vue:verify-package`, and its log shows `+ @zen-ds/vue@0.2.0` (22:53). This entry, the CHANGELOG line and HANDOFF now
+say 0.2.0 is published.
+
+## Free drags in a frame without auto layout (tier M, Bug session)
+
+User: "Khi frame không có auto layout tôi k di chuyển các element bên trong tự do như figma được?" (a drawn Frame 1
+holding a Box with a Button in it). Branch `zen/fix/studio-free-frame-drag-20261129`, from main 70d550fb; E2E FW-312
+(Giám sát).
+
+- **Cause.** `edit/freeBlock.ts` calls a Box a frame without auto layout only when all its layers float (or it has none).
+  The Box held its Button in flow (no X / Y), so `floatOf` (edit/drag.ts) gave no float move and the drag only
+  reordered: one layer, nothing moved. In Figma every layer of such a frame sits at X / Y.
+- **Fix.**
+  - `edit/pinFlow.ts` (new): `pinFrameOf(host)` is the Box (not a layer's own floating Box) or Screen without a layout root
+    that a flow layer sits in; `pinAndPlace` writes the frame once (`relayoutCode` + `replaceElement`, one ⌘Z): each
+    flow layer floats where it shows (a flow-sized one keeps its size, Fill → Fixed), the dragged one at the drop, the
+    floating ones stay; the moved layer stays selected.
+  - `edit/autoLayoutPlan.ts`: `pinPlan`, sharing `removePlan`'s placement (`placed`).
+  - `edit/drag.ts`: a press on such a layer starts the float move (`pinMoveOf`: smart guides on the frame and its
+    other layers); the drop calls `pinAndPlace`. Stack and Grid layers reorder as before.
+- **Tests.** relayout selftest (11): a Box's Button at the drop, its fill Stack pinned with its width, its floating Shape
+  unchanged. Studio E2E FW-312 (builder group).
+- Met on FW-312's first run (GO 22:19): the pinned Text took `width={1440}`, ⌥⇧A's "stretched across the content box ="
+  fill" test (right in a Stack) read a block in flow as filled. Pinning keeps a size only when written `"fill"`; a Text
+  floats at its own size. FW-312 then works: Button X 180 Y 50, Text pinned at 0, 40, one ⌘Z, the Stack reorders.
+- **Gate `npm run qa -- --isolated --files=…` PASS** (GO 22:19): static ✓ (Icons, Studio selftests, TS), Studio E2E 480 works ·
+  0 broken (B-42, BP-14 on retry), FW-312 included.
+
 ## Timeline re-sync with Figma (tier M, branch zen/fix/timeline-figma-sync-20261129)
 
 User: "Update thêm các component Timeline từ figma" → picked "Đồng bộ lại 8 set". ❖ Timeline 16121:9 still has the same
