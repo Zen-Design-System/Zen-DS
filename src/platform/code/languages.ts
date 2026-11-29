@@ -25,7 +25,7 @@ export type CodeLanguageInfo = {
 export const CODE_LANGUAGES: readonly CodeLanguageInfo[] = [
   { id: "react", label: "React", name: "React 19 · TSX", install: "npm install @zen-ds/react" },
   { id: "html", label: "HTML", name: "HTML + CSS", install: "@zen-ds/react/styles.css on any page" },
-  { id: "vue", label: "Vue", name: "Vue 3", install: "@zen-ds/vue: wave 1 (not published yet: platforms/vue)" },
+  { id: "vue", label: "Vue", name: "Vue 3", install: "npm install @zen-ds/vue" },
   { id: "swift", label: "Swift", name: "SwiftUI", install: "A Swift package (tokens today: platforms/swift)" },
   { id: "flutter", label: "Flutter", name: "Flutter", install: "A Dart package (tokens today: platforms/flutter)" },
   { id: "svelte", label: "Svelte", name: "Svelte 5", install: "A Svelte package (planned)" },

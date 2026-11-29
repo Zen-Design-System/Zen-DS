@@ -2,13 +2,12 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties, type HTMLAttr
 import { useMergedRefs } from "../_shared/merge-refs";
 import { useNested, type NestedOverrides } from "../_shared/nested";
 import { useZenLabels, useZenLocale } from "../_shared/zen-context";
-import { typographyStyles } from "../../tokens/typography.generated";
 import { CalendarDate, CalendarEvent, CalendarEventBlock, CalendarNowLine, useCalendarDevice, type CalendarDevice } from "./Calendar";
-import { addDays, calendarTitle, dayKey, eventEnd, eventsOnDay, formatFullDate, formatTimeRange, formatWeekday, layoutDay, MINUTE, readEvents, startOfDay, startOfWeek, toDateOr, type CalendarDateInput, type CalendarEventData } from "./calendarDates";
+import { MINUTE, readEvents, startOfDay, toDateOr, type CalendarDateInput, type CalendarEventData } from "./calendarDates";
+import { calendarSlotStart, calendarTimeGridModel, type CalendarTimeGridView } from "./model";
 import "./calendar.css";
 
-/** The Time-Grid's views: a week (desktop), one day, or three days around the date (mobile). */
-export type CalendarTimeGridView = "week" | "day" | "3-day";
+export type { CalendarTimeGridView } from "./model";
 
 export interface CalendarTimeGridProps extends HTMLAttributes<HTMLDivElement> {
   /** Figma View: `week` (Monday to Sunday), `day`, or `3-day` (the day before, the day, the day after). Default `week`
@@ -82,39 +81,29 @@ export function CalendarTimeGrid({ view: viewProp, date, events = [], startHour 
   const today = toDateOr(todayProp) ?? now;
   const anchor = startOfDay(toDateOr(date) ?? today);
   const list = useMemo(() => readEvents(events), [events]);
-  const view: CalendarTimeGridView = viewProp === "week" && device === "mobile" ? "3-day" : viewProp ?? (device === "mobile" ? "3-day" : "week");
-  const days = view === "week" ? Array.from({ length: 7 }, (_, index) => addDays(startOfWeek(anchor), index))
-    : view === "3-day" ? [-1, 0, 1].map((offset) => addDays(anchor, offset))
-    : [anchor];
-  const first = Math.max(0, Math.min(23, Math.floor(startHour)));
-  const last = Math.max(first + 1, Math.min(24, Math.ceil(endHour)));
-  const hours = Array.from({ length: last - first }, (_, index) => first + index);
-  const minutesOf = (value: Date, day: Date) => (value.getTime() - startOfDay(day).getTime()) / MINUTE - first * 60;
-  const nowMinutes = minutesOf(now, now);
-  const label = ariaLabel ?? calendarTitle(anchor, view, locale);
+  const grid = calendarTimeGridModel({ view: viewProp, device, anchor, today, now, events: list, startHour, endHour, locale }, t);
+  const label = ariaLabel ?? grid.label;
   const press = (day: Date) => onSlotPress ? (event: MouseEvent<HTMLDivElement>) => {
     if (event.target !== event.currentTarget) return;
-    const y = event.clientY - event.currentTarget.getBoundingClientRect().top;
-    const minutes = Math.max(0, Math.floor((y / 64) * 2) * 30);
-    onSlotPress(new Date(startOfDay(day).getTime() + (first * 60 + minutes) * MINUTE));
+    onSlotPress(calendarSlotStart(day, grid.first, event.clientY - event.currentTarget.getBoundingClientRect().top));
   } : undefined;
-  const columns = { "--zen-calendar-days": days.length } as CSSProperties;
+  const columns = { "--zen-calendar-days": grid.days.length } as CSSProperties;
   return (
-    <div {...rest} ref={mergedRef} role="group" aria-label={label} className={["zen-calendar-time-grid", className].filter(Boolean).join(" ")} data-device={device} data-view={view} style={{ ...columns, ...style }}>
+    <div {...rest} ref={mergedRef} role="group" aria-label={label} className={["zen-calendar-time-grid", className].filter(Boolean).join(" ")} data-device={device} data-view={grid.view} style={{ ...columns, ...style }}>
       <div className="zen-calendar-time-grid__days" aria-hidden="true">
         <span className="zen-calendar-time-grid__gutter" />
-        {days.map((day, index) => (
-          <span key={day.toISOString()} className="zen-calendar-time-grid__day">
-            <span className={["zen-calendar-time-grid__weekday", typographyStyles["Caption/Medium"]].join(" ")}>{formatWeekday(day, locale)}</span>
-            {nest("Date", <CalendarDate size="lg" day={day.getDate()} state={dayKey(day) === dayKey(today) ? "today" : "default"} />, index)}
+        {grid.days.map((day, index) => (
+          <span key={day.key} className="zen-calendar-time-grid__day">
+            <span className={grid.weekdayClass}>{day.weekday}</span>
+            {nest("Date", <CalendarDate size="lg" day={day.date.getDate()} state={day.isToday ? "today" : "default"} />, index)}
           </span>
         ))}
       </div>
       <div className="zen-calendar-time-grid__all-day">
-        <span className={["zen-calendar-time-grid__gutter", typographyStyles["Caption/Regular"]].join(" ")} aria-hidden="true">{t.allDay}</span>
-        {days.map((day) => (
-          <div key={day.toISOString()} className="zen-calendar-time-grid__all-day-cell" role="group" aria-label={`${formatFullDate(day, locale)}, ${t.allDay}`}>
-            {eventsOnDay(list, day).filter((event) => event.allDay).map((event) => (
+        <span className={grid.allDayClass} aria-hidden="true">{t.allDay}</span>
+        {grid.days.map((day) => (
+          <div key={day.key} className="zen-calendar-time-grid__all-day-cell" role="group" aria-label={day.allDayLabel}>
+            {day.allDay.map((event) => (
               <CalendarEvent key={event.id} kind="all-day" title={event.title} color={event.color} selected={event.id === selectedEventId}
                 aria-expanded={onEventClick ? event.id === selectedEventId : undefined}
                 onClick={onEventClick ? (click) => onEventClick(event.source, click.currentTarget) : undefined} />
@@ -122,42 +111,32 @@ export function CalendarTimeGrid({ view: viewProp, date, events = [], startHour 
           </div>
         ))}
       </div>
-      <div className="zen-calendar-time-grid__hours" style={{ "--zen-calendar-hours": hours.length } as CSSProperties}>
+      <div className="zen-calendar-time-grid__hours" style={{ "--zen-calendar-hours": grid.hours.length } as CSSProperties}>
         <div className="zen-calendar-time-grid__gutter" aria-hidden="true">
-          {hours.map((hour) => <span key={hour} className={["zen-calendar-time-grid__hour", typographyStyles["Caption/Regular"]].join(" ")}>{`${String(hour).padStart(2, "0")}:00`}</span>)}
+          {grid.hours.map((hour) => <span key={hour.hour} className={grid.hourClass}>{hour.label}</span>)}
         </div>
-        {days.map((day) => {
-          const isToday = dayKey(day) === dayKey(today);
-          return (
-            <div key={day.toISOString()} className="zen-calendar-time-grid__column" role="group" aria-label={formatFullDate(day, locale)} onClick={press(day)}>
-              {layoutDay(list, day).map(({ event, start, end, lane, lanes }) => {
-                const top = Math.max(0, minutesOf(start, day));
-                const bottom = Math.min(hours.length * 60, minutesOf(end, day));
-                if (bottom <= 0 || top >= hours.length * 60) return null;
-                const length = bottom - top;
-                return (
-                  <CalendarEventBlock
-                    key={event.id}
-                    className="zen-calendar-time-grid__block"
-                    style={{ "--zen-calendar-top": top, "--zen-calendar-length": length, "--zen-calendar-lane": lane, "--zen-calendar-lanes": lanes } as CSSProperties}
-                    title={event.title}
-                    time={formatTimeRange(event.start, eventEnd(event), locale)}
-                    showTime={length >= 45}
-                    // Two title lines and the time need an hour; shorter blocks hold one title line (and the time from 45 minutes).
-                    titleLines={length < 60 ? 1 : 2}
-                    color={event.color}
-                    selected={event.id === selectedEventId}
-                    aria-expanded={onEventClick ? event.id === selectedEventId : undefined}
-                    onClick={onEventClick ? (click) => onEventClick(event.source, click.currentTarget) : undefined}
-                  />
-                );
-              })}
-              {isToday && nowMinutes >= 0 && nowMinutes < hours.length * 60
-                ? <CalendarNowLine className="zen-calendar-time-grid__now" style={{ "--zen-calendar-top": nowMinutes } as CSSProperties} />
-                : null}
-            </div>
-          );
-        })}
+        {grid.days.map((day) => (
+          <div key={day.key} className="zen-calendar-time-grid__column" role="group" aria-label={day.label} onClick={press(day.date)}>
+            {day.blocks.map(({ event, top, length, lane, lanes, time, showTime, titleLines }) => (
+              <CalendarEventBlock
+                key={event.id}
+                className="zen-calendar-time-grid__block"
+                style={{ "--zen-calendar-top": top, "--zen-calendar-length": length, "--zen-calendar-lane": lane, "--zen-calendar-lanes": lanes } as CSSProperties}
+                title={event.title}
+                time={time}
+                showTime={showTime}
+                titleLines={titleLines}
+                color={event.color}
+                selected={event.id === selectedEventId}
+                aria-expanded={onEventClick ? event.id === selectedEventId : undefined}
+                onClick={onEventClick ? (click) => onEventClick(event.source, click.currentTarget) : undefined}
+              />
+            ))}
+            {day.now !== null
+              ? <CalendarNowLine className="zen-calendar-time-grid__now" style={{ "--zen-calendar-top": day.now } as CSSProperties} />
+              : null}
+          </div>
+        ))}
       </div>
     </div>
   );

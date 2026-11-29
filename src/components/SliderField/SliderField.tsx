@@ -1,16 +1,10 @@
 import { useId, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode, type Ref } from "react";
-import { scaleKey } from "../_shared/scale";
 import { useControllableState } from "../_shared/use-controllable-state";
-import { typographyStyles } from "../../tokens/typography.generated";
+import { SLIDER_FIELD_SCRUB_DISTANCE, sliderFieldKey, sliderFieldParse, sliderFieldPointerValue, sliderFieldScale, sliderFieldSize, sliderFieldState, sliderFieldTextClass, type SliderFieldSize, type SliderFieldSizeKey, type SliderFieldTheme } from "./model";
 import "./slider-field.css";
 import { dataAttributes } from "../_shared/data-attributes";
 
-export const sliderFieldThemes = ["neutral", "accent"] as const;
-export const sliderFieldSizes = ["small", "medium"] as const;
-export type SliderFieldTheme = (typeof sliderFieldThemes)[number];
-type SliderFieldSizeKey = (typeof sliderFieldSizes)[number];
-/** Short (canonical) or long Figma spelling — both render the same. */
-export type SliderFieldSize = "sm" | "md" | "small" | "medium";
+export { sliderFieldSizes, sliderFieldThemes, type SliderFieldSize, type SliderFieldTheme } from "./model";
 
 export interface SliderFieldProps {
   /** What the number is (Figma `Label`), inside the field on the left: "Offset X", "Duration". */
@@ -39,9 +33,6 @@ export interface SliderFieldProps {
   ref?: Ref<HTMLDivElement>;
 }
 
-const decimalsOf = (step: number) => (String(step).split(".")[1] ?? "").length;
-const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
-
 /**
  * Figma Slider/Field (15662:108207): a number that is also a slider. The whole field is the track: the Fill shows the
  * value inside min–max, the label sits left and the number right. Drag anywhere to scrub (State=Dragging), click
@@ -68,19 +59,17 @@ export function SliderField({
   className,
   ref, ...rest
 }: SliderFieldProps) {
-  const size: SliderFieldSizeKey = scaleKey(sizeProp, sliderFieldSizes);
+  const size: SliderFieldSizeKey = sliderFieldSize(sizeProp);
   const id = useId().replace(/:/g, "");
-  const decimals = decimalsOf(step);
-  const snap = (next: number) => clamp(Number((Math.round((next - min) / step) * step + min).toFixed(decimals)), min, max);
+  const { snap, clamp, format, ratio: ratioOf } = sliderFieldScale({ min, max, step, formatValue });
   const [current, setCurrent] = useControllableState<number>({
-    value: value === undefined ? undefined : clamp(value, min, max),
+    value: value === undefined ? undefined : clamp(value),
     defaultValue: () => snap(defaultValue ?? min),
     onChange: onValueChange,
     name: "SliderField value",
   });
-  const format = formatValue ?? ((number: number) => number.toFixed(decimals));
   const set = (next: number) => setCurrent(snap(next));
-  const ratio = max > min ? (current - min) / (max - min) : 0;
+  const ratio = ratioOf(current);
 
   const sliderRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -92,30 +81,31 @@ export function SliderField({
   // The fill spans the whole field (label included), so the pointer is read against the field's box.
   const fromPointer = (event: ReactPointerEvent<HTMLElement>) => {
     const box = (event.currentTarget.closest(".zen-slider-field") ?? event.currentTarget).getBoundingClientRect();
-    set(min + clamp((event.clientX - box.left) / box.width, 0, 1) * (max - min));
+    set(sliderFieldPointerValue(event.clientX, box, min, max));
   };
   const startTyping = () => {
     setDraft(format(current));
     requestAnimationFrame(() => { inputRef.current?.focus(); inputRef.current?.select(); });
   };
-  const finishTyping = (apply: boolean) => {
+  // Enter and Escape hand focus back to the slider (the field they were typed in goes away); a blur leaves it where the
+  // person moved it (a click on another field, Tab).
+  const finishTyping = (apply: boolean, refocus = true) => {
     if (draft === null) return;
-    const number = Number.parseFloat(draft.replace(",", "."));
-    if (apply && Number.isFinite(number)) set(number);
+    const number = sliderFieldParse(draft);
+    if (apply && number !== null) set(number);
     setDraft(null);
-    requestAnimationFrame(() => sliderRef.current?.focus({ preventScroll: true }));
+    if (refocus) requestAnimationFrame(() => sliderRef.current?.focus({ preventScroll: true }));
   };
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (disabled) return;
-    const big = event.shiftKey ? 10 : 1;
-    const moves: Record<string, number> = { ArrowRight: step * big, ArrowUp: step * big, ArrowLeft: -step * big, ArrowDown: -step * big, PageUp: step * 10, PageDown: -step * 10 };
-    if (event.key in moves) { event.preventDefault(); set(current + moves[event.key]); }
-    else if (event.key === "Home") { event.preventDefault(); set(min); }
-    else if (event.key === "End") { event.preventDefault(); set(max); }
-    else if (event.key === "Enter" || event.key === "F2") { event.preventDefault(); startTyping(); }
+    const action = sliderFieldKey(event.key, event.shiftKey, { current, min, max, step });
+    if (!action) return;
+    event.preventDefault();
+    if ("value" in action) set(action.value);
+    else startTyping();
   };
   const name = ariaLabel ?? (typeof label === "string" ? label : undefined);
-  const state = disabled ? "disabled" : typing ? "typing" : dragging ? "dragging" : "default";
+  const state = sliderFieldState({ disabled, typing, dragging });
 
   return (
     <div {...dataAttributes(rest)}
@@ -127,11 +117,11 @@ export function SliderField({
       style={{ "--zen-slider-field-ratio": ratio } as CSSProperties}
     >
       <span className="zen-slider-field__fill" aria-hidden="true" />
-      <span className={`zen-slider-field__label ${typographyStyles["Body/Base/Medium"]}`} id={`${id}-label`}>{label}</span>
+      <span className={`zen-slider-field__label ${sliderFieldTextClass}`} id={`${id}-label`}>{label}</span>
       {typing ? (
         <input
           ref={inputRef}
-          className={`zen-slider-field__input ${typographyStyles["Body/Base/Medium"]}`}
+          className={`zen-slider-field__input ${sliderFieldTextClass}`}
           type="text"
           inputMode="decimal"
           aria-label={name}
@@ -140,7 +130,7 @@ export function SliderField({
           spellCheck={false}
           autoComplete="off"
           onChange={(event) => setDraft(event.target.value)}
-          onBlur={() => finishTyping(true)}
+          onBlur={() => finishTyping(true, false)}
           onKeyDown={(event) => {
             if (event.key === "Enter") { event.preventDefault(); finishTyping(true); }
             else if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); finishTyping(false); }
@@ -170,7 +160,7 @@ export function SliderField({
             const pressed = press.current;
             if (!pressed) return;
             // A press turns into a scrub once it moves 3px: from then on the fill follows the pointer.
-            if (!pressed.moved && Math.abs(event.clientX - pressed.x) < 3) return;
+            if (!pressed.moved && Math.abs(event.clientX - pressed.x) < SLIDER_FIELD_SCRUB_DISTANCE) return;
             if (!pressed.moved) { pressed.moved = true; setDragging(true); }
             fromPointer(event);
           }}
@@ -183,7 +173,7 @@ export function SliderField({
           }}
           onPointerCancel={() => { press.current = null; setDragging(false); }}
         >
-          <span className={`zen-slider-field__value ${typographyStyles["Body/Base/Medium"]}`}>{format(current)}</span>
+          <span className={`zen-slider-field__value ${sliderFieldTextClass}`}>{format(current)}</span>
         </div>
       )}
     </div>

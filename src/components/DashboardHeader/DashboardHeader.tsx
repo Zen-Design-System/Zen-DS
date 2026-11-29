@@ -2,11 +2,10 @@ import { type HTMLAttributes, type ReactNode, type Ref } from "react";
 import { PageHeader } from "../PageHeader";
 import { Text } from "../Text";
 import { useNested, type NestedOverrides } from "../_shared/nested";
+import { dashboardHeaderAttributes, dashboardHeaderCountStyle, type DashboardHeaderType } from "./model";
 import "./dashboard-header.css";
 
-/** Figma Type of Primitives/Dashboard/Header (4122:33402): the four rows a dashboard page header is built from. */
-export const dashboardHeaderTypes = ["navigation", "main", "control-bar", "custom"] as const;
-export type DashboardHeaderType = (typeof dashboardHeaderTypes)[number];
+export { dashboardHeaderTypes, type DashboardHeaderType } from "./model";
 
 export interface DashboardHeaderProps extends Omit<HTMLAttributes<HTMLElement>, "title"> {
   /**
@@ -71,7 +70,7 @@ export function DashboardHeader({ type = "control-bar", leading, center, trailin
     return <PageHeader {...rest} ref={ref} className={classes} data-type="main" title={title ?? ""} childTitle={childTitle} description={subheading} actions={actions} trailing={trailing} headingLevel={headingLevel} overrides={overrides} />;
   }
   return (
-    <div {...rest} ref={ref as never} className={classes} data-type={type} data-center={type === "navigation" && center ? "true" : undefined}>
+    <div {...rest} ref={ref as never} className={classes} {...dashboardHeaderAttributes(type, Boolean(center))}>
       {type === "navigation" ? (
         <>
           <div className="zen-dashboard-header__leading">{nest.slot(leading)}</div>
@@ -83,7 +82,7 @@ export function DashboardHeader({ type = "control-bar", leading, center, trailin
           {search ? <div className="zen-dashboard-header__search">{nest.slot(search)}</div> : null}
           {controls ? <div className="zen-dashboard-header__controls">{nest.slot(controls)}</div> : null}
           {/* Figma's Subheading here is the result count ("96 results"): body text beside the filters, not a title. */}
-          {subheading ? <Text as="span" className="zen-dashboard-header__subheading" textStyle="Body/Base/Regular">{subheading}</Text> : null}
+          {subheading ? <Text as="span" className="zen-dashboard-header__subheading" textStyle={dashboardHeaderCountStyle}>{subheading}</Text> : null}
           {actions ? <div className="zen-dashboard-header__actions">{nest.slot(actions)}</div> : null}
         </>
       ) : (

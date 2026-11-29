@@ -10,16 +10,16 @@ import { renderIcon } from "../_shared/icon";
 import { useControllableState } from "../_shared/use-controllable-state";
 import { useIsomorphicLayoutEffect } from "../_shared/use-isomorphic-layout-effect";
 import { useZenLabels, useZenLocale } from "../_shared/zen-context";
-import { typographyStyles } from "../../tokens/typography.generated";
+import {
+  propertyAddAria, propertyAddName, propertyCellNaming, propertyChosen, propertyDateOf, propertyDateText, propertyLabelClass, propertyOpener, propertyPickerList,
+  propertyPickerNaming, propertyRestoreOpener, propertyReturnFocus, propertyTextKey, propertyToggle, propertyValueClass, propertyValueState, propertyValueText,
+  PROPERTY_CREATE, type PropertyDateValue, type PropertyIconTone, type PropertyValueState,
+} from "./model";
 import "./property-field.css";
 import "../Icon/core";
 import { dataAttributes } from "../_shared/data-attributes";
 
-/** Figma .Primitives/Input/Property-Value State: Default (empty) · Inputted · Hover · Editing. Pass it only to draw a
- *  fixed state (docs, matrices); a live cell finds its own. */
-export type PropertyValueState = "default" | "inputted" | "hover" | "editing";
-/** Figma .Primitives/Input/Property-Icon Tone: the colour of an option's icon, by what it means (Content/<Tone>/Light). */
-export type PropertyIconTone = "neutral" | "accent" | "info" | "positive" | "warning" | "negative";
+export type { PropertyDateValue, PropertyIconTone, PropertyValueState } from "./model";
 
 /** One option of PropertySelect, PropertyPeople or PropertyTags. */
 export type PropertyFieldOption = {
@@ -72,13 +72,12 @@ export function PropertyField({ ref, label, icon, action, children, className, .
     <div {...rest} ref={ref} role="group" aria-labelledby={labelId} className={["zen-property-field", className].filter(Boolean).join(" ")}>
       <div className="zen-property-field__label">
         {icon ? <span className="zen-property-field__icon" aria-hidden="true">{renderIcon(icon)}</span> : null}
-        <span id={labelId} className={`zen-property-field__name ${typographyStyles["Body/Base/Regular"]}`}>{label}</span>
+        <span id={labelId} className={propertyLabelClass}>{label}</span>
         {plus ? (
           // An open list counts a press on this + as outside it and closes; the click would then open it again, so the
           // press stays here and the click closes it.
           <IconButton size="xs" level="tertiary" icon="icon-plus-line" aria-label={plus.label} onClick={plus.open}
-            onPointerDown={plus.expanded ? (event) => event.stopPropagation() : undefined}
-            aria-haspopup={plus.controls ? "listbox" : undefined} aria-expanded={plus.controls ? plus.expanded : undefined} aria-controls={plus.expanded ? plus.controls : undefined} />
+            onPointerDown={plus.expanded ? (event) => event.stopPropagation() : undefined} {...propertyAddAria(plus.expanded, plus.controls)} />
         ) : null}
       </div>
       <PropertyFieldContext.Provider value={{ labelId, labelText: typeof label === "string" ? label : undefined, setAdd }}>
@@ -103,8 +102,8 @@ interface PropertyValueBaseProps {
   className?: string;
 }
 
-const cellClass = (className?: string) => ["zen-property-value", className].filter(Boolean).join(" ");
-const valueText = typographyStyles["Body/Base/Medium"];
+const cellClass = propertyValueClass;
+const valueText = propertyValueText;
 
 function Placeholder({ children }: { children?: ReactNode }) {
   const t = useZenLabels();
@@ -120,7 +119,7 @@ function ToneIcon({ icon, tone = "neutral" }: { icon: IconName | ReactNode; tone
 function useReturnFocus(open: boolean, targetRef: RefObject<HTMLElement | null>) {
   const wasOpen = useRef(open);
   useEffect(() => {
-    if (wasOpen.current && !open && document.activeElement === document.body) targetRef.current?.focus({ preventScroll: true });
+    if (wasOpen.current && !open) propertyReturnFocus(targetRef.current);
     wasOpen.current = open;
   }, [open, targetRef]);
 }
@@ -135,7 +134,7 @@ function PickerCell({ cellRef, state, type, readOnly, popup, open, onOpen, label
   if (readOnly) return <span {...dataAttributes(data ?? {})} ref={cellRef as Ref<HTMLSpanElement>} id={valueId} className={cellClass(className)} data-type={type} data-state={state} data-read-only="">{children}</span>;
   return (
     <button {...dataAttributes(data ?? {})} ref={cellRef} type="button" id={valueId} className={cellClass(className)} data-type={type} data-state={state} data-interactive=""
-      aria-haspopup={popup} aria-expanded={open} aria-labelledby={labelledBy ? `${labelledBy} ${valueId}` : undefined} aria-label={labelledBy ? undefined : ariaLabel}
+      aria-haspopup={popup} aria-expanded={open} {...propertyCellNaming(labelledBy, valueId, ariaLabel)}
       onClick={onOpen}>
       {children}
     </button>
@@ -169,11 +168,12 @@ export function PropertyText({ ref, value, defaultValue = "", onValueChange, pla
     if (refocus) requestAnimationFrame(() => triggerRef.current?.focus({ preventScroll: true }));
   };
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
-    if (event.key === "Enter") { event.preventDefault(); finish(true, true); }
-    else if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); finish(false, true); }
+    const key = propertyTextKey(event.key);
+    if (key === "save") { event.preventDefault(); finish(true, true); }
+    else if (key === "cancel") { event.preventDefault(); event.stopPropagation(); finish(false, true); }
   };
   const shownEditing = editing || stateProp === "editing";
-  const state = stateProp ?? (editing ? "editing" : current ? "inputted" : "default");
+  const state = propertyValueState(stateProp, editing, Boolean(current));
   if (shownEditing) {
     return (
       <span {...dataAttributes(rest)} ref={ref as Ref<HTMLSpanElement>} className={cellClass(className)} data-type="text" data-state="editing">
@@ -188,7 +188,7 @@ export function PropertyText({ ref, value, defaultValue = "", onValueChange, pla
   return (
     <button {...dataAttributes(rest)} ref={(node) => { triggerRef.current = node; if (typeof ref === "function") ref(node); else if (ref) (ref as { current: HTMLElement | null }).current = node; }}
       type="button" id={valueId} className={cellClass(className)} data-type="text" data-state={state} data-interactive=""
-      aria-labelledby={row ? `${row.labelId} ${valueId}` : undefined} aria-label={row ? undefined : ariaLabel} onClick={start}>
+      {...propertyCellNaming(row?.labelId, valueId, ariaLabel)} onClick={start}>
       {content}
     </button>
   );
@@ -217,7 +217,7 @@ export function PropertySelect({ ref, options, value, defaultValue = null, onVal
   const cellRef = useRef<HTMLButtonElement>(null);
   useReturnFocus(open, cellRef);
   const chosen = options.find((option) => option.value === current);
-  const state = stateProp ?? (open ? "editing" : chosen ? "inputted" : "default");
+  const state = propertyValueState(stateProp, open, Boolean(chosen));
   const items: PopoverItemData[] = options.map((option) => ({ id: option.value, value: option.value, label: option.label, disabled: option.disabled, selected: option.value === current, theme: option.icon ? "icon" : "text-only", leading: option.icon ? <ToneIcon icon={option.icon} tone={option.tone} /> : undefined }));
   return (
     <>
@@ -227,7 +227,7 @@ export function PropertySelect({ ref, options, value, defaultValue = null, onVal
       </PickerCell>
       {readOnly ? null : (
         <Popover id={popoverId} open={open} onOpenChange={setOpen} anchorRef={cellRef} autoFocus label={popoverLabel}
-          aria-labelledby={popoverLabel ? undefined : row?.labelId} aria-label={popoverLabel || row ? undefined : ariaLabel}
+          {...propertyPickerNaming(Boolean(popoverLabel), row?.labelId, ariaLabel)}
           items={items} onSelect={(item) => { if (item.value) setCurrent(item.value); setOpen(false); cellRef.current?.focus({ preventScroll: true }); }} />
       )}
     </>
@@ -260,7 +260,7 @@ export function PropertyStatus({ ref, value, defaultValue = null, onValueChange,
   const [open, setOpen] = useState(false);
   const cellRef = useRef<HTMLButtonElement>(null);
   useReturnFocus(open, cellRef);
-  const state = stateProp ?? (open ? "editing" : current ? "inputted" : "default");
+  const state = propertyValueState(stateProp, open, Boolean(current));
   const items: PopoverItemData[] = statuses.map((status) => ({ id: status, value: status, theme: "text-only", selected: status === current, label: <BadgeStatus status={status}>{labels?.[status]}</BadgeStatus> }));
   return (
     <>
@@ -270,7 +270,7 @@ export function PropertyStatus({ ref, value, defaultValue = null, onValueChange,
       </PickerCell>
       {readOnly ? null : (
         <Popover id={popoverId} open={open} onOpenChange={setOpen} anchorRef={cellRef} autoFocus label={popoverLabel}
-          aria-labelledby={popoverLabel ? undefined : row?.labelId} aria-label={popoverLabel || row ? undefined : ariaLabel}
+          {...propertyPickerNaming(Boolean(popoverLabel), row?.labelId, ariaLabel)}
           items={items} onSelect={(item) => { if (item.value) setCurrent(item.value as BadgeStatusValue); setOpen(false); cellRef.current?.focus({ preventScroll: true }); }} />
       )}
     </>
@@ -279,13 +279,7 @@ export function PropertyStatus({ ref, value, defaultValue = null, onValueChange,
 
 // ——— PropertyDate ————————————————————————————————————————————————————————————————————————————————————————
 
-/** A day as a Date or an ISO string ("2026-06-07", "2026-06-07T09:00"), read in local time (never UTC). */
-export type PropertyDateValue = Date | string;
-const toDate = (value: PropertyDateValue | null | undefined): Date | null | undefined => {
-  if (value === undefined || value === null || value instanceof Date) return value;
-  const m = /^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2}))?/.exec(value);
-  return m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), Number(m[4] ?? 0), Number(m[5] ?? 0)) : null;
-};
+const toDate = propertyDateOf;
 
 export interface PropertyDateProps extends PropertyValueBaseProps {
   /** The day: a Date or an ISO string ("2026-06-07", local time). Controlled with onValueChange; null = no date. */
@@ -307,12 +301,12 @@ export function PropertyDate({ ref, value, defaultValue = null, onValueChange, f
   const [open, setOpen] = useState(false);
   const cellRef = useRef<HTMLButtonElement>(null);
   useReturnFocus(open, cellRef);
-  const state = stateProp ?? (open ? "editing" : current ? "inputted" : "default");
+  const state = propertyValueState(stateProp, open, Boolean(current));
   return (
     <>
       <PickerCell data={rest} cellRef={(node) => { cellRef.current = node; if (typeof ref === "function") ref(node); else if (ref) (ref as { current: HTMLElement | null }).current = node; }}
         state={state} type="date" readOnly={readOnly} popup="dialog" open={open} onOpen={() => setOpen((was) => !was)} labelledBy={row?.labelId} ariaLabel={ariaLabel} valueId={valueId} className={className}>
-        {current ? <span className={`zen-property-value__text ${valueText}`}>{new Intl.DateTimeFormat(locale, format).format(current)}</span> : <Placeholder>{placeholder}</Placeholder>}
+        {current ? <span className={`zen-property-value__text ${valueText}`}>{propertyDateText(locale, format, current)}</span> : <Placeholder>{placeholder}</Placeholder>}
       </PickerCell>
       {readOnly || !open ? null : (
         <DatePicker open={open} anchorRef={cellRef} value={current} minDate={minDate} maxDate={maxDate}
@@ -352,11 +346,10 @@ function MultiCell({ type, options, value, defaultValue = [], onValueChange, add
   const [query, setQuery] = useState("");
   const cellRef = useRef<HTMLSpanElement>(null);
   const openerRef = useRef<HTMLElement | null>(null);
-  const name = addLabel ?? t.propertyAdd(row?.labelText ?? ariaLabel ?? "");
+  const name = propertyAddName(t, addLabel, row?.labelText, ariaLabel);
   // The + after the row's label opens the picker (Figma Action); outside a PropertyField it ends the cell.
   const openPicker = () => {
-    const active = document.activeElement;
-    openerRef.current = active instanceof HTMLElement && active !== document.body ? active : null;
+    openerRef.current = propertyOpener();
     setQuery("");
     setOpen((was) => !was);
   };
@@ -366,10 +359,7 @@ function MultiCell({ type, options, value, defaultValue = [], onValueChange, add
     setOpen(next);
     if (next) return;
     const opener = openerRef.current;
-    requestAnimationFrame(() => {
-      const active = document.activeElement;
-      if (opener?.isConnected && (!active || active === document.body || cellRef.current?.contains(active))) opener.focus({ preventScroll: true });
-    });
+    requestAnimationFrame(() => propertyRestoreOpener(opener, cellRef.current));
   };
   const setAdd = row?.setAdd;
   useIsomorphicLayoutEffect(() => {
@@ -377,16 +367,13 @@ function MultiCell({ type, options, value, defaultValue = [], onValueChange, add
     setAdd({ label: name, open: openPicker, expanded: open, controls: popoverId });
     return () => setAdd(null);
   }, [setAdd, readOnly, name, open, popoverId]);
-  const chosen = current.map((id) => options.find((option) => option.value === id)).filter((option): option is PropertyFieldOption => Boolean(option));
-  const state = stateProp ?? (open ? "editing" : chosen.length ? "inputted" : "default");
-  const toggle = (id: string) => setCurrent((list) => single ? [id] : list.includes(id) ? list.filter((item) => item !== id) : [...list, id]);
-  const needle = query.trim().toLowerCase();
-  const textOf = (option: PropertyFieldOption) => typeof option.label === "string" ? option.label : option.value;
-  const visible = options.filter((option) => !needle || textOf(option).toLowerCase().includes(needle));
-  const canCreate = Boolean(onCreate && needle && !options.some((option) => textOf(option).toLowerCase() === needle));
+  const chosen = propertyChosen(options, current);
+  const state = propertyValueState(stateProp, open, chosen.length > 0);
+  const toggle = (id: string) => setCurrent((list) => propertyToggle(list, id, single));
+  const { visible, create: canCreate } = propertyPickerList(options, query, Boolean(onCreate));
   const items: PopoverItemData[] = [
     ...visible.map((option) => itemOf(option, current.includes(option.value))),
-    ...(canCreate ? [{ id: "__create", value: "__create", label: t.createOption(query.trim()), theme: "icon" as const, leading: "icon-plus-line" as IconName }] : []),
+    ...(canCreate ? [{ id: PROPERTY_CREATE, value: PROPERTY_CREATE, label: t.createOption(query.trim()), theme: "icon" as const, leading: "icon-plus-line" as IconName }] : []),
   ];
   const onCellClick = (event: MouseEvent<HTMLSpanElement>) => {
     if (readOnly || (event.target as HTMLElement).closest("button")) return;
@@ -404,10 +391,10 @@ function MultiCell({ type, options, value, defaultValue = [], onValueChange, add
       </span>
       {readOnly ? null : (
         <Popover id={popoverId} open={open} onOpenChange={setPickerOpen} anchorRef={cellRef} autoFocus multiple={!single} label={popoverLabel}
-          aria-labelledby={popoverLabel ? undefined : row?.labelId} aria-label={popoverLabel || row ? undefined : ariaLabel}
+          {...propertyPickerNaming(Boolean(popoverLabel), row?.labelId, ariaLabel)}
           search searchValue={query} onSearchChange={setQuery}
           items={items} onSelect={(item) => {
-            if (item.value === "__create") { onCreate?.(query.trim()); setQuery(""); return; }
+            if (item.value === PROPERTY_CREATE) { onCreate?.(query.trim()); setQuery(""); return; }
             if (item.value) toggle(item.value);
             if (single) setPickerOpen(false);
           }} />

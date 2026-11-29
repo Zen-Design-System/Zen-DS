@@ -3,7 +3,7 @@ import {
   AppShell, AppShellAccount, AppShellHeader, Avatar, Badge, BadgeStatus, Breadcrumbs, Button, Card, DescriptionList, DockIcon, EmptyState, FileIcon, Grid,
   Heading, IconButton, InputField, Link, List, ListBox, ListItem, Menu, ModalForm, PageHeader, Search, Sidebar, SidebarMenuItem, Stack, Text, Thumbnail,
   fileIconFormatOf, plural, useFormState, useToast, useZen,
-  type BadgeTheme, type BreadcrumbItemData, type IconName, type SidebarSection,
+  type BadgeTheme, type BreadcrumbItemData, type DescriptionListItem, type IconName, type SidebarSection,
 } from "@zen-ds/react";
 import {
   activity, daysFromToday, files, formatBytes, formatDate, formatDay, formatDue, formatRelative, initials, me, people, plans, priorityTheme, projectById,
@@ -49,7 +49,10 @@ function RowCard({ label, rows, heading = false, seeAll }: { label: string; rows
       </Stack>
     ) : undefined}>
       <List aria-label={heading ? undefined : label} aria-labelledby={heading ? headingId : undefined}>
-        {rows.map(({ id, trailing, ...row }) => <ListItem key={id} as="li" titleLines={2} {...row} trailing={narrow ? undefined : trailing} />)}
+        {rows.map((row) => (
+          <ListItem key={row.id} as="li" titleLines={2} title={row.title} caption={row.caption} leading={row.leading}
+            trailing={narrow ? undefined : row.trailing} onClick={row.onClick} />
+        ))}
       </List>
     </ListBox>
   );
@@ -57,7 +60,7 @@ function RowCard({ label, rows, heading = false, seeAll }: { label: string; rows
 /** Two sections side by side on a wide page, one above the other in a narrow window. */
 const Pair = ({ children }: { children: ReactNode }) => <Grid columns={2} stackBelow={720} gap="md" align="start">{children}</Grid>;
 /** Cards take the Sidebar’s elevation too, like the ListBox beside them. */
-const detailsCard = (items: { term: string; description: ReactNode }[]) => <Card theme="shadow"><DescriptionList items={items} /></Card>;
+const detailsCard = (items: DescriptionListItem[]) => <Card theme="shadow"><DescriptionList items={items} /></Card>;
 
 // ——— The page in the header ——————————————————————————————————————————————————————————————————————————
 /** A crumb of the header’s trail; `go` opens its page. */

@@ -612,4 +612,32 @@ components, 4,140 cases, 100%. Every React move was proven by its group's `--rea
 **W4 (user 11-29 through the supervisor: "Phát hành sau W3, W4 cho 0.2.0"):** `@zen-ds/vue` 0.1.0 is W1–W3 (the tag
 waits for the user once W3 is merged). W4 ports the 13 folders made after 2026-10-03 (Calendar, Schedule, Timeline,
 PropertyField, SheetTable, Voice, BadgeStatus, ColorPicker, ColorSwatch, CurvePreview, DashboardHeader, Shape,
-SliderField), and ColorField with them, for 0.2.0. Its PR is merged on the user's own approval.
+SliderField), and ColorField with them, for 0.2.0. Its PR is merged on the user's own approval. 0.1.0 was published
+on 2026-11-29 (tag `vue-v0.1.0` on main 91037df8); the user approved 0.2.0 for W4 in this session (no tag yet).
+
+**W4 as built (2026-11-29):** seven porting agents (Calendar; PropertyField + BadgeStatus; SheetTable + Voice; ColorSwatch,
+ColorPicker, CurvePreview; ColorField; DashboardHeader, Shape, SliderField; then Schedule and Timeline once Calendar was
+ready), one emitter agent, one reviewer. **W4 49/49, W3 98/98 (ColorField), W2 42/42, W1 41/41: 231 components**, every
+case equal; each React move proven unchanged by `--react-compare`.
+- **The Vue package now has every component React has.** AppShellHeader draws its top row as a DashboardHeader, as
+  React's does. Composables with React's names: `useCalendarDevice` (a computed ref), `useVoiceLevels` (refs or getters
+  in, a shallow ref out; the audio graph starts once mounted).
+- **Harness:** a generated id inside a radio `name` (`zen-slots-«r1»`) counts as generated, only after a non-alphanumeric
+  character; `vueTypes()` reads every name of an `export type { … }` list (demo.ts keeps `ScheduleResourceData[]`).
+- **Examples:** 497/497 whose components are all ported translate, compile and type-check (only the 8 `ai-ui` examples
+  wait: that package has no Vue). New emitter rules: empty branches anywhere in a condition chain, slot-only names always
+  as slots, helper arguments and generic helpers drawn in place, generic components of the snippet's own, render-prop
+  children as scoped slots, attribute-only components, `performance` as a browser name, `useVoiceLevels` with getter
+  arguments. 13 examples were rewritten to render the same in a form a template can hold; the Projects example keeps its
+  notification state in the page.
+- **Review: three findings, all fixed.** Vue's mobile TimelineGantt pulled a scrolled track back to today on every
+  recompute (a watch on a new array; now two sources). SliderField took focus back after a blur, in React too (now only
+  Enter and Escape return it; interaction test). A controlled ScheduleSlotPicker kept a refused pick checked in Vue (the
+  radio group is restored, shared with RadioButton in `_shared/radio-group.ts`).
+- **Studio selftest:** ScheduleResource and TimelineMarker pass `avatarSrc`, `avatarName` and `icon` through by name again,
+  so part props keep them.
+- **Left:** duplicated Vue helpers (`usePictureSize`, the minute clock, `nodeProp`, `dateInput`) could move to `_shared`;
+  Calendar's date helpers sit unprefixed in the core (`toDate`, `addDays`, `MINUTE`…), where a later `export *` with the
+  same name would be dropped silently. Known differences: a ScheduleSlot's `$el` is its `<label>`; an empty BadgeStatus
+  label slot shows the step's name. React edge cases copied as they are: the Gantt scrolls to today only when the week's
+  width changes, and group and task ids share one key space.

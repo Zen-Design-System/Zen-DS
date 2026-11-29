@@ -28,8 +28,8 @@ Last updated: 2026-11-22.
 - **`@zen-ds/vue` 0.1.0 release (2026-11-28, user via Giám sát: "3. OK"; P4 "2. Làm luôn"):** `npm run vue:build`
   (`tools/code-languages/vue-build.mjs`: dist/, web core inside under dist/core, d.ts from TS 5, React's styles.css) and
   `npm run vue:verify-package` (temp app `examples/vue-consumer-smoke`, CI). Tag `vue-vX.Y.Z` publishes (release.yml
-  `publish-vue`; React's tag filter is now `v[0-9]*`). Tag pushes stay with the user through Giám sát. After the first
-  publish, `src/platform/code/languages.ts` Vue `install` still says "not published yet".
+  `publish-vue`; React's tag filter is now `v[0-9]*`). Tag pushes stay with the user through Giám sát. 0.1.0 (waves
+  1–3) is on npm.dizai.studio since 2026-11-29 15:48 (user: "đẩy tag vue-v0.1.0", tag on main 91037df8).
 - **Code view P4, Vue W2 (2026-11-28, user through the supervisor: "Làm luôn"):** 36 more components (W1 41/41, W2
   36/36, 2,217 cases), ZenProvider among them; 37/37 all-ported examples show Vue. Six components wait for W3
   (BottomSheet, SidePanel, Search, Pagination, PaginationItem, NpsScale). `tests/vue-behaviour` (in `npm test`) plays
@@ -39,8 +39,11 @@ Last updated: 2026-11-22.
   Search, Chart, Chat, Chip, Table, Sidebar, AppShell…): 181 components, 4,140 cases (W1 41/41, W2 42/42, W3 97/97);
   346/346 all-ported examples show Vue. Only ColorField waits (ColorSwatch, ColorPicker). W4 (user 11-29: "Phát hành
   sau W3, W4 cho 0.2.0"): the 13 folders made after 10-03 and ColorField, for 0.2.0; its PR waits for the user. Overlays share `platforms/vue/src/_shared`
-  (`modal.ts`, `layers.ts`, `element-ref.ts`, `phone-sheet.ts`) on the web core. Publish waits for the user (no
-  `vue-v*` tag; version 0.1.0).
+  (`modal.ts`, `layers.ts`, `element-ref.ts`, `phone-sheet.ts`) on the web core. Merged as #445; published as 0.1.0.
+- **Code view P4, Vue W4 (2026-11-29, branch zen/feat/vue-w4-20261129, for 0.2.0):** the 13 folders made after 10-03
+  and ColorField: 231 components in all (W4 49/49); 497/497 all-ported examples show Vue (only `ai-ui` waits). Version
+  0.2.0 in `platforms/vue/package.json` (user: "Yes, bump to 0.2.0"); the `vue-v0.2.0` tag waits for the user. Its PR is
+  merged on the user's own approval. Plan §13 "W4 as built".
 - **Code view P2b, portable examples (2026-11-13, user):** an example is a file, `examples/pages/<page>/<slug>.example.tsx`
   (default export rendered, its `?raw` shown via `examples/exampleCode.ts`; demo import `../../data` shows as `./demo`,
   Code header copies demo.ts). Imports only react, `@zen-ds/react`, the demo world; phone examples on `AppShell`, the

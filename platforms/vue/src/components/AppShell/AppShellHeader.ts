@@ -13,6 +13,7 @@ import { useIconTooltip } from "../../_shared/tooltip";
 import { phoneTrail } from "../../_shared/trail-back";
 import { Avatar } from "../Avatar/Avatar";
 import { IconButton } from "../Button/Button";
+import { DashboardHeader } from "../DashboardHeader/DashboardHeader";
 import { Icon } from "../Icon/Icon";
 
 export { appShellHeaderDensities, appShellHeaderThemes, type AppShellActionTone, type AppShellHeaderDensity, type AppShellHeaderTheme } from "@zen-ds/core";
@@ -109,13 +110,12 @@ export const AppShellHeader = defineComponent({
         hasTop || main ? h("div", { class: "zen-app-shell-header__main" }, [
           hasTop ? h("div", { ref: row, class: "zen-app-shell-header__top" }, [
             toggle,
-            // Top-Elements = Primitives/Dashboard/Header Type=Navigation (DashboardHeader's navigation row, drawn here: the
-            // Vue DashboardHeader is in no wave yet): Leading-Slots · Center-Slots · Trailing-Slots.
-            h("div", { class: "zen-dashboard-header zen-app-shell-header__bar", "data-type": "navigation", "data-center": center ? "true" : undefined }, [
-              h("div", { class: "zen-dashboard-header__leading" }, [shownLeading ? h("div", { ref: content, class: "zen-app-shell-header__leading" }, [shownLeading]) : null]),
-              center ? h("div", { class: "zen-dashboard-header__center" }, [center]) : null,
-              actions ? h("div", { class: "zen-dashboard-header__trailing" }, [h("div", { ref: actionsEl, class: "zen-app-shell-header__actions" }, [actions])]) : null,
-            ]),
+            // Top-Elements = Primitives/Dashboard/Header Type=Navigation: Leading-Slots · Center-Slots · Trailing-Slots.
+            h(DashboardHeader, { type: "navigation", class: "zen-app-shell-header__bar" }, {
+              leading: shownLeading ? () => h("div", { ref: content, class: "zen-app-shell-header__leading" }, [shownLeading]) : undefined,
+              center: center ? () => center : undefined,
+              trailing: actions ? () => h("div", { ref: actionsEl, class: "zen-app-shell-header__actions" }, [actions]) : undefined,
+            }),
           ]) : null,
           main ? h("div", { class: "zen-app-shell-header__element" }, [main]) : null,
         ]) : null,
