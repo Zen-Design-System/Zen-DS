@@ -256,6 +256,17 @@ function ColorSettings({ theme, swatches, onChange }: { theme: ProjectTheme; swa
   const set = <K extends keyof ProjectTheme>(key: K, value: ProjectTheme[K]) => onChange({ ...theme, [key]: value });
   const primaryHex = palettes.primary.anchor;
   const onBrand = palettes.onBrand.light;
+  // Every colour picker's Saved row (Figma's): the project's own colours first, then Zen's ramps (user, 2026-11-29: "các
+  // phần popover chọn các màu trong phần project setting đang thiếu watch màu").
+  const savedColors = [...new Set([primaryHex, palettes.neutral.anchor, ...(Object.keys(STATUS_ROLES) as StatusRole[]).map((role) => statusAnchor(theme.status[role])),
+    ...PRIMARY_RAMPS.map((ramp) => RAMPS[ramp]), RAMPS.Gray].map((hex) => hex.toUpperCase()))];
+  // A sector option's dot: its family in the slot's tone (solid step 9, soft step 5); Primary and Neutral from the draft.
+  const familyDot = (family: SupportFamily, tone: "solid" | "soft") => {
+    const step = tone === "soft" ? 4 : 8;
+    if (family === "brand") return dot(palettes.primary.lightSolid[step]);
+    if (family === "neutral") return dot(palettes.neutral.lightSolid[step]);
+    return dot(`var(--zen-color-background-support-${family}-${tone})`);
+  };
   // Sectors 3–7 follow a new Primary while nobody picked one of them (suggestedChart, project-theme.mjs).
   const follows = chartFollowsPrimary(theme);
   const setPrimary = (primary: ProjectTheme["primary"]) =>
@@ -276,7 +287,7 @@ function ColorSettings({ theme, swatches, onChange }: { theme: ProjectTheme; swa
             ...(own ? [{ value: "custom", label: "Custom", leading: dot(anchor) }] : []),
             ...PRIMARY_RAMPS.map((ramp) => ({ value: ramp, label: RAMP_LABEL[ramp], leading: dot(RAMPS[ramp]), ...(ramp === STATUS_ROLES[role] ? { meta: "Zen" } : {}) })),
           ]} />,
-        <ColorField key="color" size="sm" layout="inline" aria-label={`${STATUS_LABEL[role]} color`} value={anchor} colorPicker
+        <ColorField key="color" size="sm" layout="inline" aria-label={`${STATUS_LABEL[role]} color`} value={anchor} colorPicker savedColors={savedColors}
           onValueChange={(value) => {
             if (!/^#[0-9a-f]{6}$/i.test(value) || value.toUpperCase() === anchor.toUpperCase()) return;
             const next = rampOrHex(value);
@@ -295,7 +306,7 @@ function ColorSettings({ theme, swatches, onChange }: { theme: ProjectTheme; swa
           colors={PRIMARY_RAMPS.map((ramp) => ({ value: RAMPS[ramp], label: ramp }))}
           onValueChange={(value) => { const ramp = PRIMARY_RAMPS.find((name) => RAMPS[name] === value); if (ramp) setPrimary({ ramp }); }} />
         <Fields fields={[
-          <ColorField key="primary" size="sm" layout="inline" label="Color" value={primaryHex} colorPicker
+          <ColorField key="primary" size="sm" layout="inline" label="Color" value={primaryHex} colorPicker savedColors={savedColors}
             onValueChange={(value) => { if (/^#[0-9a-f]{6}$/i.test(value) && value.toUpperCase() !== primaryHex.toUpperCase()) setPrimary(rampOrHex(value)); }} />,
         ]} />
         <RampStrip palette={palettes.primary.lightSolid} label="Primary, Light" />
@@ -307,7 +318,7 @@ function ColorSettings({ theme, swatches, onChange }: { theme: ProjectTheme; swa
           options={[{ id: "gray", label: "Gray" }, { id: "tint", label: "Tinted" }, { id: "custom", label: "Custom" }]} />
         {neutralKind === "custom" ? (
           <Fields fields={[
-            <ColorField key="neutral" size="sm" layout="inline" label="Color" value={palettes.neutral.anchor} colorPicker
+            <ColorField key="neutral" size="sm" layout="inline" label="Color" value={palettes.neutral.anchor} colorPicker savedColors={savedColors}
               onValueChange={(value) => { if (/^#[0-9a-f]{6}$/i.test(value)) set("neutral", { hex: value.toUpperCase() }); }} />,
           ]} />
         ) : null}
@@ -329,7 +340,7 @@ function ColorSettings({ theme, swatches, onChange }: { theme: ProjectTheme; swa
           <Fields key={index} columns="minmax(0, 1fr) 112px" fields={[
             <SelectField key="family" size="sm" layout="inline" label={`Sector ${index + 3}`} value={slot.family} popoverSearch leading={dot(swatches?.sectors[index + 2])}
               onValueChange={(value) => set("chart", theme.chart.map((item, at) => (at === index ? { ...item, family: value as SupportFamily } : item)))}
-              options={SUPPORT_FAMILIES.map((family) => ({ value: family, label: SUPPORT_LABELS[family] }))} />,
+              options={SUPPORT_FAMILIES.map((family) => ({ value: family, label: SUPPORT_LABELS[family], leading: familyDot(family, slot.tone) }))} />,
             <Segmented key="tone" aria-label={`Sector ${index + 3} tone`} size="sm" fullWidth value={slot.tone}
               onValueChange={(value) => set("chart", theme.chart.map((item, at) => (at === index ? { ...item, tone: value === "soft" ? "soft" : "solid" } : item)))}
               options={[{ id: "solid", label: "Solid" }, { id: "soft", label: "Soft" }]} />,
