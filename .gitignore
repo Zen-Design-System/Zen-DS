@@ -2,6 +2,7 @@ node_modules/
 dist/
 dist-platform/
 dist-studio/
+dist-pages/
 dist-pack/
 storybook-static/
 .DS_Store

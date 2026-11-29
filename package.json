@@ -172,6 +172,8 @@
     "studio:dnd": "node tools/studio/dnd-matrix.mjs && node tools/studio/autolayout-matrix.mjs",
     "studio:mcp": "node tools/studio/mcp/connect.mjs",
     "studio:build:hosted": "VITE_STUDIO_HOSTED=1 vite build --outDir dist-studio",
+    "pages:build": "node tools/pages/build.mjs",
+    "pages:preview": "vite preview --outDir dist-pages --base /Zen-DS/ --host 127.0.0.1",
     "studio:build-check": "node tools/studio/e2e/build-check.mjs",
     "qa": "node tools/qa/run.mjs",
     "qa:quick": "node tools/qa/run.mjs --quick",

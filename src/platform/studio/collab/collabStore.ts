@@ -17,6 +17,13 @@ export type Member = { id: string; email: string; role: MemberRole };
 export type CollabStatus = "signed-out" | "loading" | "no-seat" | "unavailable" | "offline" | "ready";
 export type CollabState = { status: CollabStatus; projects: SharedProject[]; error: string | null };
 
+/**
+ * `VITE_STUDIO_SHARING=off` builds a Studio without sharing (the GitHub Pages trial, .github/workflows/pages.yml, until
+ * the developer has put tools/studio/pocketbase's collections on the live instance): no Share, no request to the
+ * studio_* collections, so the Studio stays a local one.
+ */
+export const SHARING = import.meta.env.VITE_STUDIO_SHARING !== "off";
+
 /** The local id a project shared with you takes in your Studio. */
 export const sharedLocalId = (cloudId: string) => `shared-${cloudId}`;
 
@@ -54,7 +61,8 @@ export function refreshCollab(user: AuthUser | null = currentUser()): Promise<vo
     return Promise.resolve();
   }
   if (!user) { set({ status: "signed-out", projects: [], error: null }); return Promise.resolve(); }
-  loading ??= (async () => {
+  if (!SHARING) { set({ status: "unavailable", projects: [], error: null }); return Promise.resolve(); }
+  loading ??=(async () => {
     set({ status: state.status === "ready" ? "ready" : "loading" });
     try {
       const seat = await pb.collection("studio_seats").getList(1, 1);
