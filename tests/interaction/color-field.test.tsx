@@ -51,6 +51,14 @@ describe("ColorPicker", () => {
     expect(tops.size).toBe(1);
   });
 
+  it("lines a last row of saved colours up with the columns above (no spread to both ends)", async () => {
+    const colours = ["#1F6FEB", "#0E9F8E", "#2E9E4F", "#E07B12", "#E5533D", "#8E44C4", "#F755C9", "#8D8D8D"];
+    await render(<ZenProvider><div style={{ width: 216 }}><ColorPicker defaultValue="#1F6FEB" savedColors={colours} /></div></ZenProvider>);
+    const lefts = [...document.querySelectorAll(".zen-color-picker__saved .zen-color-swatch")].map((swatch) => Math.round(swatch.getBoundingClientRect().left));
+    expect(lefts[6]).toBe(lefts[0]);
+    expect(lefts[7]).toBe(lefts[1]);
+  });
+
   it("keeps the hue of a grey picked from the saved colours", async () => {
     await render(<ZenProvider><ColorPicker defaultValue="#1F6FEB" savedColors={["#808080", "#FFFFFF"]} /></ZenProvider>);
     const hue = document.querySelector<HTMLInputElement>(".zen-color-picker__hue input")!;

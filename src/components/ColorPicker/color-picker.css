@@ -66,6 +66,7 @@
 .zen-color-picker__channels > * { min-width: 0; flex: 1 1 0; }
 /* Saved: Body/Small/Medium in Content/Neutral/Light (the Popover label), then the swatches spread across the width:
    Figma lays the six 32px Color-Selectors out space-between in 216px (≈ 5px apart), so their gap drops to
-   Spacing/Gap/2XSmall here; a seventh wraps to a second row. */
+   Spacing/Gap/2XSmall here. Six columns spread that way: a seventh wraps under the first, and a last row lines up with
+   the rows above (a wrapping flex row spread its last two to both ends: Project settings' 20 colours, 2026-11-29). */
 .zen-color-picker__saved-label { color: var(--zen-color-content-neutral-light, rgb(0 0 0 / 49%)); }
-.zen-color-picker__saved .zen-color-selector { justify-content: space-between; gap: var(--zen-spacing-gap-2-xsmall, 4px); }
+.zen-color-picker__saved .zen-color-selector { display: grid; grid-template-columns: repeat(6, auto); justify-content: space-between; gap: var(--zen-spacing-gap-2-xsmall, 4px); }

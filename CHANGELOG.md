@@ -14,6 +14,11 @@ How to maintain it:
 
 ## [0.4.0] — Unreleased
 
+- Zen Studio project settings: every colour popover shows swatches. A chart sector's list has a dot per family (in the
+  sector's tone), and the Primary, Neutral and status colour pickers have a Saved row: the project's own colours, then
+  Zen's ramps.
+- ColorPicker: saved colours past six keep Figma's six columns, so a last row lines up with the rows above instead of
+  spreading its swatches to both ends.
 - Zen Studio: a layer in a frame without auto layout (a Box, or a Screen without a layout root) drags anywhere in it, as
   in Figma, even when the frame's layers still sit in flow. The drop pins them where they show and puts the dragged one
   where it is let go, one ⌘Z; layers in a Stack or Grid still reorder.
