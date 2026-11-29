@@ -357,14 +357,14 @@ export function MetricCard({ theme: themeProp, color: colorProp, surface, subAct
   // Figma Type=Hero: a Card whose fill is Support/Brand/Pale (its Solid Brand card, fill overridden) and a Metric-Trend
   // Content=Default whose Badge is overridden to On-Color Solid (a white pill), its Sub-Label Content/Neutral/Light on that
   // fill; on a Solid card the trend follows the card (Solid Neutral, 15487:89034, is Inverse). Written overrides still win.
-  const { hero, theme, color, spacing: cardSpacing, dataType, heroBadge, kpiSize, typedSize } = metricCardModel({ type, theme: themeProp, color: colorProp, spacing, variant, size: metric.size });
+  const { hero, theme, color, defaultSpacing, dataType, heroBadge, kpiSize, typedSize } = metricCardModel({ type, theme: themeProp, color: colorProp, variant, size: metric.size });
   const nest = useNested(heroBadge ? { "Metric/Trend/Badge": heroBadge, ...overrides } : overrides);
   const values = (series ?? []).filter((value) => Number.isFinite(value));
   const seriesName = useSeriesName(values, format, seriesLabel);
   const card = (content: ReactNode) => (
     // zen-allow-overrides: MetricCard passes its own overrides on, so the Card's Sub-Action and the Metric's layers
     // (`Metric/Icon`) read the same table.
-    <Card ref={ref} span={metric.span} rowSpan={metric.rowSpan} theme={theme} color={color} surface={surface} subAction={subAction} spacing={cardSpacing} className={["zen-metric-card", className].filter(Boolean).join(" ")} data-type={dataType} overrides={overrides}>
+    <Card ref={ref} span={metric.span} rowSpan={metric.rowSpan} theme={theme} color={color} surface={surface} subAction={subAction} spacing={spacing ?? defaultSpacing} className={["zen-metric-card", className].filter(Boolean).join(" ")} data-type={dataType} overrides={overrides}>
       {content}
     </Card>
   );
