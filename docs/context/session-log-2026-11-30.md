@@ -44,3 +44,8 @@ clicked → "Not written: the page would break — Imports come from @zen-ds/rea
 - **Tests.** builder selftest 104: a builder-only page's Sidebar on imports AppShell from the package, no relative
   import, the page valid (fails without the fix). E2E FW-314 (Giám sát): drawn frame → This is a screen → Sidebar on →
   AppShell + Sidebar from @zen-ds/react, the switch reads on.
+- **Never "undefined" again (Giám sát: "không bao giờ sinh ./src/components/undefined").** `importEdits` refuses a name
+  its folder map lacks in a folder-import file, named ("add the import in the code"), instead of writing a broken
+  module. `LOCAL_PAGE` lives in a leaf module, `tools/studio/local-page.mjs`: slots.mjs and source-helpers.mjs import
+  each other through jsx-source.mjs, and loading source-helpers first read a constant before it was set. builder
+  selftest 107 (the refusal, a mapped folder import, a builder page's package import); engine-iso lists local-page.

@@ -5,6 +5,8 @@ import { dataFieldEdit } from "./data-source.mjs";
 import { SCREEN_CHROME, boardFrames, boardLayers, frameCode, freeFrameId, layerCode, newPageText, parsePage, protoCode, screenLayout, validateDialect } from "./dialect.mjs";
 import { FRAME_PARTS, screenFrameCode } from "./screen-chrome.mjs";
 import { applyOps, describeElement, sha1 } from "./jsx-source.mjs";
+import { importEdits } from "./source-helpers.mjs";
+import { parse as parseModule } from "@babel/parser";
 
 const failures = [];
 let passed = 0;
@@ -186,6 +188,15 @@ check("the mock changed, the binding stayed", [/\{ name: "Tote bag" \}/.test(dat
     const sidebar = frame(drawn, "sidebar", true);
     check("a drawn frame's Sidebar on: written", sidebar.error ?? null, null);
     check("its imports come from the package", [packageImport(sidebar.code ?? "").includes("AppShell"), /from "\.\//.test(sidebar.code ?? ""), validateDialect(sidebar.code ?? "", { components })], [true, false, []]);
+  }
+  // importEdits never writes "./src/components/undefined": a folder-import file refuses a name its map lacks.
+  {
+    const text = 'import { Button } from "../components/Button";\nexport const X = () => <Button />;\n';
+    const ast = parseModule(text, { sourceType: "module", plugins: ["jsx", "typescript"] });
+    const refusal = (() => { try { importEdits(ast, text, "\n", "src/platform/examples/x.tsx", ["AppShell"], []); return null; } catch (error) { return error.refusal ? "refused" : String(error); } })();
+    check("a folder-import file: a name without a folder is refused", refusal, "refused");
+    check("… a mapped one imports its folder", importEdits(ast, text, "\n", "src/platform/examples/x.tsx", ["Card"], [])[0]?.text.trim(), 'import { Card } from "../../components/Card";');
+    check("a builder page imports from the package", importEdits(ast, text, "\n", "local:p.zen.tsx", ["AppShell"], [])[0]?.text.trim(), 'import { AppShell } from "@zen-ds/react";');
   }
   check("layouts", [screenLayout("phone"), screenLayout("desktop", "mobile"), screenLayout("tablet"), screenLayout("tablet", "desktop")], ["mobile", "desktop", "mobile", "desktop"]);
   const tablet = applyOps(framed, screen().loc, "Screen", [{ op: "setProp", name: "layout", value: { kind: "string", value: "desktop" } }], options(framed));
