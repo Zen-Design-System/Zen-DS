@@ -360,7 +360,7 @@ function SizeGroup({ api, specs, component, host, src }: LayoutGroupProps & { sr
           <span className="studio-sizing__slot">
             {/* zen-allow-secondary: the pressed state of a toggle (Constrain proportions on), as Position's Ignore auto layout. */}
             <IconButton
-              icon={locked ? "icon-link-03-line" : "icon-link-broken-01-line"}
+              icon={locked ? "icon-link-01-line" : "icon-link-broken-01-line"}
               aria-label="Constrain proportions"
               aria-pressed={locked}
               tooltip={tip("Constrain proportions")}

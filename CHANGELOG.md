@@ -14,6 +14,10 @@ How to maintain it:
 
 ## [0.4.0] — Unreleased
 
+- Zen Studio: the Inspector's Constrain proportions button shows its link icon when on (it named an icon that does not
+  exist), and a data slot's Duplicate item shows its copy icon.
+- Usage harness: `icon/unknown-name` also reads the icon names inside an icon prop's expression
+  (`icon={on ? "…" : "…"}`), and `npm run icons:check` fails on any icon name in the repo's sources that does not exist.
 - Docs: the phone frame no longer shows square white corners over its bezel under a blurred Top Navigation, and the
   Description List "Load details in a panel" example draws the phone layout under 1024 (Top Navigation, Bottom
   Navigation, one scrolling row of status chips) instead of the stacked desktop header.

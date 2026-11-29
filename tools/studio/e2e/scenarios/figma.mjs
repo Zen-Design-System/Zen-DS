@@ -6742,7 +6742,7 @@ id: "FW-152", feature: "A Button's layer menu has no Flip: only frames and shape
 /** A desktop page with two Metric cards in a row (their labels are the texts a double-click reaches) and a Button. */
 const gesturesText = (title) => {
   let text = newPageText({ title, device: "desktop", chrome: false });
-  text = grow(text, "Stack", '<Stack direction="row" gap="md">\n<MetricCard label="Revenue" value="$12,400" icon="icon-bank-note-01-line" />\n<MetricCard label="Orders" value="318" icon="icon-shopping-cart-01-line" />\n</Stack>');
+  text = grow(text, "Stack", '<Stack direction="row" gap="md">\n<MetricCard label="Revenue" value="$12,400" icon="icon-bank-note-01-line" />\n<MetricCard label="Orders" value="318" icon="icon-shopping-cart-line" />\n</Stack>');
   return grow(text, "Stack", '<Button level="primary">Save</Button>');
 };
 let gesturesMade = null;

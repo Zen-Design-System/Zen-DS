@@ -137,3 +137,20 @@ User via Giám sát (11-29): a trial link for the docs and Zen Studio on GitHub 
     - Static, audit 1512/390/320 (0 errors), dark and behaviour pass.
     - Studio E2E ran on a loaded machine (load ~7): I-38 and B-02 timed out, and 112 rows were not run (shards 1–2 hit their 30-min budget).
     - Re-runs: I-38 and B-02 alone with --no-retry, 2/2; the 112 rows, 112/112 with no retry.
+
+## Unknown icon names: Constrain proportions, Duplicate, and the checks that missed them (tier S, Bug session)
+
+User: "Chỗ này không hiện icon?" (a screenshot of the Inspector's Constrain proportions tooltip over an empty pink
+button). Branch `zen/fix/unknown-icon-names-20261129`, from main 70d550fb.
+
+- **Cause.** `inspector/SizingSection.tsx` drew `icon={locked ? "icon-link-03-line" : "icon-link-broken-01-line"}`;
+  icon-link-03 does not exist (01, 02 do). TypeScript took it (`icon` is `IconName | ReactNode`), and the harness's
+  `icon/unknown-name` read only `icon="…"`, not names inside an expression.
+- **Fixed:** `icon-link-01-line` (the pair of link-broken-01); `slots/dataSlots.ts` Duplicate `icon-copy-01-line` →
+  `icon-copy-line`; an E2E page's `icon-shopping-cart-01-line` → `icon-shopping-cart-line` (e2e/scenarios/figma.mjs).
+- **Every mistake becomes a rule.**
+  - `tools/usage-guard/check-usage.mjs` `literalIconNames` also reads quoted names inside an icon prop's `{…}`;
+    fixtures: bad.tsx expects the ternary with icon-link-03, good.tsx has the fixed one. `usage:selftest` ✓ (264 rules).
+  - `scripts/check-icons.mjs` (`npm run icons:check`): every quoted `icon-…-line|solid` name outside comments in `src/`
+    and `tools/studio/` exists (generated files, stories, selftests and fixtures left out). On main it lists the three
+    above; on the branch 0.
