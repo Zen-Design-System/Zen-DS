@@ -14,6 +14,8 @@ How to maintain it:
 
 ## [0.4.0] — Unreleased
 
+- Zen Studio project settings › Typography: the Text styles table, the theme preview and the letter-spacing nudge include
+  the Button labels (XL, L, M, S, XS), as the Figma plugin's type scale writes them; the nudge has a Button group.
 - Zen Studio: ChatComposer's Chat-Control set on its component page draws each variant at its Figma width (Mobile
   390, Desktop 596), not squeezed to a sliver with its icons on top of each other.
 - QA gate: `npm run qa` runs `icons:check` on every run (under a second). Before, only CI caught a file that names

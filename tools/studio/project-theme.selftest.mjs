@@ -105,7 +105,7 @@ ok(() => assert.equal(normalizeProject({ id: "acme", name: "Acme" }).project.the
   const typed = { ...defaultProjectTheme(), type: { fonts: { sans: "Be Vietnam Pro", heading: "Fraunces", display: "Fraunces", button: "Inter" }, scale: { base: 16, ratio: 1.2 } } };
   const typedCss = projectThemeCss("acme", typed);
   const names = [...typedCss.matchAll(/^\s+(--zen-typography-[a-z0-9-]+):/gm)].map((match) => match[1]);
-  ok(() => assert.equal(names.length, 3 + 17 * 3), "3 fonts + 17 sizes × size, line height, letter spacing");
+  ok(() => assert.equal(names.length, 3 + 22 * 3), "3 fonts + 22 sizes (Button labels too) × size, line height, letter spacing");
   for (const name of names) ok(() => assert.ok(tokensCss.includes(`${name}:`), `${name} is not a Zen token`), name);
   ok(() => assert.ok(typedCss.startsWith('@import url("https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Fraunces:wght@400;500;600;700&display=swap");\n')), "fonts load first in the sheet");
   ok(() => assert.match(typedCss, /^\[data-brand="p-acme"\]\[data-typography\],\n\[data-brand="p-acme"\] \[data-typography\]:not\(\[data-brand\]\) \{/m), "type block selector");
@@ -209,7 +209,9 @@ ok(() => assert.equal(chartFollowsPrimary({ ...defaultProjectTheme(), chart: [{ 
   const dashboard = shippedTypeScale("dashboard");
   ok(() => assert.deepEqual([dashboard["heading-1"], dashboard["display-extra-1"], dashboard["label-small"]], [{ size: 28, lineHeight: 36, letterSpacing: -0.84 }, { size: 65, lineHeight: 72, letterSpacing: -2.88 }, { size: 9, lineHeight: 12, letterSpacing: 0 }]), "Dashboard's steps as tokens.css holds them");
   ok(() => assert.equal(shippedTypeScale("popular")["heading-1"].size, 36), "Popular's Heading 1");
-  ok(() => assert.deepEqual(TYPE_SCALE_MODES.map((mode) => Object.keys(shippedTypeScale(mode)).length), [17, 17, 17]), "every mode has every step");
+  ok(() => assert.deepEqual(TYPE_SCALE_MODES.map((mode) => Object.keys(shippedTypeScale(mode)).length), [22, 22, 22]), "every mode has every step");
+  ok(() => assert.deepEqual(shippedTypeScale("popular")["button-label-xl"], { size: 20, lineHeight: 32, letterSpacing: -0.4 }), "a Button label from the tokens (Button-Label-XL)");
+  ok(() => assert.deepEqual(projectTypeScale({ base: 14, ratio: 1.14 })["button-label-m"], { size: 14, lineHeight: 20, letterSpacing: 0 }), "the plugin's Button-Label-M at base 14");
   dashboard["heading-1"].size = 99;
   ok(() => assert.equal(shippedTypeScale("dashboard")["heading-1"].size, 28), "a copy each time");
   const read = (scale) => normalizeProject({ id: "from-check", name: "From", theme: { type: { scale } } });

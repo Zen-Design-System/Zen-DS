@@ -116,6 +116,10 @@ const TYPE_SCALE_ROWS = [
   ["heading-1", 6, 1.25, 32, 40, 36, 44], ["heading-2", 5, 1.286, 28, 36, 32, 40], ["heading-3", 4, 1.333, 24, 32, 28, 36], ["heading-4", 3, 1.4, 20, 28, 24, 32],
   ["subheading", 2, 1.444, 18, 26, 20, 28], ["body-extra", 1, 1.5, 16, 24, 18, 26], ["body-base", 0, 1.429, 14, 20, 16, 24],
   ["body-small", -1, 1.333, 12, 16, 14, 20], ["caption", -2, 1.6, 10, 16, 12, 16], ["label-small", -4, 1.5, 8, 12, 10, 16],
+  // The plugin's Button-Label rows (zen-ds-figma-plugin src/plugin/code.js TYPE_TOKENS), which its Type Scale writes too
+  // (user, 2026-11-30: "Chỗ này thiếu button label").
+  ["button-label-xl", 1, 1.5, 16, 24, 20, 32], ["button-label-l", 0, 1.429, 14, 20, 16, 24], ["button-label-m", 0, 1.429, 14, 20, 16, 24],
+  ["button-label-s", 0, 1.429, 14, 20, 16, 24], ["button-label-xs", -1, 1, 12, 12, 14, 16],
 ];
 
 /** The steps of a type scale, largest first: the Typography tokens a custom scale sets. */
@@ -130,7 +134,7 @@ const SHIPPED_TYPE = (() => {
   const values = new Map(typographyConfiguration["Typography Configuration"].tokens.map((token) => [token.name, token.valuesByMode]));
   const title = (word) => word[0].toUpperCase() + word.slice(1);
   return Object.fromEntries(TYPE_SCALE_MODES.map((mode) => {
-    const read = (kind, token) => values.get(`Typography/${kind}/${token.split("-").map(title).join("-")}`)?.[title(mode)] ?? 0;
+    const read = (kind, token) => values.get(`Typography/${kind}/${typeStepName(token)}`)?.[title(mode)] ?? 0;
     return [mode, Object.fromEntries(TYPE_SCALE_STEPS.map((token) => [token, {
       size: Math.round(read("Font-Size", token)),
       lineHeight: Math.round(read("Line-Height", token)),
@@ -138,6 +142,11 @@ const SHIPPED_TYPE = (() => {
     }]))];
   }));
 })();
+
+/** A step's Figma name: "heading-1" → "Heading-1", "button-label-xl" → "Button-Label-XL" (sizes in capitals). */
+export function typeStepName(token) {
+  return token.split("-").map((word) => (/^(?:x?[sml]|2?xl|xs)$/.test(word) ? word.toUpperCase() : word[0].toUpperCase() + word.slice(1))).join("-");
+}
 
 /** A shipped Typography mode's steps (px), as projectTypeScale gives a scale's. */
 export function shippedTypeScale(mode) {

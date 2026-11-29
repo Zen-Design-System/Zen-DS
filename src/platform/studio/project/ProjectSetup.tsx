@@ -18,7 +18,7 @@ import { previewValueLabel } from "../shell/modes";
 import { useStudio } from "../store";
 import {
   DEFAULT_LOCALE, FONT_FAMILIES, MODE_VALUES, PRIMARY_RAMPS, PROJECT_LOCALES, RAMPS, SECTOR_NAMES, STATUS_ROLES, SUPPORT_FAMILIES, SUPPORT_LABELS, TYPE_ROLES, TYPE_SCALE_LIMITS,
-  TYPE_SCALE_STEPS, TYPE_STEP_LIMITS, chartFollowsPrimary, defaultProjectTheme, projectFontStack, projectPalettes, projectTypeScale, statusAnchor, suggestedChart,
+  TYPE_SCALE_STEPS, TYPE_STEP_LIMITS, typeStepName, chartFollowsPrimary, defaultProjectTheme, projectFontStack, projectPalettes, projectTypeScale, statusAnchor, suggestedChart,
   type ProjectLocale, type ProjectModes, type ProjectTheme, type RampName, type StatusRole, type StatusSource, type SupportFamily, type TypeRole, type TypeScale, type TypeStep, type UploadedFont,
 } from "../../../../tools/studio/project-theme.mjs";
 import { uploadOf } from "../builder/assets/uploads";
@@ -53,7 +53,7 @@ const say = (kind: "saved" | "error", message: string) => announceEditStatus({ k
 const RAMP_LABEL: Record<RampName, string> = Object.fromEntries(Object.keys(RAMPS).map((name) => [name, name])) as Record<RampName, string>;
 const STATUS_LABEL: Record<StatusRole, string> = { positive: "Positive", negative: "Negative", warning: "Warning", info: "Info" };
 /** A type scale step's name as its text style reads ("heading-1" → "Heading 1", "display-extra-1" → "Display Extra 1"). */
-const stepLabel = (token: string) => token.split("-").map((word) => word[0].toUpperCase() + word.slice(1)).join(" ");
+const stepLabel = (token: string) => typeStepName(token).replace(/-/g, " ");
 const RADIUS_LABEL: Record<ProjectModes["radius"], string> = { rounded: "Rounded", smooth: "Smooth", standard: "Standard", luxury: "Luxury" };
 
 /** The settings' tabs, and the preview tab each opens on (a change inside one never switches it: user, 2026-11-07). */
@@ -238,10 +238,10 @@ function Fields({ name, fields, columns }: { name?: string; fields: ReactNode[];
   return <div className="studio-project-setup__fields" data-prop={name} style={columns ? { gridTemplateColumns: columns } : undefined}>{fields}</div>;
 }
 
-/** The nudge's groups, as the plugin's Target roles (no Button: the scale has no button step). */
-type StepGroup = "all" | "display" | "heading" | "body";
-const STEP_GROUPS: { id: StepGroup; label: string }[] = [{ id: "all", label: "All" }, { id: "display", label: "Display" }, { id: "heading", label: "Heading" }, { id: "body", label: "Body" }];
-const stepGroup = (token: string): StepGroup => (token.startsWith("display") ? "display" : token.startsWith("heading") || token === "subheading" ? "heading" : "body");
+/** The nudge's groups, as the plugin's Target roles. */
+type StepGroup = "all" | "display" | "heading" | "body" | "button";
+const STEP_GROUPS: { id: StepGroup; label: string }[] = [{ id: "all", label: "All" }, { id: "display", label: "Display" }, { id: "heading", label: "Heading" }, { id: "body", label: "Body" }, { id: "button", label: "Button" }];
+const stepGroup = (token: string): StepGroup => (token.startsWith("display") ? "display" : token.startsWith("heading") || token === "subheading" ? "heading" : token.startsWith("button") ? "button" : "body");
 
 /** Text styles' columns: the style's name, size, line height, letter spacing (room for "-19.99"), Back to the scale. */
 const STEP_COLUMNS = "minmax(0, 1fr) 44px 44px 56px 24px";
