@@ -17,12 +17,13 @@ const StudioApp = lazy(() => import("./platform/studio/StudioApp").then((module)
 /**
  * Zen Studio (the canvas tool, src/platform/studio) is the default UI. `?ui=classic` opens the classic docs, and so does
  * an automated browser (navigator.webdriver: the QA gate's Playwright audits the classic DOM); `?ui=studio` forces the
- * Studio there.
+ * Studio there. A build with `VITE_ZEN_UI=classic` opens the docs by default (the GitHub Pages docs site,
+ * .github/workflows/pages.yml).
  */
 function pickUi(): "studio" | "classic" {
   const ui = new URLSearchParams(window.location.search).get("ui");
   if (ui === "studio" || ui === "classic") return ui;
-  return navigator.webdriver ? "classic" : "studio";
+  return navigator.webdriver || import.meta.env.VITE_ZEN_UI === "classic" ? "classic" : "studio";
 }
 
 createRoot(document.getElementById("root")!).render(

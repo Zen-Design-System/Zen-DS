@@ -133,6 +133,14 @@ Last updated: 2026-11-22.
   `zen/feat/studio-collab-g3-20261128`): `studio_presence`, `collab/presenceModel.ts` (+ selftest) and `presence.ts`
   (row renewed 15 s, TTL 45 s; first editor holds the lock), `state.pageLock` folded into the role ceiling, gate reason
   `page-locked` with Edit anyway, `PagePeople` in the top bar, CloudApi `subscribe` (realtime) runs a round at once.
+- **GitHub Pages trial (2026-11-29, user via Giám sát):** docs https://zen-design-system.github.io/Zen-DS/, Studio
+  https://zen-design-system.github.io/Zen-DS/studio/. `.github/workflows/pages.yml` (push to main + workflow_dispatch,
+  concurrency `pages`, actions pinned by SHA) runs `npm run pages:build` (`tools/pages/build.mjs`: the platform app twice
+  into `dist-pages/`, docs with `VITE_ZEN_UI=classic`, both with `VITE_STUDIO_SHARING=off` and no seat door, plus a
+  `404.html` that sends unknown paths to their app with `?page=` kept); `npm run pages:preview` serves it at
+  127.0.0.1:4173/Zen-DS/. Routing is by `?page=` on the current path, so no router change. Turn sharing on after the
+  developer applies the three PocketBase migrations: drop `VITE_STUDIO_SHARING` in `tools/pages/build.mjs`. Own domain
+  later: DNS + Settings › Pages by the developer, `--base=/`.
 - **Studio UI/UX review (2026-10-27, docs only):** `docs/research/studio-ux-review-2026-10-27.md` — five hands-on
   walks on the user's pages, the Figma-key E2E walk, axe, a UX-writing audit (40 strings), 15 screenshots. Ranked
   proposal §7 approved by the user 2026-10-27, in order: P0 double-click / Enter land on DOM parts with a CSS panel and ⌘A / ⌘D die after
