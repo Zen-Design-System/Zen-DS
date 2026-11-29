@@ -166,7 +166,7 @@ export interface TimelineTaskData {
   kind?: "task" | "milestone";
   /** The workstream's colour (default brand). */
   color?: CalendarColor;
-  /** The assignee (an Avatar XSmall in the task column). */
+  /** The assignee (an Avatar XSmall in the task column; desktop only, the phone's column is too narrow). */
   assignee?: { src?: string; alt?: string };
 }
 
@@ -210,7 +210,7 @@ const VISIBLE_WEEKS = { desktop: 9, mobile: 3 } as const;
  * outside the layout. `.Primitives/Timeline/Gantt-Bar` bars sit by date — x = days from the first column × day width + 2,
  * width = days × day width − 4, centred in the row — and keep their real dates past the edge (the track scrolls; never
  * squeezed). A group's Summary spans its tasks; the vertical `.Primitives/Calendar/Now-Line` marks today. On a phone,
- * milestone titles live in the task column only.
+ * milestone titles live in the task column only, and the 128px column drops the assignees (Figma Assignee off).
  *
  * Semantics: a `role="table"` — the week headers, then per row a row header (the label; a group's is a disclosure that
  * hides its tasks) and one cell with its bar (a button with `onTaskClick`).
@@ -286,7 +286,7 @@ export function TimelineGantt({ groups, start: startProp, weeks = 9, today: toda
       const name = `${task.name}, ${new Intl.DateTimeFormat(locale, { month: "short", day: "numeric" }).format(taskFrom)}${milestone ? "" : ` – ${new Intl.DateTimeFormat(locale, { month: "short", day: "numeric" }).format(addDays(taskTo, -1))}`}`;
       rows.push(
         <div key={task.id} className="zen-timeline-gantt__row" role="row">
-          <div className="zen-timeline-gantt__label" role="rowheader">{nest("Label", <TimelineGanttLabel level="task" name={task.name} assignee={task.assignee} />, task.id)}</div>
+          <div className="zen-timeline-gantt__label" role="rowheader">{nest("Label", <TimelineGanttLabel level="task" name={task.name} assignee={mobile ? undefined : task.assignee} />, task.id)}</div>
           <div className="zen-timeline-gantt__track" role="cell">
             {weekStarts.map((weekStart) => <span key={weekStart.toISOString()} className="zen-timeline-gantt__cell" aria-hidden="true" />)}
             {bar(task.id, taskFrom, taskTo, (barStyle) => nest("Bar", (

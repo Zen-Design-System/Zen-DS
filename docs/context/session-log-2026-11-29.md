@@ -161,3 +161,20 @@ User: "các phần popover chọn các màu trong phần project setting đang t
 - **Gate `npm run qa -- --isolated --files=…` PASS:** static steps, audit 1512/390/320, dark, behaviour 0 findings, Studio E2E
   479 works · 0 broken (DA-08 on retry; B-19, B-42, PT-28, PT-47 loaded twice). Contact sheets color-picker 390/1512:
   six saved colours still spread on one row as Figma.
+
+## Timeline re-sync with Figma (tier M, branch zen/fix/timeline-figma-sync-20261129)
+
+User: "Update thêm các component Timeline từ figma" → picked "Đồng bộ lại 8 set". ❖ Timeline 16121:9 still has the same
+8 sets as #198 (no new set in the file or the published library). Evidence:
+
+| Set | How | Result |
+| --- | --- | --- |
+| Marker 16130:55, Item 16131:1090 | new suites | 152/152, 292/292 match |
+| Gantt-Bar 16130:77 | new suite | title x 8 vs Figma 10: the 2px rule takes layout space → `border-left` instead of an inset shadow |
+| Gantt-Label 16130:90 | new suite | chevron 24 vs 20 (Element-Size/Popular/Base) → Icon `size="base"` |
+| Milestone 16130:147 | new suite | 768/768 match |
+| Activity, Milestones, Gantt | read-only dump | Gantt Device=Mobile has Assignee=false in the 128px column → code drops the assignee on phones; rest matches |
+
+Contract `docs/figma-contracts/timeline.json` (mcp-capture, 5 sets, 30 variants); `contracts.lock.json` gained only these
+sets (main's lock is stale for Input-Conditions / Metric-Trend: left alone). Vue W4 (Code view session) ports Timeline:
+after it merges, merge main here and mirror the three fixes in platforms/vue + model.ts, then `npm run vue:parity`.
