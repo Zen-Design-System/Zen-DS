@@ -10,6 +10,9 @@ import "./voice.css";
 import "../Icon/core";
 import { useNested, type NestedOverrides } from "../_shared/nested";
 import { dataAttributes } from "../_shared/data-attributes";
+import { aiVoiceLevelSize, aiVoiceModel, VOICE_REDUCED_MOTION, voiceBarHeight, voiceRecorderModel, type AiVoiceState, type VoiceRecorderState } from "./model";
+
+export type { AiVoiceState, VoiceRecorderState } from "./model";
 
 /*
  * Figma ❖ Voice (15081:1294): purpose-built voice components made of Zen parts, typography styles and semantic
@@ -18,21 +21,20 @@ import { dataAttributes } from "../_shared/data-attributes";
  * either side of an XLarge Primary one, each over its Label/Small/Medium name (Spacing/Gap/XSmall).
  */
 
-const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
 const watchMotion = (change: () => void) => {
-  const query = typeof window === "undefined" ? undefined : window.matchMedia?.(REDUCED_MOTION);
+  const query = typeof window === "undefined" ? undefined : window.matchMedia?.(VOICE_REDUCED_MOTION);
   query?.addEventListener?.("change", change);
   return () => query?.removeEventListener?.("change", change);
 };
 /** Whether the viewer allows motion (a server render is still): only then do the sample waveform scroll and the voice
  *  signal move. Reduced motion keeps Figma's still frames. */
 function useMotionAllowed() {
-  return useSyncExternalStore(watchMotion, () => !window.matchMedia?.(REDUCED_MOTION).matches, () => false);
+  return useSyncExternalStore(watchMotion, () => !window.matchMedia?.(VOICE_REDUCED_MOTION).matches, () => false);
 }
 
 const bar = (level: number, key: string) => (
   // zen-allow-inline-style: each bar's height is its sound level (a data value, not a token).
-  <span key={key} className="zen-voice-wave__bar" style={{ height: `${Math.max(0, Math.min(1, level)) * 100}%` }} />
+  <span key={key} className="zen-voice-wave__bar" style={{ height: voiceBarHeight(level) }} />
 );
 
 /**
@@ -78,33 +80,6 @@ function VoiceAction({ icon, label, main = false, disabled = false, pressed, onC
 }
 
 /* ── Voice Recorder ─────────────────────────────────────────────────────────────────────────────── */
-
-export type VoiceRecorderState = "ready" | "recording" | "paused";
-
-/** Figma's waveform of a take in progress: 56 levels. */
-const SAMPLE_TAKE = [8, 16, 12, 25, 18, 32, 44, 28, 18, 38, 54, 40, 26, 14, 22, 46, 62, 48, 34, 20, 12, 30, 48, 36, 20, 14, 28, 40, 56, 68, 50, 34, 22, 42, 58, 44, 32, 18, 26, 48, 64, 42, 24, 16, 36, 52, 38, 22, 12, 20, 36, 26, 16, 10, 18, 8].map((px) => px / 80);
-const FLAT_TAKE = Array.from({ length: 56 }, () => 4 / 80);
-
-/**
- * More of the same take, so the sample can scroll without a visible repeat: speech at the waveform's 7 bars a second —
- * words of 3–8 bars that swell and fade, a quiet bar or two between them, a breath now and then — from a fixed seed, so
- * every recorder draws the same take. It ends quiet, as Figma's sample starts, so the loop has no seam.
- */
-function speechTake(bars: number, seed: number) {
-  let state = seed;
-  const random = () => { state = (Math.imul(state, 1664525) + 1013904223) >>> 0; return state / 2 ** 32; };
-  const take: number[] = [];
-  while (take.length < bars - 2) {
-    const word = 3 + Math.floor(random() * 6);
-    const peak = 0.3 + random() * 0.55;
-    for (let index = 0; index < word; index += 1) take.push(0.08 + peak * Math.sin(((index + 0.5) / word) * Math.PI) * (0.65 + random() * 0.35));
-    const gap = random() < 0.2 ? 3 + Math.floor(random() * 3) : 1 + Math.floor(random() * 2);
-    for (let index = 0; index < gap; index += 1) take.push(0.05 + random() * 0.07);
-  }
-  return [...take.slice(0, bars - 2), 0.08, 0.06];
-}
-/** One loop of the moving sample: Figma's 56 bars first (the first frame is Figma's), then 23 seconds more. */
-const SAMPLE_LOOP = [...SAMPLE_TAKE, ...speechTake(104, 15084)];
 
 export type VoiceRecorderProps = {
   /** Figma State: Ready (nothing recorded yet), Recording, Paused. Your recorder drives it. */
@@ -154,29 +129,21 @@ export function VoiceRecorder({ state = "ready", title, elapsed = "00:00.00", st
   const t = useZenLabels();
   const nest = useNested(overrides);
   const titleId = useId();
-  const ready = state === "ready";
   const moving = useMotionAllowed();
+  const { ready, loop, wave, main: action, guidance: said, badge } = voiceRecorderModel({ state, levels, moving, labels: t });
   // A take started here from Ready is new: its bars come in from the right edge. One shown already recording (Figma's
   // frame, a page that opens mid-take) is full from the start. Set while rendering as derived state (React's
   // "adjust state when a prop changes"), so the same render already sees it.
   const [startedHere, setStartedHere] = useState(ready);
   if (ready && !startedHere) setStartedHere(true);
-  // Without your levels the sample take moves as a live recorder does (paused, it holds still where it stopped).
-  const loop = !ready && !levels && moving;
-  const wave = ready ? FLAT_TAKE : levels ?? (loop ? SAMPLE_LOOP : SAMPLE_TAKE);
-  const main = state === "recording"
-    ? { icon: "icon-pause-solid" as const, label: t.voicePause, onClick: onPause }
-    : state === "paused"
-      ? { icon: "icon-microphone-solid" as const, label: t.voiceResume, onClick: onResume }
-      : { icon: "icon-microphone-solid" as const, label: t.voiceRecord, onClick: onRecord };
-  const said = guidance ?? (state === "recording" ? t.voiceRecordingGuidance : state === "paused" ? t.voicePausedGuidance : t.voiceReadyGuidance);
+  const main = { ...action, onClick: action.action === "pause" ? onPause : action.action === "resume" ? onResume : onRecord };
   return (
     <div {...dataAttributes(rest)} ref={ref} className={["zen-voice", "zen-voice-recorder", className].filter(Boolean).join(" ")} role="group" aria-labelledby={titleId} data-state={state}>
       <div className="zen-voice__header">
         <span id={titleId} className={`zen-voice__title ${typographyStyles["Body/Base/Medium"]}`}>{title ?? t.voiceNewRecording}</span>
         {state === "recording"
-          ? nest("Status", <Badge size="sm" theme="red" background="subtle">{t.voiceRecording}</Badge>)
-          : nest("Status", <Badge size="sm" theme="neutral" background="subtle" leadingIcon={false}>{state === "paused" ? t.voicePaused : t.voiceReady}</Badge>)}
+          ? nest("Status", <Badge size="sm" theme="red" background="subtle">{badge}</Badge>)
+          : nest("Status", <Badge size="sm" theme="neutral" background="subtle" leadingIcon={false}>{badge}</Badge>)}
       </div>
       <div className="zen-voice-recorder__monitor">
         <span className={`zen-voice-recorder__time ${typographyStyles["Heading/Subheading"]}`} role="timer" aria-live="off">{elapsed}</span>
@@ -186,7 +153,7 @@ export function VoiceRecorder({ state = "ready", title, elapsed = "00:00.00", st
           <span>{end}</span>
         </span>
       </div>
-      <p className={`zen-voice__guidance ${typographyStyles["Body/Small/Regular"]}`} aria-live="polite">{said}</p>
+      <p className={`zen-voice__guidance ${typographyStyles["Body/Small/Regular"]}`} aria-live="polite">{guidance ?? said}</p>
       <div className="zen-voice__actions">
         <VoiceAction icon="icon-x-circle-solid" label={t.voiceDiscard} disabled={ready} onClick={onDiscard} />
         {/* Without its handler the main action is off (e.g. no Resume once a take reaches its limit). */}
@@ -204,12 +171,6 @@ export function VoiceRecorder({ state = "ready", title, elapsed = "00:00.00", st
 }
 
 /* ── AI Voice Conversation ─────────────────────────────────────────────────────────────────────── */
-
-export type AiVoiceState = "ready" | "listening" | "thinking" | "responding";
-
-/** Figma's voice signal bars (px of the 96px circle): 5 while listening, 7 while responding. */
-const LISTENING_LEVELS = [12, 28, 44, 32, 16];
-const RESPONDING_LEVELS = [22, 40, 28, 52, 34, 44, 20];
 
 export type AiVoiceConversationProps = {
   /** Figma State: Ready (the microphone is off), Listening (you talk), Responding (the assistant answers). Thinking
@@ -264,21 +225,9 @@ export function AiVoiceConversation({ state = "ready", name, heading, headingLev
   const t = useZenLabels();
   const nest = useNested(overrides);
   const nameId = useId();
-  const ready = state === "ready";
-  // Muted while it is your turn: the microphone hears nothing, so the signal rests as dots and the words say why.
-  const silent = state === "listening" && muted;
-  const thinking = state === "thinking";
-  const shown = levels?.map((level) => level * 96) ?? (state === "responding" ? RESPONDING_LEVELS : LISTENING_LEVELS);
-  // Muted while listening, or thinking (no one speaks): the voice rests as dots.
-  const bars = silent || thinking ? LISTENING_LEVELS.map(() => 4) : shown;
-  // Without your levels the bars move like speech (voice.css; still under reduced motion).
-  const live = !ready && !silent && !thinking && !levels;
-  const main = state === "listening"
-    ? { icon: "icon-stop-solid" as const, label: t.voiceDoneSpeaking, onClick: onDone }
-    : state === "responding" || thinking
-      ? { icon: "icon-microphone-line" as const, label: t.voiceInterrupt, onClick: onInterrupt }
-      : { icon: "icon-microphone-solid" as const, label: t.voiceStartTalking, onClick: onStart };
-  const status = state === "listening" ? t.voiceListening : state === "responding" ? t.voiceResponding : thinking ? t.voiceThinking : t.voiceReady;
+  const voice = aiVoiceModel({ state, levels, muted, labels: t });
+  const { ready, thinking, bars, live, status } = voice;
+  const main = { ...voice.main, onClick: voice.main.action === "done" ? onDone : voice.main.action === "interrupt" ? onInterrupt : onStart };
   const Heading = `h${headingLevel}` as "h2" | "h3" | "h4" | "h5" | "h6";
   return (
     <div {...dataAttributes(rest)} ref={ref} className={["zen-voice", "zen-ai-voice", className].filter(Boolean).join(" ")} role="group" aria-labelledby={nameId} data-state={state}>
@@ -290,17 +239,17 @@ export function AiVoiceConversation({ state = "ready", name, heading, headingLev
         <span className="zen-ai-voice__signal" aria-hidden="true" data-live={live ? state : undefined} data-thinking={thinking || undefined}>
           {ready ? <Icon name="icon-microphone-line" size="lg" decorative /> : bars.map((px, index) => (
             // zen-allow-inline-style: each bar's height is the live voice level (a data value, not a token).
-            <span key={index} className="zen-ai-voice__level" style={{ "--zen-ai-voice-level": `${Math.max(4, Math.min(96, px))}px` } as CSSProperties} />
+            <span key={index} className="zen-ai-voice__level" style={{ "--zen-ai-voice-level": aiVoiceLevelSize(px) } as CSSProperties} />
           ))}
         </span>
       </div>
       <div className="zen-ai-voice__status" aria-live="polite">
-        <Heading className={`zen-ai-voice__heading ${typographyStyles["Heading/Subheading"]}`}>{heading ?? (state === "listening" ? t.voiceListeningHeading : state === "responding" ? t.voiceRespondingHeading : thinking ? t.voiceThinkingHeading : t.voiceReadyHeading)}</Heading>
-        <span className={`zen-ai-voice__guidance ${typographyStyles["Body/Small/Regular"]}`}>{guidance ?? (silent ? t.voiceMutedGuidance : state === "listening" ? t.voiceListeningGuidance : state === "responding" ? t.voiceRespondingGuidance : thinking ? t.voiceThinkingGuidance : t.voiceReadyConversationGuidance)}</span>
+        <Heading className={`zen-ai-voice__heading ${typographyStyles["Heading/Subheading"]}`}>{heading ?? voice.heading}</Heading>
+        <span className={`zen-ai-voice__guidance ${typographyStyles["Body/Small/Regular"]}`}>{guidance ?? voice.guidance}</span>
       </div>
       {transcript ? (
         <div className="zen-ai-voice__context">
-          <span className={`zen-ai-voice__speaker ${typographyStyles["Label/Small/Medium"]}`}>{speaker ?? (state === "listening" ? t.voiceYouLive : state === "responding" ? t.voiceAssistantSpoken : thinking ? t.voiceYouSaid : t.voiceTrySaying)}</span>
+          <span className={`zen-ai-voice__speaker ${typographyStyles["Label/Small/Medium"]}`}>{speaker ?? voice.speaker}</span>
           {nest("Transcript", <AiChatBubble side="ai">{transcript}</AiChatBubble>)}
         </div>
       ) : null}
@@ -309,7 +258,7 @@ export function AiVoiceConversation({ state = "ready", name, heading, headingLev
         <VoiceAction main icon={main.icon} label={main.label} onClick={main.onClick} />
         <VoiceAction icon="icon-x-circle-solid" label={t.voiceEnd} disabled={ready} onClick={onEnd} />
       </div>
-      <p className={`zen-voice__note ${typographyStyles["Caption/Regular"]}`}>{note ?? (ready ? t.voiceMicOffNote : muted ? t.voiceMutedNote : t.voiceConnectedNote)}</p>
+      <p className={`zen-voice__note ${typographyStyles["Caption/Regular"]}`}>{note ?? voice.note}</p>
     </div>
   );
 }

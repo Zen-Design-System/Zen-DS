@@ -1,11 +1,9 @@
 import type { CSSProperties, HTMLAttributes, Ref } from "react";
-import { scaleKey } from "../_shared/scale";
+import { colorSwatchRoot, type ColorSwatchSize } from "./model";
 import "./color-swatch.css";
 
-export const colorSwatchSizes = ["small", "medium", "large"] as const;
-type ColorSwatchSizeKey = (typeof colorSwatchSizes)[number];
-/** Short (canonical) or long Figma spelling — both render the same. */
-export type ColorSwatchSize = "sm" | "md" | "lg" | "small" | "medium" | "large";
+// The sizes and what the swatch renders live in model.ts (the web core, shared with the Vue port).
+export { colorSwatchSizes, type ColorSwatchSize } from "./model";
 
 export interface ColorSwatchProps extends Omit<HTMLAttributes<HTMLSpanElement>, "color" | "children"> {
   /** The colour it shows: any CSS colour, usually the value of a colour field (`"#1F6FEB"`) or a token (`var(--zen-…)`). */
@@ -29,17 +27,17 @@ export interface ColorSwatchProps extends Omit<HTMLAttributes<HTMLSpanElement>, 
  * For picking one colour from a set use ColorSelector; this chip only shows a value.
  */
 export function ColorSwatch({ color, size: sizeProp = "md", className, style, "aria-label": ariaLabel, ref, ...rest }: ColorSwatchProps) {
-  const size: ColorSwatchSizeKey = scaleKey(sizeProp, colorSwatchSizes);
+  const swatch = colorSwatchRoot({ color, size: sizeProp, ariaLabel });
   return (
     <span
       {...rest}
       ref={ref}
       className={["zen-swatch", className].filter(Boolean).join(" ")}
-      data-size={size}
-      role={ariaLabel ? "img" : undefined}
-      aria-label={ariaLabel}
-      aria-hidden={ariaLabel ? undefined : true}
-      style={{ ...style, "--zen-swatch-color": color } as CSSProperties}
+      data-size={swatch.size}
+      role={swatch.role}
+      aria-label={swatch["aria-label"]}
+      aria-hidden={swatch["aria-hidden"]}
+      style={{ ...style, ...swatch.colorStyle } as CSSProperties}
     />
   );
 }

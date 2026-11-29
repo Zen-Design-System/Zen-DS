@@ -2,7 +2,7 @@ import { useState } from "react";
 import {
   AppShell, AppShellAccount, AppShellAction, AppShellHeader, Avatar, Badge, Breadcrumbs, Button, Chip, DashboardHeader, Menu, Sidebar, Stack, Table,
   TableMedia, TableText, Text, Thumbnail, plural, useToast, useZen,
-  type TableColumn,
+  type SidebarSection, type TableColumn,
 } from "@zen-ds/react";
 import { formatRange, initials, leaveRequests, leaveStatusTheme, people, studio, type LeaveRequest, type LeaveStatus } from "../../data";
 
@@ -34,7 +34,7 @@ const phoneColumns: TableColumn<LeaveRequest>[] = [{
   },
 }];
 
-const navSections = [{ items: [{ id: "home", label: "Home", icon: "icon-home-03-line" }, { id: "time-off", label: "Time off", icon: "icon-calendar-line" }, { id: "team", label: "Team", icon: "icon-users-line" }] }];
+const navSections: SidebarSection[] = [{ items: [{ id: "home", label: "Home", icon: "icon-home-03-line" }, { id: "time-off", label: "Time off", icon: "icon-calendar-line" }, { id: "team", label: "Team", icon: "icon-users-line" }] }];
 
 export default function DashboardPage() {
   const { toast } = useToast();

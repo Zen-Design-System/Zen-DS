@@ -539,7 +539,8 @@ function DashboardHeaderPlayground() {
         <PlaygroundFilterChip label="Type" value={type} onChange={(value) => setType((String(value) || "control-bar") as DashboardRow)} options={dashboardRows} />
         {toggles}
       </>}
-      code={`import { DashboardHeader } from "@zen-ds/react";\n\n${code}`}
+      // The import names every component the code draws (Search, Chip, Breadcrumbs…), as an app's file would.
+      code={`import { ${[...new Set(["DashboardHeader", ...[...code.matchAll(/<([A-Z]\w*)/g)].map((match) => match[1])])].join(", ")} } from "@zen-ds/react";\n\n${code}`}
     >
       <div className="pash-dashboard-header-stage">
         {type === "control-bar" ? (

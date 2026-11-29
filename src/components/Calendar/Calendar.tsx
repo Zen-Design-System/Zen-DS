@@ -1,15 +1,16 @@
 import { useLayoutEffect, useState, type ButtonHTMLAttributes, type HTMLAttributes, type MouseEventHandler, type ReactNode, type Ref, type RefObject } from "react";
 import { AvatarStack } from "../Avatar";
 import { VisuallyHidden } from "../VisuallyHidden";
-import { scaleKey } from "../_shared/scale";
 import { useZen, useZenLabels } from "../_shared/zen-context";
 import { useNested, type NestedOverrides } from "../_shared/nested";
-import { typographyStyles } from "../../tokens/typography.generated";
 import type { CalendarColor } from "./calendarDates";
+import {
+  calendarAgendaItemModel, calendarDateModel, calendarDayCellModel, calendarDayTileModel, calendarDevice, calendarDomBreakpoint, calendarEventBlockModel,
+  calendarEventModel, calendarJoin as join, type CalendarDevice,
+} from "./model";
 import "./calendar.css";
 
-/** Figma Device of the Calendar sets: `desktop` or `mobile` (phones). */
-export type CalendarDevice = "desktop" | "mobile";
+export { moveDayFocus, type CalendarDevice } from "./model";
 
 /**
  * The device a view draws: the `device` prop, else the nearest `data-breakpoint` (a ZenProvider, or a phone frame that
@@ -20,39 +21,9 @@ export function useCalendarDevice(device: CalendarDevice | undefined, rootRef: R
   const zen = useZen();
   const [domBreakpoint, setDomBreakpoint] = useState<string | null>(null);
   useLayoutEffect(() => {
-    if (!device) setDomBreakpoint(rootRef.current?.parentElement?.closest("[data-breakpoint]")?.getAttribute("data-breakpoint") ?? null);
+    if (!device) setDomBreakpoint(calendarDomBreakpoint(rootRef.current));
   }, [device, zen?.breakpoint, rootRef]);
-  return device ?? ((domBreakpoint ?? zen?.breakpoint) === "mobile" ? "mobile" : "desktop");
-}
-
-const join = (...names: Array<string | false | null | undefined>) => names.filter(Boolean).join(" ");
-
-/**
- * Arrow keys between the day buttons of a calendar grid (month cells, the mobile month, the week strip): each button
- * carries `data-calendar-day="<grid index>"`; ArrowLeft / ArrowRight move a day, ArrowUp / ArrowDown a week (`columns`
- * days; 0 on a single row), Home / End to the row's ends. Days that are not buttons (blank cells) are skipped over.
- */
-export function moveDayFocus(event: { key: string; target: EventTarget; preventDefault: () => void }, root: HTMLElement | null, columns: number) {
-  const target = event.target as HTMLElement;
-  if (!root || !target.hasAttribute?.("data-calendar-day")) return;
-  const from = Number(target.getAttribute("data-calendar-day"));
-  const days = new Map(Array.from(root.querySelectorAll<HTMLElement>("[data-calendar-day]:not(:disabled)")).map((day) => [Number(day.getAttribute("data-calendar-day")), day]));
-  const last = Math.max(...days.keys());
-  const rowStart = from - (from % 7);
-  // Candidate grid indexes in the order to try: the first real day wins (blank cells are skipped).
-  const walk = (start: number, step: number, end: number) => { const out: number[] = []; for (let index = start; step > 0 ? index <= end : index >= end; index += step) out.push(index); return out; };
-  const order: Record<string, number[]> = {
-    ArrowLeft: walk(from - 1, -1, 0),
-    ArrowRight: walk(from + 1, 1, last),
-    ArrowUp: columns ? walk(from - columns, -columns, 0) : [],
-    ArrowDown: columns ? walk(from + columns, columns, last) : [],
-    Home: walk(rowStart, 1, rowStart + 6),
-    End: walk(rowStart + 6, -1, rowStart),
-  };
-  const next = (order[event.key] ?? []).map((index) => days.get(index)).find(Boolean);
-  if (!next) return;
-  event.preventDefault();
-  next.focus();
+  return calendarDevice(device, domBreakpoint, zen?.breakpoint);
 }
 
 /* ── .Primitives/Calendar/Event (16123:87) ───────────────────────────────────────────────────────────────────────── */
@@ -82,14 +53,14 @@ export interface CalendarEventProps extends Omit<ButtonHTMLAttributes<HTMLButton
  * fills Solid with `Color/Content/On-Colors`. All-day: Solid with the title in Caption/Bold On-Colors; Selected Rich.
  */
 export function CalendarEvent({ title, time, kind = "timed", color = "brand", selected = false, onClick, className, ref, ...rest }: CalendarEventProps) {
-  const allDay = kind === "all-day";
+  const model = calendarEventModel({ kind, color, selected, hasTime: Boolean(time) });
   const content = (
     <>
-      {!allDay && time ? <span className={join("zen-calendar-event__time", typographyStyles["Caption/Bold"])}>{time}</span> : null}
-      <span className={join("zen-calendar-event__title", typographyStyles[allDay ? "Caption/Bold" : "Caption/Medium"])}>{title}</span>
+      {model.showTime ? <span className={model.timeClass}>{time}</span> : null}
+      <span className={model.titleClass}>{title}</span>
     </>
   );
-  const shared = { className: join("zen-calendar-event", className), "data-color": color, "data-kind": kind, "data-selected": selected || undefined };
+  const shared = { className: join("zen-calendar-event", className), ...model.attributes };
   return onClick
     ? <button {...rest} {...shared} ref={ref as Ref<HTMLButtonElement>} type="button" onClick={onClick}>{content}</button>
     : <div {...(rest as HTMLAttributes<HTMLDivElement>)} {...shared} ref={ref as Ref<HTMLDivElement>}>{content}</div>;
@@ -124,21 +95,20 @@ export interface CalendarEventBlockProps extends Omit<ButtonHTMLAttributes<HTMLB
  * Time Caption/Regular Base. Selected: Solid fill, On-Colors text, no effect.
  */
 export function CalendarEventBlock({ title, time, showTime = true, titleLines = 2, color = "brand", selected = false, onClick, className, ref, ...rest }: CalendarEventBlockProps) {
+  const model = calendarEventBlockModel({ showTime, titleLines, color, selected, hasTime: Boolean(time) });
   const content = (
     <>
-      <span className={join("zen-calendar-block__title", typographyStyles["Caption/Bold"])}>{title}</span>
-      {showTime && time ? <span className={join("zen-calendar-block__time", typographyStyles["Caption/Regular"])}>{time}</span> : null}
+      <span className={model.titleClass}>{title}</span>
+      {model.showTime ? <span className={model.timeClass}>{time}</span> : null}
     </>
   );
-  const shared = { className: join("zen-calendar-block", className), "data-color": color, "data-selected": selected || undefined, "data-title-lines": titleLines === 1 ? 1 : undefined };
+  const shared = { className: join("zen-calendar-block", className), ...model.attributes };
   return onClick
     ? <button {...rest} {...shared} ref={ref as Ref<HTMLButtonElement>} type="button" onClick={onClick}>{content}</button>
     : <div {...(rest as HTMLAttributes<HTMLDivElement>)} {...shared} ref={ref as Ref<HTMLDivElement>}>{content}</div>;
 }
 
 /* ── .Primitives/Calendar/Date (16123:146) ───────────────────────────────────────────────────────────────────────── */
-
-const calendarDateSizes = ["medium", "large"] as const;
 
 export interface CalendarDateProps extends HTMLAttributes<HTMLSpanElement> {
   /** Figma Day: the day number. */
@@ -157,10 +127,10 @@ export interface CalendarDateProps extends HTMLAttributes<HTMLSpanElement> {
  * `Color/Background/Accent/Solid/Default` with `Color/Content/On-Accent/Default` — the only accent on a grid besides the
  * now line. Visual only: the views name the day on the control that holds it.
  */
-export function CalendarDate({ day, size: sizeProp = "md", state = "default", className, ref, ...rest }: CalendarDateProps) {
-  const size = scaleKey(sizeProp, calendarDateSizes);
+export function CalendarDate({ day, size = "md", state = "default", className, ref, ...rest }: CalendarDateProps) {
+  const model = calendarDateModel({ size, state });
   return (
-    <span {...rest} ref={ref} className={join("zen-calendar-date", typographyStyles[size === "large" ? "Heading/4" : "Body/Small/Medium"], className)} data-size={size} data-state={state}>
+    <span {...rest} ref={ref} className={join(model.className, className)} {...model.attributes}>
       {day}
     </span>
   );
@@ -222,8 +192,8 @@ export interface CalendarDayCellProps extends Omit<HTMLAttributes<HTMLDivElement
 export function CalendarDayCell({ day, label, state = "default", today = false, children, more = 0, onMoreClick, onSelect, focusable = true, dateProps, overrides, className, ref, ...rest }: CalendarDayCellProps) {
   const t = useZenLabels();
   const nest = useNested(overrides);
-  const dateState = state === "today" || today ? "today" : state === "outside" ? "muted" : "default";
-  const date = nest("Date", <CalendarDate day={day} state={dateState} />);
+  const model = calendarDayCellModel({ state, today, more, focusable }, t);
+  const date = nest("Date", <CalendarDate day={day} state={model.dateState} />);
   return (
     <div
       {...rest}
@@ -234,13 +204,13 @@ export function CalendarDayCell({ day, label, state = "default", today = false, 
       onClick={onSelect ? (event) => { rest.onClick?.(event); if (event.target === event.currentTarget) onSelect(); } : rest.onClick}
     >
       {onSelect
-        ? <button {...dateProps} type="button" className="zen-calendar-cell__date" aria-label={label} aria-pressed={state === "selected"} aria-current={dateState === "today" ? "date" : undefined} tabIndex={focusable ? 0 : -1} onClick={onSelect}>{date}</button>
+        ? <button {...dateProps} type="button" className="zen-calendar-cell__date" aria-label={label} {...model.dateButton} onClick={onSelect}>{date}</button>
         : <span className="zen-calendar-cell__date"><span aria-hidden={label ? true : undefined}>{date}</span>{label ? <VisuallyHidden>{label}</VisuallyHidden> : null}</span>}
-      {state === "outside" ? null : <div className="zen-calendar-cell__events">{children}</div>}
-      {more > 0 && state !== "outside"
+      {model.showEvents ? <div className="zen-calendar-cell__events">{children}</div> : null}
+      {model.more
         ? onMoreClick
-          ? <button type="button" className={join("zen-calendar-cell__more", typographyStyles["Caption/Medium"])} aria-label={t.showMoreEvents(more)} onClick={onMoreClick}>{t.moreEvents(more)}</button>
-          : <span className={join("zen-calendar-cell__more", typographyStyles["Caption/Medium"])}>{t.moreEvents(more)}</span>
+          ? <button type="button" className={model.more.className} aria-label={model.more.label} onClick={onMoreClick}>{model.more.text}</button>
+          : <span className={model.more.className}>{model.more.text}</span>
         : null}
     </div>
   );
@@ -279,21 +249,22 @@ export interface CalendarAgendaItemProps extends Omit<ButtonHTMLAttributes<HTMLB
  */
 export function CalendarAgendaItem({ start, end, title, meta, color = "brand", attendees, device = "desktop", onClick, overrides, className, ref, ...rest }: CalendarAgendaItemProps) {
   const nest = useNested(overrides);
+  const model = calendarAgendaItemModel({ color, device, attendees });
   const content = (
     <>
       <span className="zen-calendar-agenda-item__time">
-        <span className={join("zen-calendar-agenda-item__start", typographyStyles["Body/Small/Medium"])}>{start}</span>
-        {end ? <span className={join("zen-calendar-agenda-item__end", typographyStyles["Caption/Regular"])}>{end}</span> : null}
+        <span className={model.startClass}>{start}</span>
+        {end ? <span className={model.endClass}>{end}</span> : null}
       </span>
       <span className="zen-calendar-agenda-item__rule" aria-hidden="true" />
       <span className="zen-calendar-agenda-item__content">
-        <span className={join("zen-calendar-agenda-item__title", typographyStyles["Body/Base/Medium"])}>{title}</span>
-        {meta ? <span className={join("zen-calendar-agenda-item__meta", typographyStyles["Caption/Regular"])}>{meta}</span> : null}
+        <span className={model.titleClass}>{title}</span>
+        {meta ? <span className={model.metaClass}>{meta}</span> : null}
       </span>
-      {device === "desktop" && attendees?.length ? nest("Attendees", <AvatarStack className="zen-calendar-agenda-item__people" size="sm" background="subtle" max={3} showMore items={attendees} />) : null}
+      {model.showAttendees ? nest("Attendees", <AvatarStack className="zen-calendar-agenda-item__people" size="sm" background="subtle" max={3} showMore items={attendees ?? []} />) : null}
     </>
   );
-  const shared = { className: join("zen-calendar-agenda-item", className), "data-color": color, "data-device": device };
+  const shared = { className: join("zen-calendar-agenda-item", className), ...model.attributes };
   return onClick
     ? <button {...rest} {...shared} ref={ref as Ref<HTMLButtonElement>} type="button" onClick={onClick}>{content}</button>
     : <div {...(rest as HTMLAttributes<HTMLDivElement>)} {...shared} ref={ref as Ref<HTMLDivElement>}>{content}</div>;
@@ -323,11 +294,11 @@ export interface CalendarDayTileProps extends Omit<ButtonHTMLAttributes<HTMLButt
  * `Active/Accent/Subtle` on today, with no stroke (Figma updated 2026-10-26).
  */
 export function CalendarDayTile({ weekday, day, selected = false, today = false, label, className, ref, ...rest }: CalendarDayTileProps) {
+  const model = calendarDayTileModel({ selected, today });
   return (
-    <button {...rest} ref={ref} type="button" className={join("zen-calendar-tile", className)} data-selected={selected || undefined} data-today={today || undefined}
-      aria-pressed={selected} aria-current={today ? "date" : undefined} aria-label={label}>
-      <span className={join("zen-calendar-tile__weekday", typographyStyles["Caption/Medium"])}>{weekday}</span>
-      <span className={join("zen-calendar-tile__day", typographyStyles["Body/Base/Bold"])}>{day}</span>
+    <button {...rest} ref={ref} type="button" className={join("zen-calendar-tile", className)} {...model.attributes} aria-label={label}>
+      <span className={model.weekdayClass}>{weekday}</span>
+      <span className={model.dayClass}>{day}</span>
     </button>
   );
 }

@@ -79,3 +79,42 @@ export * from "./components/Chat/Chat";
 // Table with its cell primitives (TableText, TableMedia, TableTrend, TableBadges, TableTags, TableActions) and
 // tableEditorTypeFor; its editors and bulk-action bar stay internal, as in React.
 export * from "./components/Table/Table";
+// Wave 4, group 3: SheetTable with SheetCode, SheetKey and SheetKeys (its cells draw Table's TableText); VoiceRecorder and
+// AiVoiceConversation, and the useVoiceLevels composable.
+export * from "./components/SheetTable/SheetTable";
+export * from "./components/Voice/Voice";
+export * from "./components/Voice/useVoiceLevels";
+// Wave 4, group 4: ColorSwatch (a colour value's chip), ColorPicker (inline or a popover under a field, with colorFormats)
+// and CurvePreview.
+export * from "./components/ColorSwatch/ColorSwatch";
+export * from "./components/ColorPicker/ColorPicker";
+export * from "./components/CurvePreview/CurvePreview";
+// Wave 4, group 2: BadgeStatus (a progress-ring status badge); the PropertyField row with its value cells (PropertyText,
+// PropertySelect, PropertyStatus, PropertyDate, PropertyPeople, PropertyTags), whose pickers are a Popover or the
+// DatePicker.
+export * from "./components/BadgeStatus/BadgeStatus";
+export * from "./components/PropertyField/PropertyField";
+// Wave 4, group 5: DashboardHeader (Type=Main is a PageHeader); Shape with its paints, geometry, image fill and gradient
+// exports, as React's folder; SliderField.
+export * from "./components/DashboardHeader/DashboardHeader";
+export * from "./components/Shape/Shape";
+export * from "./components/SliderField/SliderField";
+// Wave 4, group 1: the Calendar primitives with useCalendarDevice and the folder's values and types (calendarColors,
+// calendarViews, calendarTitle, shiftPeriod, toDate) in Calendar.ts, then one file per React view.
+export * from "./components/Calendar/Calendar";
+export * from "./components/Calendar/CalendarToolbar";
+export * from "./components/Calendar/CalendarWeekStrip";
+export * from "./components/Calendar/CalendarMonth";
+export * from "./components/Calendar/CalendarTimeGrid";
+export * from "./components/Calendar/CalendarAgenda";
+// Wave 4, group 7: the Timeline primitives (Marker, Item, Milestone, Gantt-Bar, Gantt-Label; TimelineTone,
+// TimelineMarkerData) and the views (Activity, Milestones, Gantt) with their data types.
+export * from "./components/Timeline/Timeline";
+export * from "./components/Timeline/TimelineViews";
+// Wave 4, group 6: the Schedule primitives (Resource, Slot, Itinerary-Item, Hour-Label, Event-Card) with the folder's
+// data types in Schedule.ts, then one file per React view (Resource-Grid, Itinerary, Slot-Picker, Day-Planner).
+export * from "./components/Schedule/Schedule";
+export * from "./components/Schedule/ScheduleResourceGrid";
+export * from "./components/Schedule/ScheduleItinerary";
+export * from "./components/Schedule/ScheduleSlotPicker";
+export * from "./components/Schedule/ScheduleDayPlanner";

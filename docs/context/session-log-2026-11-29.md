@@ -187,6 +187,44 @@ trong Popover"), which had added Search/Default's 3px Focus/Neutral/Subtle ring.
   behaviour 0 (no focus warning: nothing to baseline), Studio E2E 478 works · 0 broken (B-41 on retry). Contact sheets
   search 390/1512 unchanged (searches at rest).
 
+## Code view P4, Vue wave 4 (tier L, branch zen/feat/vue-w4-20261129, for 0.2.0)
+
+The user decided through the supervisor: "Phát hành sau W3, W4 cho 0.2.0". 0.1.0 (waves 1–3) was published on 11-29
+(tag `vue-v0.1.0`). The user approved the 0.2.0 version in this session ("Yes, bump to 0.2.0"). Details are in plan §13,
+"W4 as built".
+- **Who did the work:** seven porting agents, then one emitter agent and one reviewer. This session integrated their
+  work.
+  - The supervisor asked that each agent take at most 3 components, so ColorField got an agent of its own.
+  - Calendar, Schedule and Timeline each kept one agent, because each is one folder whose parts belong together.
+- **Result:** 231 components match React: W1 41, W2 42, W3 98 and W4 49.
+  - The emitter now translates 497/497 all-ported examples, up from 346. Only the 8 `ai-ui` examples wait.
+  - React was unchanged by every move (snapshot compare).
+- **Fixed while integrating:**
+  - CI on #445 failed `icons:check` on 8 W3 `model.ts` files. They got the core icon import in commit 65b462cd on W3.
+    It was built from a scratch copy and written with git plumbing, so W4's checkout, where agents were working, was
+    not touched. Voice's model got the same import in W4.
+  - The harness reads a generated id inside a radio `name`, and reads every name of an `export type { … }` list.
+  - Part props: ScheduleResource and TimelineMarker pass their avatar and icon props through by name again.
+- **Review:**
+  - Vue's Gantt scroll watch is fixed.
+  - SliderField's refocus after a blur is fixed in React and Vue, with a CHANGELOG line and a test.
+  - A controlled ScheduleSlot now restores its radio group (`_shared/radio-group.ts`).
+- **Checks:** these pass: `vue:check`, `tsc`, `examples:check` (505/505), `icons:check`, `guidelines:check` and
+  `studio:selftest`.
+  - Behaviour tests: the first full `npm test` failed 9 of 1,610. All are fixed, and the re-run is green.
+    - The new SliderField test used Ctrl+A, which does not select all on macOS.
+    - The DashboardHeader playground did not import Search, and the Calendar playground did not import `CalendarView`.
+    - The language picker now reads "React and Vue are available".
+    - A W3 port bug: Vue's controlled SelectField wrote a `selected=""` attribute (Vue #6007), which React leaves
+      off. Vue now sets the select's `value` property after the render.
+    - A ColorField scenario clicked an outside target that the open picker covered.
+  - Gate (`--isolated`, the 68 UI files W4 changes, plus the calendar, schedule, timeline and other pages) PASS on
+    11-29:
+    - Vitest 99/99, 23 Figma contract suites, Studio E2E 479 works and 0 broken, Icons and Studio self-tests.
+    - Audit at 1512, 390 and 320, and dark mode: 0 errors. The 12 contact sheets show nothing wrong.
+    - One new focus warning on the popover page's Search. It comes from #449 (merged from main), so it was reported to
+      the supervisor for its owner.
+
 ## Unknown icon names: Constrain proportions, Duplicate, and the checks that missed them (tier S, Bug session)
 
 User: "Chỗ này không hiện icon?" (a screenshot of the Inspector's Constrain proportions tooltip over an empty pink

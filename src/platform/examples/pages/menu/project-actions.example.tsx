@@ -135,43 +135,9 @@ export default function ProjectActions() {
   const changeCreating = (next: boolean) => { setCreating(next); if (!next) newProject.reset(); };
   const changeSharing = (next: boolean) => { setSharing(next); if (!next) share.reset(); };
 
-  // The two screens of one studio page: the list of projects, and a project with its actions.
-  let header: ReactNode;
-  let body: ReactNode;
-  let overlays: ReactNode = null;
-  if (!project) {
-    const q = query.trim().toLowerCase();
-    const rows = shown.filter((item) => !q || `${item.name} ${item.client}`.toLowerCase().includes(q));
-    header = (
-      <AppShellHeader
-        // A root page: a Search narrows the projects in the top row; the page's Primary sits in the Main row.
-        leading={<Box width={320}><Search placeholder="Search projects" aria-label="Search projects" value={query} onValueChange={setQuery} clearable /></Box>}
-        actions={<StudioActions />}
-        main={<PageHeader title={<span ref={titleRef} tabIndex={-1}>Projects</span>} description={`${plural(shown.length, "project")} for Đìzai Studio and its clients`}
-          actions={<Button level="primary" startIcon="icon-plus-line" onClick={() => setCreating(true)}>New project</Button>} />}
-      />
-    );
-    body = rows.length ? (
-      // Rows on the Canvas: a ListBox at the Sidebar's elevation (Shadow).
-      <ListBox theme="shadow">
-        <List aria-label="Projects">
-          {rows.map((item) => (
-            <ListItem key={item.id} ref={item.id === fromId ? rowRef : undefined} tabIndex={item.id === fromId ? -1 : undefined}
-              title={item.name} caption={`${item.client} · ${timing(item)}`}
-              leading={<DockIcon icon={item.icon} theme={item.theme} background="subtle" />}
-              trailing={<BadgeStatus status={projectStep[item.status]} progress={projectProgress(item)}>{item.status}</BadgeStatus>}
-              onClick={() => open(item.id)} />
-          ))}
-        </List>
-      </ListBox>
-    ) : (
-      <EmptyState headingLevel={2} icon="icon-search-medium-line" title="No projects match" secondaryAction={{ label: "Clear search", onClick: () => setQuery("") }}>
-        No project or client has “{query.trim()}” in its name.
-      </EmptyState>
-    );
-  } else {
+  /** What a project's More menu does, and the Delete its dialog confirms. */
+  const projectActions = (project: ProjectState) => {
     const openTasks = openTasksOf(project.id);
-    const projectFiles = files.filter((file) => file.project === project.id);
     const copyLink = () => {
       void navigator.clipboard?.writeText(`https://zen.dizai.studio/projects/${project.id}`).catch(() => undefined);
       toast({ title: "Link copied" });
@@ -218,6 +184,47 @@ export default function ProjectActions() {
       { type: "separator" },
       { id: "delete", label: "Delete project", icon: "icon-trash-line", danger: true, onSelect: () => setDeleting(true) },
     ];
+    return { items, remove };
+  };
+
+  // The two screens of one studio page: the list of projects, and a project with its actions.
+  let header: ReactNode;
+  let body: ReactNode;
+  let overlays: ReactNode = null;
+  if (!project) {
+    const q = query.trim().toLowerCase();
+    const rows = shown.filter((item) => !q || `${item.name} ${item.client}`.toLowerCase().includes(q));
+    header = (
+      <AppShellHeader
+        // A root page: a Search narrows the projects in the top row; the page's Primary sits in the Main row.
+        leading={<Box width={320}><Search placeholder="Search projects" aria-label="Search projects" value={query} onValueChange={setQuery} clearable /></Box>}
+        actions={<StudioActions />}
+        main={<PageHeader title={<span ref={titleRef} tabIndex={-1}>Projects</span>} description={`${plural(shown.length, "project")} for Đìzai Studio and its clients`}
+          actions={<Button level="primary" startIcon="icon-plus-line" onClick={() => setCreating(true)}>New project</Button>} />}
+      />
+    );
+    body = rows.length ? (
+      // Rows on the Canvas: a ListBox at the Sidebar's elevation (Shadow).
+      <ListBox theme="shadow">
+        <List aria-label="Projects">
+          {rows.map((item) => (
+            <ListItem key={item.id} ref={item.id === fromId ? rowRef : undefined} tabIndex={item.id === fromId ? -1 : undefined}
+              title={item.name} caption={`${item.client} · ${timing(item)}`}
+              leading={<DockIcon icon={item.icon} theme={item.theme} background="subtle" />}
+              trailing={<BadgeStatus status={projectStep[item.status]} progress={projectProgress(item)}>{item.status}</BadgeStatus>}
+              onClick={() => open(item.id)} />
+          ))}
+        </List>
+      </ListBox>
+    ) : (
+      <EmptyState headingLevel={2} icon="icon-search-medium-line" title="No projects match" secondaryAction={{ label: "Clear search", onClick: () => setQuery("") }}>
+        No project or client has “{query.trim()}” in its name.
+      </EmptyState>
+    );
+  } else {
+    const openTasks = openTasksOf(project.id);
+    const projectFiles = files.filter((file) => file.project === project.id);
+    const actions = projectActions(project);
     header = (
       <AppShellHeader
         // The trail starts at a Sub level beside the collapse toggle; Projects goes back to the list.
@@ -230,7 +237,7 @@ export default function ProjectActions() {
             description={`Led by ${people[project.lead].name} · ${timing(project)}`}
             actions={<>
               <Button level="tertiary" startIcon="icon-user-plus-line" onClick={() => setSharing(true)}>Share</Button>
-              <Menu align="end" items={items}
+              <Menu align="end" items={actions.items}
                 trigger={<IconButton ref={moreRef} level="tertiary" size="md" icon="icon-dots-horizontal-line" aria-label={`More actions for ${project.name}`} />} />
             </>} />
         )}
@@ -322,7 +329,7 @@ export default function ProjectActions() {
         </ModalForm>
         <Dialog open={deleting} onOpenChange={setDeleting} theme="negative" title={`Delete ${project.name}?`}
           description={`Its ${plural(tasks.filter((task) => task.project === project.id).length, "task")}, files and invoices are removed for everyone. This can't be undone.`}
-          primaryAction={{ label: "Delete project", level: "danger", onClick: remove }} secondaryAction={{ label: "Cancel" }} />
+          primaryAction={{ label: "Delete project", level: "danger", onClick: actions.remove }} secondaryAction={{ label: "Cancel" }} />
       </>
     );
   }
