@@ -582,6 +582,9 @@ export const Bad = () => <>
   <Icon name="icon-close-line" />
   {/* expect: icon/unknown-name */}
   <IconButton icon="icon-delete-bin-line" aria-label="Delete draft" level="tertiary" onClick={remove} />
+  {/* A name inside the prop's expression counts too (Studio's Constrain proportions, 2026-11-29). */}
+  {/* expect: icon/unknown-name */}
+  <IconButton icon={locked ? "icon-link-03-line" : "icon-link-broken-01-line"} aria-label="Constrain proportions" aria-pressed={locked} level="tertiary" onClick={toggle} />
   {/* expect: icon-button/needs-action */}
   <IconButton icon="icon-share-01-line" aria-label="Share" level="tertiary" />
   {/* Size rules read both spellings (short sm/md… and Figma small/medium…). */}
