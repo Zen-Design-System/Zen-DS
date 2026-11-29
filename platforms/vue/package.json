@@ -1,6 +1,6 @@
 {
   "name": "@zen-ds/vue",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Zen Design System for Vue 3: native components on the same markup and styles.css as @zen-ds/react (wave 1).",
   "license": "SEE LICENSE IN dist/LICENSE.md",
   "type": "module",

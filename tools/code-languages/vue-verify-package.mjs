@@ -75,7 +75,8 @@ const code = shipped.filter((file) => /\.(js|d\.ts)$/.test(file));
 const outside = code.flatMap((file) => {
   // Comments out: a doc comment may quote an import (`import "@zen-ds/react/icons/all"` in the icon registry's).
   const text = fs.readFileSync(path.join(pkgDir, file), "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
-  return [...text.matchAll(/(?:from\s*|import\s*\(\s*|import\s+)(["'])([^"']+)\1/g)].map((match) => match[2])
+  // `from` / `import` as keywords only: not the end of a name such as `"--zen-schedule-from": from` (Schedule's CSS var).
+  return [...text.matchAll(/(?<![\w$.-])(?:from\s*|import\s*\(\s*|import\s+)(["'])([^"']+)\1/g)].map((match) => match[2])
     .filter((specifier) => specifier.startsWith(".") ? !path.resolve(path.dirname(path.join(pkgDir, file)), specifier).startsWith(pkgDir + path.sep) : !/^vue($|\/)/.test(specifier))
     .map((specifier) => `${file}: ${specifier}`);
 });

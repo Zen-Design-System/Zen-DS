@@ -1,9 +1,9 @@
-import { useId, useState, type ReactNode } from "react";
+import { useId, useState, type ReactElement, type ReactNode } from "react";
 import {
   AppShell, AppShellAccount, AppShellHeader, Avatar, Badge, BadgeStatus, Breadcrumbs, Card, DescriptionList, DockIcon, EmptyState, FileIcon, Grid, Heading,
   IconButton, InputField, Link, List, ListBox, ListItem, Menu, ModalForm, PageHeader, Sidebar, Stack, Text, fileIconFormatOf, plural, useFormState,
   useToast, useZen,
-  type BadgeTheme, type BreadcrumbItemData, type IconName, type SidebarItem, type SidebarSection,
+  type BadgeTheme, type BreadcrumbItemData, type DescriptionListItem, type IconName, type SidebarItem, type SidebarSection,
 } from "@zen-ds/react";
 import {
   activity, daysFromToday, files, formatBytes, formatDate, formatDay, formatDue, formatMoney, formatRelative, initials, invoiceStatusTheme, invoices, me,
@@ -53,7 +53,10 @@ function RowCard({ label, rows, heading = false, seeAll }: { label: string; rows
       </Stack>
     ) : undefined}>
       <List aria-label={heading ? undefined : label} aria-labelledby={heading ? headingId : undefined}>
-        {rows.map(({ id, trailing, ...row }) => <ListItem key={id} as="li" titleLines={2} {...row} trailing={narrow ? undefined : trailing} />)}
+        {rows.map((row) => (
+          <ListItem key={row.id} as="li" titleLines={2} title={row.title} caption={row.caption} leading={row.leading}
+            trailing={narrow ? undefined : row.trailing} onClick={row.onClick} />
+        ))}
       </List>
     </ListBox>
   );
@@ -61,7 +64,7 @@ function RowCard({ label, rows, heading = false, seeAll }: { label: string; rows
 /** Two sections side by side on a wide page, one above the other in a narrow window. */
 const Pair = ({ children }: { children: ReactNode }) => <Grid columns={2} stackBelow={720} gap="md" align="start">{children}</Grid>;
 /** Cards take the Pale border too, like the ListBox beside them. */
-const detailsCard = (items: { term: string; description: ReactNode }[]) => <Card theme="border"><DescriptionList items={items} /></Card>;
+const detailsCard = (items: DescriptionListItem[]) => <Card theme="border"><DescriptionList items={items} /></Card>;
 
 // ——— The page in the header ——————————————————————————————————————————————————————————————————————————
 /** A crumb of the header’s trail; `go` opens its page. */
@@ -116,7 +119,7 @@ const filesOf = (projectId: string) => files.filter((f) => f.project === project
 const dueThisWeek = tasks.filter((t) => t.status !== "Done" && t.due <= daysFromToday(7)).sort((a, b) => +a.due - +b.due).slice(0, 5);
 
 // ——— The workspaces ————————————————————————————————————————————————————————————————————————————————
-type Workspace = { id: string; label: string; mark: ReactNode; sections: SidebarSection[]; members: number; role: string };
+type Workspace = { id: string; label: string; mark: ReactElement; sections: SidebarSection[]; members: number; role: string };
 const nav = (id: string, label: string, icon: IconName, extra: Partial<SidebarItem> = {}): SidebarItem => ({ id, label, icon, ...extra });
 const baseWorkspaces: Workspace[] = [
   { id: "ws-dizai", label: studio.name, mark: <Avatar size="medium" shape="square" theme="photo" src={studio.logo} alt="" />, members: workspacePlan.seats, role: "Admin",

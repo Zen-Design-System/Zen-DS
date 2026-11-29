@@ -23,18 +23,6 @@ const notHere = (label: string) => ({ title: `${label} isn't part of this exampl
 
 type Toast = ReturnType<typeof useToast>["toast"];
 
-/** Notifications: the count clears once they are read, and the toast names the latest. */
-function useNotifications() {
-  const { toast } = useToast();
-  const [count, setCount] = useState(unread.length);
-  const latest = unread[0];
-  const read = () => {
-    setCount(0);
-    toast({ title: count ? plural(count, "new notification") : "You're all caught up", children: `${people[latest.actor].name} ${latest.verb} ${latest.object} · ${formatRelative(latest.at)}` });
-  };
-  return { count, read };
-}
-
 /** The account's menu: last in the desktop top row, last of the Top Navigation's actions under 1024. */
 const accountMenu = (toast: Toast): MenuEntry[] => [
   { id: "profile", label: "Your profile", icon: "icon-user-circle-line", onSelect: () => toast({ title: me.name, children: `${me.role} · ${me.location}` }) },
@@ -50,7 +38,7 @@ const goTo = (toast: Toast) => (id: string) => { if (id !== "projects") toast(no
  * The desktop header (from 1024): the logo and the places in the top row with the notifications and the account, the
  * PageHeader with the one Primary in the Main row. Narrower, the shell draws its phone parts instead (see below).
  */
-function ProjectsHeader({ count, notifications, onNewProject }: { count: number; notifications: ReturnType<typeof useNotifications>; onNewProject: () => void }) {
+function ProjectsHeader({ count, unreadCount, onReadNotifications, onNewProject }: { count: number; unreadCount: number; onReadNotifications: () => void; onNewProject: () => void }) {
   const { toast } = useToast();
   return (
     <AppShellHeader
@@ -62,7 +50,7 @@ function ProjectsHeader({ count, notifications, onNewProject }: { count: number;
       )}
       actions={(
         <>
-          <AppShellAction icon="icon-bell-01-line" aria-label="Notifications" count={notifications.count} onClick={notifications.read} />
+          <AppShellAction icon="icon-bell-01-line" aria-label="Notifications" count={unreadCount} onClick={onReadNotifications} />
           <Menu align="end" trigger={<AppShellAccount name={me.name} src={me.photo} />} items={accountMenu(toast)} />
         </>
       )}
@@ -88,7 +76,13 @@ export default function ProjectPanels({ docked = true }: { docked?: boolean }) {
   const [list, setList] = useState<ProjectRow[]>(projects);
   const [filter, setFilter] = useState("all");
   const [creating, setCreating] = useState(false);
-  const notifications = useNotifications();
+  // Notifications: the count clears once they are read, and the toast names the latest.
+  const [unreadCount, setUnreadCount] = useState(unread.length);
+  const readNotifications = () => {
+    const latest = unread[0];
+    setUnreadCount(0);
+    toast({ title: unreadCount ? plural(unreadCount, "new notification") : "You're all caught up", children: `${people[latest.actor].name} ${latest.verb} ${latest.object} · ${formatRelative(latest.at)}` });
+  };
   // In a phone-wide window a row's status joins its caption, so no title is cut.
   const compact = useZen()?.breakpoint === "mobile";
   // Docked beside the list, the first project's details are open from the start. A Modal never opens by itself, so a
@@ -163,11 +157,11 @@ export default function ProjectPanels({ docked = true }: { docked?: boolean }) {
           Under 1024 the same shell draws its phone parts: the Top Navigation (large title, New project, notifications,
           the account) and the places in the Bottom Navigation, as a phone app does. */}
       <AppShell pattern="top-bar"
-        header={<ProjectsHeader count={list.length} notifications={notifications} onNewProject={() => setCreating(true)} />}
+        header={<ProjectsHeader count={list.length} unreadCount={unreadCount} onReadNotifications={readNotifications} onNewProject={() => setCreating(true)} />}
         topNavigation={(
           <TopNavigation title="Projects" largeTitle="Projects" trailing={[
             { icon: "icon-plus-line", label: "New project", onClick: () => setCreating(true) },
-            { icon: "icon-bell-01-line", label: "Notifications", dot: notifications.count > 0, onClick: notifications.read },
+            { icon: "icon-bell-01-line", label: "Notifications", dot: unreadCount > 0, onClick: readNotifications },
             { icon: "icon-user-circle-line", label: "Account", menu: accountMenu(toast) },
           ]} />
         )}

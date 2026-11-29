@@ -23,6 +23,7 @@ export { ControlBarSelectItem, InputConditionItem, InputConditions, InputContent
 export { SelectField, type SelectFieldOption } from "./SelectField";
 export { AutocompleteField, type AutocompleteOption } from "./AutocompleteField";
 export { DateField } from "./DateField";
+export { ColorField } from "./ColorField";
 export { RichTextEditorBar, RichTextField } from "./RichText";
 
 /** TextAreaField has no `layout` (Figma's Text-Area is always stacked). */

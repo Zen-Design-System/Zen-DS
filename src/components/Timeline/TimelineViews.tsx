@@ -1,14 +1,15 @@
 import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type HTMLAttributes, type ReactNode, type Ref } from "react";
 import { CalendarNowLine, useCalendarDevice, type CalendarColor, type CalendarDevice } from "../Calendar";
-import { addDays, dayKey, formatShortDate, formatTime, startOfDay, startOfWeek, toDate, toDateOr, type CalendarDateInput } from "../Calendar/calendarDates";
+import { startOfDay, toDateOr, type CalendarDateInput } from "../Calendar/calendarDates";
 import { useMergedRefs } from "../_shared/merge-refs";
 import { useNested, type NestedOverrides } from "../_shared/nested";
 import { useZenLabels, useZenLocale } from "../_shared/zen-context";
-import { typographyStyles } from "../../tokens/typography.generated";
 import { TimelineGanttBar, TimelineGanttLabel, TimelineItem, TimelineMilestone, type TimelineMarkerData } from "./Timeline";
+import {
+  timelineActivityDays, timelineEntryTime, timelineGanttGroups, timelineGanttModel, timelineGanttScrollLeft, timelineGanttToggle, timelineKicker,
+  timelineKickerClass, timelineMilestonesModel,
+} from "./model";
 import "./timeline.css";
-
-const DAY = 86_400_000;
 
 /* ── Timeline/Activity (16131:1311) ──────────────────────────────────────────────────────────────────────────────── */
 
@@ -57,24 +58,19 @@ export function TimelineActivity({ entries, today: todayProp, size = "md", devic
   const mergedRef = useMergedRefs(rootRef, ref);
   const device = useCalendarDevice(deviceProp, rootRef);
   const today = toDateOr(todayProp) ?? new Date();
-  const groups = useMemo(() => {
-    const read = entries.map((entry) => ({ entry, at: toDate(entry.at) })).sort((a, b) => b.at.getTime() - a.at.getTime());
-    const byDay = new Map<number, typeof read>();
-    for (const item of read) { const key = dayKey(item.at); byDay.set(key, [...(byDay.get(key) ?? []), item]); }
-    return [...byDay.entries()].map(([key, items]) => ({ day: new Date(key), items }));
-  }, [entries]);
-  const kicker = (day: Date) => dayKey(day) === dayKey(today) ? t.today : dayKey(day) === dayKey(addDays(today, -1)) ? t.yesterday : formatShortDate(day, locale);
+  const groups = useMemo(() => timelineActivityDays(entries), [entries]);
+  const kicker = (day: Date) => timelineKicker(day, today, locale, t);
   return (
     <div {...rest} ref={mergedRef} className={["zen-timeline-activity", className].filter(Boolean).join(" ")} data-device={device}>
       {groups.map(({ day, items }) => {
         const label = kicker(day);
         return (
           <section key={day.toISOString()} className="zen-timeline-activity__day" aria-label={label}>
-            <span className={["zen-timeline-activity__kicker", typographyStyles["Body/Small/Bold"]].join(" ")} aria-hidden="true">{label}</span>
+            <span className={timelineKickerClass} aria-hidden="true">{label}</span>
             <ul className="zen-timeline-activity__items" role="list">
               {items.map(({ entry, at }, index) => (
                 <li key={entry.id}>
-                  {nest("Item", <TimelineItem size={size} actor={entry.actor} title={entry.title} time={formatTime(at, locale)} description={entry.description} attachment={entry.attachment} marker={entry.marker} connector={index < items.length - 1} />, entry.id)}
+                  {nest("Item", <TimelineItem size={size} actor={entry.actor} title={entry.title} time={timelineEntryTime(at, locale)} description={entry.description} attachment={entry.attachment} marker={entry.marker} connector={index < items.length - 1} />, entry.id)}
                 </li>
               ))}
             </ul>
@@ -109,10 +105,6 @@ export interface TimelineMilestonesProps extends HTMLAttributes<HTMLOListElement
   ref?: Ref<HTMLOListElement>;
 }
 
-/** The narrowest a milestone gets in a row (its title's longest word and padding): a narrower box stacks the milestones
- * in a column, as a phone does, instead of squeezing their titles. */
-const MIN_MILESTONE = 96;
-
 /**
  * Figma `Timeline/Milestones` (16132:777): a row (desktop, Horizontal) or a column (phone, Vertical) of
  * `.Primitives/Timeline/Milestone` — Done ones in Accent, exactly one Current (with its description), the rest
@@ -124,10 +116,7 @@ export function TimelineMilestones({ milestones, today: todayProp, currentId, de
   const rootRef = useRef<HTMLOListElement>(null);
   const mergedRef = useMergedRefs(rootRef, ref);
   const device = useCalendarDevice(deviceProp, rootRef as never);
-  const today = startOfDay(toDateOr(todayProp) ?? new Date());
-  const read = milestones.map((milestone) => ({ milestone, date: toDate(milestone.date) }));
-  const current = currentId ?? read.find((item) => dayKey(item.date) >= dayKey(today))?.milestone.id;
-  const currentIndex = read.findIndex((item) => item.milestone.id === current);
+  const today = toDateOr(todayProp) ?? new Date();
   const [width, setWidth] = useState(0);
   useLayoutEffect(() => {
     const node = rootRef.current;
@@ -138,18 +127,14 @@ export function TimelineMilestones({ milestones, today: todayProp, currentId, de
     observer.observe(node);
     return () => observer.disconnect();
   }, []);
-  const row = device === "desktop" && !(width > 0 && width / Math.max(1, read.length) < MIN_MILESTONE);
+  const model = timelineMilestonesModel({ milestones, today, currentId, device, width, locale });
   return (
-    <ol {...rest} ref={mergedRef} className={["zen-timeline-milestones", className].filter(Boolean).join(" ")} data-device={device} data-layout={row ? "row" : "column"}>
-      {read.map(({ milestone, date }, index) => {
-        const status = index === currentIndex ? "current" : currentIndex < 0 || index < currentIndex ? "done" : "upcoming";
-        return (
-          <li key={milestone.id}>
-            <TimelineMilestone orientation={row ? "horizontal" : "vertical"} status={status} date={new Intl.DateTimeFormat(locale, { month: "short", day: "numeric" }).format(date)}
-              title={milestone.title} description={status === "current" ? milestone.description : undefined} connector={index < read.length - 1} />
-          </li>
-        );
-      })}
+    <ol {...rest} ref={mergedRef} className={["zen-timeline-milestones", className].filter(Boolean).join(" ")} data-device={device} data-layout={model.layout}>
+      {model.items.map(({ milestone, status, date, description, connector }) => (
+        <li key={milestone.id}>
+          <TimelineMilestone orientation={model.orientation} status={status} date={date} title={milestone.title} description={description} connector={connector} />
+        </li>
+      ))}
     </ol>
   );
 }
@@ -200,9 +185,6 @@ export interface TimelineGanttProps extends HTMLAttributes<HTMLDivElement> {
   ref?: Ref<HTMLDivElement>;
 }
 
-const TASK_COLUMN = { desktop: 240, mobile: 128 } as const;
-const VISIBLE_WEEKS = { desktop: 9, mobile: 3 } as const;
-
 /**
  * Figma `Timeline/Gantt` (16136:859): a Border box (`Color/Background/Surface/Default`, 1px Pale, Corner-Radius/Base,
  * clipped) — a 40px header ("Tasks" and the week starts, Caption/Medium Neutral/Light) over a task column of
@@ -226,20 +208,7 @@ export function TimelineGantt({ groups, start: startProp, weeks = 9, today: toda
   const mobile = device === "mobile";
   const today = startOfDay(toDateOr(todayProp) ?? new Date());
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(() => new Set(defaultCollapsed));
-  const read = useMemo(() => groups.map((group) => {
-    const tasks = group.tasks.map((task) => {
-      const from = startOfDay(toDate(task.start));
-      const to = task.kind === "milestone" ? addDays(from, 1) : task.end ? toDate(task.end) : addDays(from, 1);
-      return { task, from, to };
-    });
-    const from = tasks.length ? new Date(Math.min(...tasks.map((item) => item.from.getTime()))) : today;
-    const to = tasks.length ? new Date(Math.max(...tasks.map((item) => item.to.getTime()))) : today;
-    return { group, tasks, from, to };
-  }), [groups, today.getTime()]); // eslint-disable-line react-hooks/exhaustive-deps
-  const earliest = read.length ? new Date(Math.min(...read.map((item) => item.from.getTime()))) : today;
-  const scaleStart = startOfWeek(toDateOr(startProp) ?? earliest);
-  const weekStarts = Array.from({ length: Math.max(1, weeks) }, (_, index) => addDays(scaleStart, index * 7));
-  const visible = Math.min(weekStarts.length, VISIBLE_WEEKS[device]);
+  const plan = useMemo(() => timelineGanttGroups(groups, today), [groups, today.getTime()]); // eslint-disable-line react-hooks/exhaustive-deps
   const [width, setWidth] = useState(0);
   useLayoutEffect(() => {
     const node = scrollRef.current;
@@ -250,63 +219,47 @@ export function TimelineGantt({ groups, start: startProp, weeks = 9, today: toda
     observer.observe(node);
     return () => observer.disconnect();
   }, []);
-  const taskColumn = TASK_COLUMN[device];
-  const week = Math.max(56, ((width || taskColumn + visible * 98) - taskColumn) / visible);
-  const days = (date: Date) => (startOfDay(date).getTime() - scaleStart.getTime()) / DAY;
-  const todayAt = days(today);
-  const todayInside = todayAt >= 0 && todayAt <= weekStarts.length * 7;
+  const gantt = timelineGanttModel({ plan, start: startProp, weeks, today, device, width, collapsed, locale });
+  const { weekStarts, week, todayAt, todayInside } = gantt;
   // A phone opens at today's week (else the plan's start, the scale's first column).
   useLayoutEffect(() => {
     const node = scrollRef.current;
-    if (!node || !mobile || !todayInside || !width) return;
-    node.scrollLeft = Math.max(0, Math.floor(todayAt / 7) * week);
+    const left = timelineGanttScrollLeft({ mobile, todayInside, width, todayAt, week });
+    if (!node || left === null) return;
+    node.scrollLeft = left;
   }, [mobile, week]); // eslint-disable-line react-hooks/exhaustive-deps
-  const bar = (key: string, from: Date, to: Date, element: (style: CSSProperties) => ReactNode) => {
-    const left = days(from);
-    const span = Math.max(0, (to.getTime() - from.getTime()) / DAY);
-    return element({ "--zen-timeline-from": left, "--zen-timeline-span": span } as CSSProperties);
-  };
-  const rows: ReactNode[] = [];
-  for (const { group, tasks, from, to } of read) {
-    const open = !collapsed.has(group.id);
-    rows.push(
-      <div key={group.id} className="zen-timeline-gantt__row" role="row">
-        <div className="zen-timeline-gantt__label" role="rowheader">
-          {nest("Label", <TimelineGanttLabel level="group" name={group.name} expanded={open} onToggle={() => setCollapsed((previous) => { const next = new Set(previous); if (next.has(group.id)) next.delete(group.id); else next.add(group.id); return next; })} />, group.id)}
-        </div>
-        <div className="zen-timeline-gantt__track" role="cell">
-          {weekStarts.map((weekStart) => <span key={weekStart.toISOString()} className="zen-timeline-gantt__cell" aria-hidden="true" />)}
-          {bar(group.id, from, to, (style) => nest("Bar", <TimelineGanttBar className="zen-timeline-gantt__bar" style={style} kind="summary" title={group.name} aria-hidden="true" />, group.id))}
-        </div>
-      </div>,
-    );
-    if (!open) continue;
-    for (const { task, from: taskFrom, to: taskTo } of tasks) {
-      const milestone = task.kind === "milestone";
-      const name = `${task.name}, ${new Intl.DateTimeFormat(locale, { month: "short", day: "numeric" }).format(taskFrom)}${milestone ? "" : ` – ${new Intl.DateTimeFormat(locale, { month: "short", day: "numeric" }).format(addDays(taskTo, -1))}`}`;
-      rows.push(
-        <div key={task.id} className="zen-timeline-gantt__row" role="row">
-          <div className="zen-timeline-gantt__label" role="rowheader">{nest("Label", <TimelineGanttLabel level="task" name={task.name} assignee={mobile ? undefined : task.assignee} />, task.id)}</div>
-          <div className="zen-timeline-gantt__track" role="cell">
-            {weekStarts.map((weekStart) => <span key={weekStart.toISOString()} className="zen-timeline-gantt__cell" aria-hidden="true" />)}
-            {bar(task.id, taskFrom, taskTo, (barStyle) => nest("Bar", (
-              <TimelineGanttBar className="zen-timeline-gantt__bar" style={barStyle} kind={milestone ? "milestone" : "task"} color={task.color} title={task.name} hideTitle={milestone && mobile}
-                aria-label={name} onClick={onTaskClick ? (click) => onTaskClick(task, click.currentTarget) : undefined} />
-            ), task.id))}
-          </div>
-        </div>,
-      );
-    }
-  }
-  const vars = { "--zen-timeline-task-column": `${taskColumn}px`, "--zen-timeline-week": `${week}px`, "--zen-timeline-weeks": weekStarts.length } as CSSProperties;
+  const cells = weekStarts.map((weekStart) => <span key={weekStart.key} className="zen-timeline-gantt__cell" aria-hidden="true" />);
+  const rows: ReactNode[] = gantt.rows.map((row) => (row.level === "group" ? (
+    <div key={row.key} className="zen-timeline-gantt__row" role="row">
+      <div className="zen-timeline-gantt__label" role="rowheader">
+        {nest("Label", <TimelineGanttLabel level="group" name={row.group.name} expanded={row.open} onToggle={() => setCollapsed((previous) => timelineGanttToggle(previous, row.group.id))} />, row.group.id)}
+      </div>
+      <div className="zen-timeline-gantt__track" role="cell">
+        {cells}
+        {nest("Bar", <TimelineGanttBar className="zen-timeline-gantt__bar" style={row.bar as CSSProperties} kind="summary" title={row.group.name} aria-hidden="true" />, row.group.id)}
+      </div>
+    </div>
+  ) : (
+    <div key={row.key} className="zen-timeline-gantt__row" role="row">
+      <div className="zen-timeline-gantt__label" role="rowheader">{nest("Label", <TimelineGanttLabel level="task" name={row.task.name} assignee={mobile ? undefined : row.task.assignee} />, row.task.id)}</div>
+      <div className="zen-timeline-gantt__track" role="cell">
+        {cells}
+        {nest("Bar", (
+          <TimelineGanttBar className="zen-timeline-gantt__bar" style={row.bar as CSSProperties} kind={row.milestone ? "milestone" : "task"} color={row.task.color} title={row.task.name} hideTitle={row.milestone && mobile}
+            aria-label={row.name} onClick={onTaskClick ? (click) => onTaskClick(row.task, click.currentTarget) : undefined} />
+        ), row.task.id)}
+      </div>
+    </div>
+  )));
+  const vars = gantt.vars as CSSProperties;
   return (
     <div {...rest} ref={mergedRef} className={["zen-timeline-gantt", className].filter(Boolean).join(" ")} data-device={device} style={{ ...vars, ...style }}>
       <span className="zen-timeline-gantt__sizer" aria-hidden="true" />
       <div ref={scrollRef} className="zen-timeline-gantt__scroll">
         <div className="zen-timeline-gantt__table" role="table" aria-label={ariaLabel ?? t.tasks}>
           <div className="zen-timeline-gantt__header" role="row">
-            <span className={["zen-timeline-gantt__corner", typographyStyles["Caption/Medium"]].join(" ")} role="columnheader">{t.tasks}</span>
-            {weekStarts.map((weekStart) => <span key={weekStart.toISOString()} role="columnheader" className={["zen-timeline-gantt__scale", typographyStyles["Caption/Medium"]].join(" ")}>{new Intl.DateTimeFormat(locale, { month: "short", day: "numeric" }).format(weekStart)}</span>)}
+            <span className={gantt.cornerClass} role="columnheader">{t.tasks}</span>
+            {weekStarts.map((weekStart) => <span key={weekStart.key} role="columnheader" className={gantt.scaleClass}>{weekStart.label}</span>)}
           </div>
           <div className="zen-timeline-gantt__body" role="rowgroup">
             {rows}

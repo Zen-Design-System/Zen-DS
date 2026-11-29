@@ -4,9 +4,9 @@ import { Segmented } from "../Segmented";
 import { useNested, type NestedOverrides } from "../_shared/nested";
 import { useMergedRefs } from "../_shared/merge-refs";
 import { useZenLabels, useZenLocale } from "../_shared/zen-context";
-import { typographyStyles } from "../../tokens/typography.generated";
 import { useCalendarDevice, type CalendarDevice } from "./Calendar";
-import { addDays, calendarTitle, dayKey, startOfDay, startOfWeek, toDateOr, type CalendarDateInput, type CalendarView } from "./calendarDates";
+import { toDateOr, type CalendarDateInput, type CalendarView } from "./calendarDates";
+import { calendarToolbarModel } from "./model";
 import "./calendar.css";
 import "../Icon/core";
 
@@ -63,25 +63,19 @@ export function CalendarToolbar({ title, date: dateProp, today: todayProp, title
   const mergedRef = useMergedRefs(rootRef, ref);
   const device = useCalendarDevice(deviceProp, rootRef);
   const mobile = device === "mobile";
-  const date = toDateOr(dateProp);
-  const today = toDateOr(todayProp) ?? new Date();
-  const period = mobile && view === "week" ? "3-day" : view;
-  const showsToday = date ? inPeriod(today, date, period) : false;
-  const size = mobile ? "md" : "sm";
+  const bar = calendarToolbarModel({ date: toDateOr(dateProp), today: toDateOr(todayProp) ?? new Date(), view, mobile, locale }, t);
+  const size = bar.size;
   const Heading = `h${titleLevel}` as const;
-  const unit = view === "month" ? "month" : view === "week" || view === "agenda" ? "week" : "day";
-  const previousLabel = unit === "month" ? t.previousMonth : unit === "week" ? t.previousWeek : t.previousDay;
-  const nextLabel = unit === "month" ? t.nextMonth : unit === "week" ? t.nextWeek : t.nextDay;
   const heading = (
-    <Heading className={["zen-calendar-toolbar__title", typographyStyles["Heading/3"]].join(" ")} aria-live="polite">
-      {title ?? (date ? calendarTitle(date, period, locale, { short: mobile }) : null)}
+    <Heading className={bar.titleClass} aria-live="polite">
+      {title ?? bar.title}
     </Heading>
   );
-  const todayButton = onToday ? nest("Today", <Button appearance="main" level="tertiary" size={size} onClick={onToday} disabled={showsToday}>{t.today}</Button>) : null;
+  const todayButton = onToday ? nest("Today", <Button appearance="main" level="tertiary" size={size} onClick={onToday} disabled={bar.showsToday}>{t.today}</Button>) : null;
   const arrows = (
     <div className="zen-calendar-toolbar__arrows">
-      {nest("Previous", <IconButton appearance="main" level="tertiary" size={size} icon="icon-chevron-left-line-small" aria-label={previousLabel} onClick={onPrevious} disabled={!onPrevious} />)}
-      {nest("Next", <IconButton appearance="main" level="tertiary" size={size} icon="icon-chevron-right-line-small" aria-label={nextLabel} onClick={onNext} disabled={!onNext} />)}
+      {nest("Previous", <IconButton appearance="main" level="tertiary" size={size} icon="icon-chevron-left-line-small" aria-label={bar.previousLabel} onClick={onPrevious} disabled={!onPrevious} />)}
+      {nest("Next", <IconButton appearance="main" level="tertiary" size={size} icon="icon-chevron-right-line-small" aria-label={bar.nextLabel} onClick={onNext} disabled={!onNext} />)}
     </div>
   );
   const switcher = views.length ? nest("View", (
@@ -113,12 +107,4 @@ export function CalendarToolbar({ title, date: dateProp, today: todayProp, title
       )}
     </div>
   );
-}
-
-/** Whether `day` falls in the period `view` shows around `date` (the month, the week, the three days, the day). */
-function inPeriod(day: Date, date: Date, view: CalendarView) {
-  if (view === "month") return day.getFullYear() === date.getFullYear() && day.getMonth() === date.getMonth();
-  if (view === "week" || view === "agenda") return dayKey(startOfWeek(day)) === dayKey(startOfWeek(date));
-  if (view === "3-day") return dayKey(day) >= dayKey(addDays(startOfDay(date), -1)) && dayKey(day) <= dayKey(addDays(startOfDay(date), 1));
-  return dayKey(day) === dayKey(date);
 }
