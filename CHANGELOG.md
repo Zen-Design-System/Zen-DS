@@ -29,6 +29,10 @@ How to maintain it:
   Code view shows Vue for 497 examples, up from 346.
 - SliderField: leaving the typed number for another field (a click, Tab) applies it and leaves focus there; before, the
   slider took focus back a frame later. Enter and Escape still return focus to the slider.
+- Zen Studio: the Inspector's Constrain proportions button shows its link icon when on (it named an icon that does not
+  exist), and a data slot's Duplicate item shows its copy icon.
+- Usage harness: `icon/unknown-name` also reads the icon names inside an icon prop's expression
+  (`icon={on ? "…" : "…"}`), and `npm run icons:check` fails on any icon name in the repo's sources that does not exist.
 - Zen Studio: a selection shows no name tag or size pill unless ⌥ is held, so the canvas stays calm; a resize still
   shows its live size.
 - Docs: the phone frame no longer shows square white corners over its bezel under a blurred Top Navigation, and the

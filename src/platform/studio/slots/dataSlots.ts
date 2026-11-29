@@ -177,7 +177,7 @@ export const DATA_SLOTS: Readonly<Record<string, readonly DataSlot[]>> = {
   Menu: [{
     component: "Menu", prop: "items", name: "Item-List", itemName: "Item", form: "array", max: Number.POSITIVE_INFINITY, figma: { node: "4031:26126" },
     grouped: { typeKey: "type", group: "group", separator: "separator", list: "items" },
-    newItem: (count) => iconItem(count, [["Rename", "icon-edit-02-line"], ["Duplicate", "icon-copy-01-line"], ["Archive", "icon-archive-line"]]),
+    newItem: (count) => iconItem(count, [["Rename", "icon-edit-02-line"], ["Duplicate", "icon-copy-line"], ["Archive", "icon-archive-line"]]),
   }],
   // A workspace Sidebar's sub-menu: the same sections as the Sidebar's (Figma Child-Body-Content).
   SidebarSubMenu: [{
