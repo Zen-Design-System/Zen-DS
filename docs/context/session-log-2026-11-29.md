@@ -82,6 +82,13 @@ W2's head (13119c7e, PR #442). Details are in `docs/research/code-languages-plan
 - **Checks:**
   - These pass: `vue:check`, `vue:verify-package` (36.9 KB gz JS, 99.0 KB gz CSS), `tsc`, `examples:check`
     (505/505), `guidelines:check` and `npm run build`.
-  - Gate: [filled in after the run]
+  - Gate (`--isolated`, the 92 UI files W3 changes, 31 pages with segmented, description-list, app-shell,
+    top-navigation and bottom-navigation added for the phone frame): PASS on 11-29.
+    - Vitest full suite 99/99, all Figma contracts, `studio:selftest` run by hand.
+    - Audit at 1512, 390 and 320 on 4 shards, dark mode and behaviour: 0 new errors.
+    - The 12 contact sheets show nothing wrong. The phone frame corners are round, and the Projects example has its
+      phone layout.
+    - The first gate's two Vitest failures (the playground and InlineMessage scenarios) did not come back in a full
+      `npm test` (1,543 tests) or in this gate.
 - **Left for the user:** React's DatePicker day grid has no arrow keys. An APG grid would be a new feature, so it
   needs approval.
