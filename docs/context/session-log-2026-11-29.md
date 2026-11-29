@@ -239,5 +239,7 @@ User: "Update thêm các component Timeline từ figma" → picked "Đồng bộ
 | Activity, Milestones, Gantt | read-only dump | Gantt Device=Mobile has Assignee=false in the 128px column → code drops the assignee on phones; rest matches |
 
 Contract `docs/figma-contracts/timeline.json` (mcp-capture, 5 sets, 30 variants); `contracts.lock.json` gained only these
-sets (main's lock is stale for Input-Conditions / Metric-Trend: left alone). Vue W4 (Code view session) ports Timeline:
-after it merges, merge main here and mirror the three fixes in platforms/vue + model.ts, then `npm run vue:parity`.
+sets (main's lock is stale for Input-Conditions / Metric-Trend: left alone). Vue W4 (#450) merged first: merged main
+here (580f1a24, no rebase), chevron and phone assignee mirrored in platforms/vue (CSS is shared). tsc, vue:check,
+vue:parity Gantt/Bar/Label 53/53, icons:check, guidelines:check, studio:selftest ✓. nested-paths needed one ALLOWED
+(TimelineItem Avatar: the Marker's Type=Avatar layer, which Item's own variants never show).
