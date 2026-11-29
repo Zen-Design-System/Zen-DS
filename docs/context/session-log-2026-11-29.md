@@ -262,3 +262,5 @@ main 70d550fb.
 - `position/ConstraintLayer.tsx`: its pills avoid only the labels that show.
 - **E2E FW-313** (new, builder group): after a click no tag and no pill; ⌥ held shows both; let go hides them; dragging
   the right handle shows the live size.
+- **Gate `npm run qa -- --isolated --files=…` PASS** (GO 22:19): static ✓, Studio E2E 480 works · 0 broken (NO-13 on retry),
+  FW-313 included (and alone first: click no tag / no pill, ⌥ both, let go hidden, resize live size).
