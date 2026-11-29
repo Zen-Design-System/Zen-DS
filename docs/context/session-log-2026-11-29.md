@@ -298,3 +298,7 @@ sets (main's lock is stale for Input-Conditions / Metric-Trend: left alone). Vue
 here (580f1a24, no rebase), chevron and phone assignee mirrored in platforms/vue (CSS is shared). tsc, vue:check,
 vue:parity Gantt/Bar/Label 53/53, icons:check, guidelines:check, studio:selftest ✓. nested-paths needed one ALLOWED
 (TimelineItem Avatar: the Marker's Type=Avatar layer, which Item's own variants never show).
+Merged main fc2da450 (GO 00:36). The gate first had no recorded edits (session restarted) → `--files=` the branch's
+Timeline files; the AI UI catalog was stale (8 Timeline components are `verified` once they have a contract) →
+`ai-ui:build`. **Gate `npm run qa -- --isolated --files=…` PASS**: all Figma suites (Gantt-Bar with the border), Vitest
+96/96, audit 1512/390/320 + dark + behaviour 0 errors, Studio E2E 480 works · 0 broken (B-43 on retry); sheets OK.
