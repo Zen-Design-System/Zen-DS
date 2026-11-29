@@ -48,7 +48,7 @@ const SOURCES = {
   ModalForm: { tsx: ["Dialog/Dialog.tsx"], css: ["Dialog/dialog.css"] },
   SidePanel: { tsx: ["SidePanel/SidePanel.tsx"], css: ["SidePanel/side-panel.css"] },
   BottomSheet: { tsx: ["BottomSheet/BottomSheet.tsx"], css: ["BottomSheet/bottom-sheet.css"] },
-  Accordion: { tsx: ["Accordion/Accordion.tsx"], css: ["Accordion/accordion.css"] },
+  Accordion: { tsx: ["Accordion/Accordion.tsx", "Accordion/model.ts"], css: ["Accordion/accordion.css"] },
   TabPanel: { tsx: ["Tabs/Tabs.tsx"], css: ["Tabs/tabs.css"] },
   ChartCard: { tsx: ["Chart/Chart.tsx", "Card/Card.tsx", "Segmented/Segmented.tsx"], css: ["Chart/chart.css"] },
   ListItem: { tsx: ["ListItem/ListItem.tsx", "ListItem/model.ts"], css: ["ListItem/list-item.css"] },
@@ -155,8 +155,9 @@ for (const [name, slots] of Object.entries(DATA_SLOTS)) {
     check(`${id}: a new item's handler calls toast`, /\bon[A-Z]\w*:/.test(item.code) ? /toast\(\{ title: /.test(item.code) && Boolean(item.requires?.includes("toast")) : !item.requires?.length, true);
   }
 }
-// Figma's Trailing-Slot takes 3 (Top-Trailing and Header-Trailing): the component's MAX_ACTIONS and both data slots agree.
-check("TopNavigation draws MAX_ACTIONS = 3 trailing actions", /const MAX_ACTIONS = 3;/.test(read("TopNavigation/TopNavigation.tsx")) && /trailingItems\([^)]*search\.mounted && searchButton \? MAX_ACTIONS - 1 : MAX_ACTIONS\)/.test(read("TopNavigation/TopNavigation.tsx")), true);
+// Figma's Trailing-Slot takes 3 (Top-Trailing and Header-Trailing): the component's MAX_ACTIONS (the web core's
+// TOP_NAVIGATION_MAX_ACTIONS, in model.ts since the Vue port) and both data slots agree.
+check("TopNavigation draws MAX_ACTIONS = 3 trailing actions", /export const TOP_NAVIGATION_MAX_ACTIONS = 3;/.test(read("TopNavigation/model.ts")) && /const MAX_ACTIONS = TOP_NAVIGATION_MAX_ACTIONS;/.test(read("TopNavigation/TopNavigation.tsx")) && /trailingItems\([^)]*search\.mounted && searchButton \? MAX_ACTIONS - 1 : MAX_ACTIONS\)/.test(read("TopNavigation/TopNavigation.tsx")), true);
 // Nodes (a Badge, an Avatar) sit beside the action items since 2026-10-19; an action item is still passed as it is.
 // Since 2026-10-24 the large-title actions go through the same places as the bar's (groupedPlaces → renderPlace), so a
 // `group` pair is one pill there too; renderPlace hands each action object on as it is.

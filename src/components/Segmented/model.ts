@@ -26,9 +26,10 @@ export const resolveSegmentedLevel = (level: SegmentedLevel) => (level === "over
 /** The `data-size` key of a size spelling. */
 export const segmentedSize = (size: SegmentedSize) => scaleKey(size, segmentedSizes);
 
-/** An option's segment is disabled with the whole control, its own `disabled` or its State=Disabled. */
-export const segmentedOptionDisabled = (disabled: boolean, option: { disabled?: boolean; state?: SegmentedState }) =>
-  disabled || option.disabled || option.state === "disabled";
+/** An option's segment is disabled by its own `disabled` or its State=Disabled; callers or in the whole control's
+ *  `disabled` (`disabled || segmentedOptionDisabled(option)`, the form Studio's part props read as passed through). */
+export const segmentedOptionDisabled = (option: { disabled?: boolean; state?: SegmentedState }) =>
+  option.disabled || option.state === "disabled";
 
 /**
  * One segment's look. Counter colours follow Figma: unselected → Neutral/Subtle; selected Primary → Inverse/Solid;
@@ -56,7 +57,7 @@ export const segmentedChipable = (options: { label?: unknown; badge?: unknown }[
 
 /** The chip row's options: the same ids, labels, icons and disabled ones. */
 export const segmentedChipOptions = <Option extends { id: string; label: unknown; leading?: unknown; disabled?: boolean; state?: SegmentedState }>(options: Option[], disabled: boolean) =>
-  options.map((option) => ({ value: option.id, label: option.label as Option["label"], leading: option.leading as Option["leading"], disabled: segmentedOptionDisabled(disabled, option) }));
+  options.map((option) => ({ value: option.id, label: option.label as Option["label"], leading: option.leading as Option["leading"], disabled: disabled || segmentedOptionDisabled(option) }));
 
 /**
  * What a Segmented keeps between measures on a phone: `needed`, the width the segments take side by side (read while they

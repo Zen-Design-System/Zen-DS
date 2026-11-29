@@ -1,5 +1,18 @@
 # Session log 2026-11-29
 
+## Studio selftest after Vue W2 (tier S, branch zen/fix/vue-w2-studio-selftest-20261129)
+
+The supervisor found that `npm run studio:selftest` failed on main after #442. The gate runs that suite only when Studio
+files change, and CI does not run it at all.
+- **Palette selftest:** Accordion's content class moved to `Accordion/model.ts`, so the selftest now reads that file too.
+  The MAX_ACTIONS check now looks for `TOP_NAVIGATION_MAX_ACTIONS = 3` in `TopNavigation/model.ts`.
+- **Part props:** two props were no longer passed through in a form the generator recognises, which would have dropped
+  MetricCard → Card.spacing and Segmented → SegmentedItem.disabled from the Inspector. They are passed through again:
+  - MetricCard passes `spacing ?? defaultSpacing`; the model now returns only the default.
+  - Segmented passes `disabled || segmentedOptionDisabled(option)`; the helper now reads only the option.
+  - Vue does the same. `partProps.generated.ts` is unchanged.
+- **Checks:** these pass: `studio:selftest`, `tsc`, `vue:check` and `guidelines:check`.
+
 ## Code view P4, Vue wave 3 (tier L, branch zen/feat/vue-w3-20261129)
 
 P4 was approved through the supervisor on 11-28, and so was merging each P4 PR once its CI is green. W3 branches from
@@ -8,8 +21,8 @@ W2's head (13119c7e, PR #442). Details are in `docs/research/code-languages-plan
 - **Who did the work:** ten agents, one group of heavy folders each, all in this worktree. They ran Node only and
   made no commits. This session integrated their work, one agent reviewed it, and one agent extended the emitter.
 - **Result:** 181 components and 4,140 cases match React: W1 41/41, W2 42/42, W3 97/97. ColorField waits for
-  ColorSwatch and ColorPicker, which are in no wave. Thirteen folders are in no wave at all. Whether a W4 comes
-  before publishing is now a P2 question for the user in `BACKLOG-user-and-later.md`.
+  ColorSwatch and ColorPicker, which are in no wave. The user decided, through the supervisor: "Phát hành sau W3, W4
+  cho 0.2.0". So 0.1.0 is W1–W3, and the 13 folders in no wave become W4, which this session does next for 0.2.0.
 - **Ported from W2's list:** `toastPlacement`, `hint`, AiChatBubble `actions`, AiChatBlock `suggestions`,
   TopNavigation `titleMenu`, an action's `menu`, and Segmented's switch to chips.
 - **Fixed while integrating:**
@@ -46,6 +59,5 @@ W2's head (13119c7e, PR #442). Details are in `docs/research/code-languages-plan
   - These pass: `vue:check`, `vue:verify-package` (36.9 KB gz JS, 99.0 KB gz CSS), `tsc`, `examples:check`
     (505/505), `guidelines:check` and `npm run build`.
   - Gate: [filled in after the run]
-- **Left for the user:**
-  - React's DatePicker day grid has no arrow keys. An APG grid would be a new feature, so it needs approval.
-  - The W4 question above.
+- **Left for the user:** React's DatePicker day grid has no arrow keys. An APG grid would be a new feature, so it
+  needs approval.

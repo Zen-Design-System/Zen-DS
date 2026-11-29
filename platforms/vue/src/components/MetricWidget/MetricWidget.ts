@@ -464,13 +464,13 @@ export const MetricCard = defineComponent({
     const labels = useZenLabels();
     return () => {
       const type = props.type;
-      const model = metricCardModel({ type, theme: props.theme, color: props.color, spacing: props.spacing, variant: props.variant, size: props.size });
+      const model = metricCardModel({ type, theme: props.theme, color: props.color, variant: props.variant, size: props.size });
       const format = formatOf(props.format, props.currency);
       const named = slots as Record<string, Slot | undefined>;
       const footer = slotContent(slots.footer);
       const foot = footer ? h("div", { class: "zen-metric-card__footer" }, [footer]) : null;
       const card = (content: VNodeChild) => h(Card, {
-        span: props.span, rowSpan: props.rowSpan, theme: model.theme, color: model.color, surface: props.surface, subAction: props.subAction, spacing: model.spacing,
+        span: props.span, rowSpan: props.rowSpan, theme: model.theme, color: model.color, surface: props.surface, subAction: props.subAction, spacing: props.spacing ?? model.defaultSpacing,
         class: ["zen-metric-card", attrs.class], "data-type": model.dataType,
       }, { default: () => [content], ...passSlots(named, ["subAction"]) });
       // The Metric's props as MetricCard passes them on (React: `...metric`): its data-* go to the Metric.
