@@ -11,6 +11,7 @@ import { h } from "vue";
 import * as R from "../../../src/index";
 import * as V from "../../../platforms/vue/src/index";
 import { reactState, vueState, type Scenario } from "../harness";
+import { describeBehaviour } from "../suite";
 
 const ava = { name: "Ava Chen" };
 const bao = { name: "Nguyen Van Bao" };
@@ -103,3 +104,5 @@ export const scenarios: Scenario[] = [
     steps: [{ click: "button.zen-chat-reactions" }, { press: "{Escape}" }],
   },
 ];
+
+describeBehaviour("chat", scenarios);

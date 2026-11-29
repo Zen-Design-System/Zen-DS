@@ -13,6 +13,7 @@ import { h } from "vue";
 import * as R from "../../../src/index";
 import * as V from "../../../platforms/vue/src/index";
 import { reactState, vueState, type Scenario } from "../harness";
+import { describeBehaviour } from "../suite";
 
 const expenses: Record<string, { label: string; value: number }[]> = {
   Quarterly: [{ label: "Q1", value: 9200 }, { label: "Q2", value: 14800 }, { label: "Q3", value: 12600 }, { label: "Q4", value: 23400 }],
@@ -146,3 +147,5 @@ export const scenarios: Scenario[] = [
     steps: [{ hover: sector, nth: 2 }, { hover: sector, nth: 3 }],
   },
 ];
+
+describeBehaviour("chart", scenarios);

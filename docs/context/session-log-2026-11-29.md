@@ -255,6 +255,14 @@ supervisor pushed the annotated tag `vue-v0.2.0` at 22:50. Release run 462806902
 `vue:verify-package`, and its log shows `+ @zen-ds/vue@0.2.0` (22:53). This entry, the CHANGELOG line and HANDOFF now
 say 0.2.0 is published.
 
+## Baseline: the popover search's caret-only focus (tier XS, Bug session)
+
+W4's gate (with the popover page) met a new behaviour warning after #449: `[focus] popover@1512 Popover:
+input[type=search] "Search": text field shows no focus indicator besides the caret`. #449's own gate ran no popover
+page. It is the user's decision ("tất cả các search trong popover … đều bỏ focus ring"; memory: baseline it, never
+re-add the ring), so `node tools/platform-audit/behaviour.mjs --pages=popover --checks=focus --baseline-update
+--isolated` (Giám sát's GO 22:19) added that one key to `tools/platform-audit/behaviour-baseline.json` (it held none).
+
 ## Free drags in a frame without auto layout (tier M, Bug session)
 
 User: "Khi frame không có auto layout tôi k di chuyển các element bên trong tự do như figma được?" (a drawn Frame 1
@@ -279,6 +287,23 @@ holding a Box with a Button in it). Branch `zen/fix/studio-free-frame-drag-20261
   floats at its own size. FW-312 then works: Button X 180 Y 50, Text pinned at 0, 40, one ⌘Z, the Stack reorders.
 - **Gate `npm run qa -- --isolated --files=…` PASS** (GO 22:19): static ✓ (Icons, Studio selftests, TS), Studio E2E 480 works ·
   0 broken (B-42, BP-14 on retry), FW-312 included.
+
+## Selection labels only while ⌥ is held (tier S, Bug session)
+
+User: "Bỏ các badge kích thước và tên element khi chọn cho đỡ rối" (a screenshot: the "Button" tag over the frame's
+title, "127 × 40" under it), then "chỉ hiện khi giữ option". Branch `zen/fix/studio-selection-labels-alt-20261129`, from
+main 70d550fb.
+
+- `select/SelectionLayer.tsx`: `useOptionHeld` (keydown / keyup on the window, a blur lets go) sets `data-option` on
+  `.studio-selection`.
+- `select/select.css`: without it, the selection and hover name tags (`.studio-selection__outline > .studio-selection__tag`)
+  and the size pill (`.studio-resize__pill`, except while a resize drags) are `visibility: hidden`. They keep their
+  box and text: the pill still measures its width, and the E2E rows that read them still do.
+- `position/ConstraintLayer.tsx`: its pills avoid only the labels that show.
+- **E2E FW-313** (new, builder group): after a click no tag and no pill; ⌥ held shows both; let go hides them; dragging
+  the right handle shows the live size.
+- **Gate `npm run qa -- --isolated --files=…` PASS** (GO 22:19): static ✓, Studio E2E 480 works · 0 broken (NO-13 on retry),
+  FW-313 included (and alone first: click no tag / no pill, ⌥ both, let go hidden, resize live size).
 
 ## Timeline re-sync with Figma (tier M, branch zen/fix/timeline-figma-sync-20261129)
 

@@ -152,6 +152,11 @@
 .studio-resize__cover:is([data-handle="ne"], [data-handle="sw"]) { cursor: nesw-resize; }
 /* While dragging: the resize cursor everywhere (the handle holds the pointer capture), no hover underneath. */
 .studio-resize__cover { position: absolute; z-index: 4; inset: 0; pointer-events: auto; touch-action: none; }
+/* The selection's name tags and its size pill show while ⌥ is held (SelectionLayer useOptionHeld; user 2026-11-29:
+   "Bỏ các badge kích thước và tên element khi chọn cho đỡ rối", "chỉ hiện khi giữ option"); a resize keeps its live
+   size. Hidden, not gone: the pill still measures its width, and the tags keep their text for the E2E reads. */
+.studio-selection:not([data-option]) .studio-selection__outline > .studio-selection__tag,
+.studio-selection:not([data-option]) .studio-resize__pill:not([data-dragging]) { visibility: hidden; }
 /* The size pill under the element ("320 × 120", "Hug · 312 × 40"): the name tag's pill (Info/Solid/Pressed +
    Content/Inverse/Strongest), centred under the element, or inside its bottom when the canvas ends below it. */
 .studio-resize__pill {

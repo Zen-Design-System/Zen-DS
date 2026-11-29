@@ -6,6 +6,7 @@ import { h } from "vue";
 import * as R from "../../../src/index";
 import * as V from "../../../platforms/vue/src/index";
 import type { Record as Recorder, Scenario } from "../harness";
+import { describeBehaviour } from "../suite";
 
 const entries = (record: Recorder) => [
   { id: "rename", label: "Rename", onSelect: () => record("rename") },
@@ -21,3 +22,5 @@ export const scenarios: Scenario[] = [
     steps: [{ press: "{Tab}" }, { press: "{Enter}" }, { press: "{ArrowDown}" }, { press: "{Enter}" }],
   },
 ];
+
+describeBehaviour("top-navigation-menu", scenarios);
