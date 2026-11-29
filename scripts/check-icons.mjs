@@ -48,3 +48,22 @@ if (missingCore.length) {
   console.log(missingCore.map((file) => `  ✗ ${file} — add: import "../Icon/core";`).join("\n"));
   process.exitCode = 1;
 }
+
+// Every icon name the repo's sources write exists (user 2026-11-29: Constrain proportions drew no icon from
+// "icon-link-03-line" in a ternary, and a data slot's Duplicate from "icon-copy-01-line"). A quoted name with a
+// style suffix (-line, -solid) outside comments, in src/ and tools/studio/ (generated files, stories, selftests and the
+// usage harness's bad fixtures write wrong names on purpose).
+const known = new Set([...iconNames, ...aliases.map(([alias]) => alias)]);
+const listCode = (directory) => fs.readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
+  const target = path.join(directory, entry.name);
+  if (entry.isDirectory()) return /^(generated|node_modules|fixtures)$/.test(entry.name) ? [] : listCode(target);
+  return /\.(tsx?|mjs)$/.test(entry.name) && !/(^|\.)(stories|selftest|generated)\./.test(entry.name) ? [target] : [];
+});
+const unknownNames = ["src", "tools/studio"].flatMap(listCode).flatMap((file) =>
+  [...stripComments(fs.readFileSync(file, "utf8")).matchAll(/["'`](icon-[a-z0-9-]+-(?:line|solid))["'`]/g)]
+    .filter((m) => !known.has(m[1])).map((m) => `${file}: ${m[1]}`));
+console.log(`Unknown icon names in the sources: ${unknownNames.length}`);
+if (unknownNames.length) {
+  console.log([...new Set(unknownNames)].map((line) => `  ✗ ${line}`).join("\n"));
+  process.exitCode = 1;
+}
