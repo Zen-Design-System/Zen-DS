@@ -14,6 +14,13 @@ How to maintain it:
 
 ## [0.4.0] — Unreleased
 
+- QA gate: `npm run qa` runs `icons:check` on every run (under a second). Before, only CI caught a file that names
+  built-in icons without the core import.
+- Zen Studio project settings: every colour popover shows swatches. A chart sector's list has a dot per family (in the
+  sector's tone), and the Primary, Neutral and status colour pickers have a Saved row: the project's own colours, then
+  Zen's ramps.
+- ColorPicker: saved colours past six keep Figma's six columns, so a last row lines up with the rows above instead of
+  spreading its swatches to both ends.
 - `@zen-ds/vue` 0.2.0 (wave 4, not tagged yet): the components made after the plan are in Vue too, 49 more, so the
   package has every component: Calendar, Schedule, Timeline, PropertyField, BadgeStatus, SheetTable, VoiceRecorder,
   AiVoiceConversation, ColorSwatch, ColorPicker, ColorField, CurvePreview, DashboardHeader, Shape and SliderField. The
