@@ -83,14 +83,26 @@ export function addPlan(layers: readonly PlanLayer[], keyOf: KeyOf, painted = fa
  */
 export function removePlan(layers: readonly PlanLayer[], size: { width: number; height: number }): Record<string, unknown> {
   const px = (value: number) => Math.round(value);
-  const children = layers.map((layer) => {
-    const place = { position: "absolute", insetLeft: px(layer.box.x), insetTop: px(layer.box.y) };
-    const size = { width: layer.fill?.width ? px(layer.box.w) : undefined, height: layer.fill?.height ? px(layer.box.h) : undefined };
-    if (FLOATS.has(layer.name)) return { set: { ...place, ...size }, remove: ["alignSelf"] };
-    // Another component floats in a Box; a size the flow gave it goes on that Box, which it fills as before.
-    return { float: { set: { ...place, ...size } } };
-  });
-  return { tag: "Box", set: { width: px(size.width), height: px(size.height) }, remove: [...FLOW, "width", "height"], children };
+  return { tag: "Box", set: { width: px(size.width), height: px(size.height) }, remove: [...FLOW, "width", "height"], children: layers.map(placed) };
+}
+
+/** A layer at its box (px): a Stack, Grid, Box or Shape floats itself, another component floats in a Box around it. */
+function placed(layer: PlanLayer) {
+  const px = (value: number) => Math.round(value);
+  const place = { position: "absolute", insetLeft: px(layer.box.x), insetTop: px(layer.box.y) };
+  const size = { width: layer.fill?.width ? px(layer.box.w) : undefined, height: layer.fill?.height ? px(layer.box.h) : undefined };
+  if (FLOATS.has(layer.name)) return { set: { ...place, ...size }, remove: ["alignSelf"] };
+  // Another component floats in a Box; a size the flow gave it goes on that Box, which it fills as before.
+  return { float: { set: { ...place, ...size } } };
+}
+
+/**
+ * A frame without auto layout that still holds layers in flow (a Box, or a Screen without a layout root), as Figma holds
+ * every layer of such a frame at X / Y (edit/pinFlow.ts): each flow layer at its box, the ones that float already left
+ * as they are; the frame itself unchanged.
+ */
+export function pinPlan(layers: ReadonlyArray<PlanLayer & { floating: boolean }>): Record<string, unknown> {
+  return { children: layers.map((layer) => (layer.floating ? {} : placed(layer))) };
 }
 
 /**
