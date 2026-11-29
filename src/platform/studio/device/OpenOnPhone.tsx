@@ -24,7 +24,12 @@ type State = { status: "sharing" } | ShareResult;
 
 const timeOf = (time: number) => new Date(time).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 
-export function OpenOnPhone({ page, title, text, start, modes, brand, locale }: Props) {
+/** A build has no Studio server to hand the page to (share.ts), so Open on phone shows on the dev server only. */
+export function OpenOnPhone(props: Props) {
+  return import.meta.env.DEV ? <PhoneShareButton {...props} /> : null;
+}
+
+function PhoneShareButton({ page, title, text, start, modes, brand, locale }: Props) {
   const [open, setOpen] = useState(false);
   const [state, setState] = useState<State>({ status: "sharing" });
   const [copied, setCopied] = useState(false);

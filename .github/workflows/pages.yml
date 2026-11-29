@@ -1,0 +1,52 @@
+name: Pages
+
+# The trial site (user, 2026-11-29): the docs at https://zen-design-system.github.io/Zen-DS/ and Zen Studio at
+# https://zen-design-system.github.io/Zen-DS/studio/, built again after every merge to main (tools/pages/build.mjs: two
+# builds of the platform app, no sharing until the PocketBase collections are live, and a 404.html for deep paths).
+# Own domain later: the developer adds the DNS record and the custom domain in Settings › Pages, and --base becomes "/".
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# One deploy at a time: a newer merge waits for the running deploy instead of cancelling it halfway.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  build:
+    name: Build the docs and Zen Studio
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      # The generated tokens, styles and icons are committed (CI checks them), so the site builds from the checkout.
+      - name: Docs at /Zen-DS/, Zen Studio at /Zen-DS/studio/, one site in dist-pages
+        run: node tools/pages/build.mjs --base=/Zen-DS/
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: dist-pages
+
+  deploy:
+    name: Deploy to GitHub Pages
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

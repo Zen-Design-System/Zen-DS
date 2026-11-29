@@ -14,6 +14,10 @@ How to maintain it:
 
 ## [0.4.0] — Unreleased
 
+- Trial site on GitHub Pages: the docs at https://zen-design-system.github.io/Zen-DS/ and Zen Studio at
+  https://zen-design-system.github.io/Zen-DS/studio/, rebuilt after every merge to main (Google sign-in as before). The
+  trial Studio keeps projects in your browser: Share comes once the sharing server is set up. Open on phone shows only
+  in the Studio you run yourself (it needs that computer), no longer as a button that cannot work on a built site.
 - QA gate: `npm run qa` also runs the Zen Studio self-tests when a component source changed, since they read
   `src/components` (slot palette, part props). Before, only Studio files started them.
 - `@zen-ds/vue` 0.1.0 is ready to publish: `npm install @zen-ds/vue` with `import "@zen-ds/vue/styles.css"` (the same
