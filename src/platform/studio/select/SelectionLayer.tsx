@@ -1146,8 +1146,10 @@ export function SelectionLayer({ viewport, world }: { viewport: HTMLElement | nu
 
   const style = (box: Box) => ({ transform: `translate(${box.x}px, ${box.y}px)`, width: box.w, height: box.h });
   const { hover, selected } = overlay;
+  const option = useOptionHeld();
   return (
-    <div ref={rootRef} className="studio-selection" aria-hidden="true">
+    // The name tags and the size pill show while ⌥ is held (select.css), not on every selection.
+    <div ref={rootRef} className="studio-selection" aria-hidden="true" data-option={option ? "" : undefined}>
       <SpacingLayer
         areas={overlay.spacing}
         owner={overlay.spacingOwner}
@@ -1233,4 +1235,25 @@ export function SelectionLayer({ viewport, world }: { viewport: HTMLElement | nu
       ) : null}
     </div>
   );
+}
+
+/**
+ * Whether ⌥ (Alt) is held: the selection's name tag and size pill show only then (user 2026-11-29: "Bỏ các badge kích
+ * thước và tên element khi chọn cho đỡ rối", "chỉ hiện khi giữ option"). Leaving the window lets go.
+ */
+function useOptionHeld(): boolean {
+  const [held, setHeld] = useState(false);
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => setHeld(event.type === "keydown" ? event.key === "Alt" || event.altKey : event.altKey && event.key !== "Alt");
+    const letGo = () => setHeld(false);
+    window.addEventListener("keydown", onKey, true);
+    window.addEventListener("keyup", onKey, true);
+    window.addEventListener("blur", letGo);
+    return () => {
+      window.removeEventListener("keydown", onKey, true);
+      window.removeEventListener("keyup", onKey, true);
+      window.removeEventListener("blur", letGo);
+    };
+  }, []);
+  return held;
 }

@@ -137,3 +137,18 @@ User via Giám sát (11-29): a trial link for the docs and Zen Studio on GitHub 
     - Static, audit 1512/390/320 (0 errors), dark and behaviour pass.
     - Studio E2E ran on a loaded machine (load ~7): I-38 and B-02 timed out, and 112 rows were not run (shards 1–2 hit their 30-min budget).
     - Re-runs: I-38 and B-02 alone with --no-retry, 2/2; the 112 rows, 112/112 with no retry.
+
+## Selection labels only while ⌥ is held (tier S, Bug session)
+
+User: "Bỏ các badge kích thước và tên element khi chọn cho đỡ rối" (a screenshot: the "Button" tag over the frame's
+title, "127 × 40" under it), then "chỉ hiện khi giữ option". Branch `zen/fix/studio-selection-labels-alt-20261129`, from
+main 70d550fb.
+
+- `select/SelectionLayer.tsx`: `useOptionHeld` (keydown / keyup on the window, a blur lets go) sets `data-option` on
+  `.studio-selection`.
+- `select/select.css`: without it, the selection and hover name tags (`.studio-selection__outline > .studio-selection__tag`)
+  and the size pill (`.studio-resize__pill`, except while a resize drags) are `visibility: hidden`. They keep their
+  box and text: the pill still measures its width, and the E2E rows that read them still do.
+- `position/ConstraintLayer.tsx`: its pills avoid only the labels that show.
+- **E2E FW-313** (new, builder group): after a click no tag and no pill; ⌥ held shows both; let go hides them; dragging
+  the right handle shows the live size.

@@ -332,6 +332,24 @@ export async function seededPage(ctx, text, has) {
 }
 
 
+/** A desktop Screen with one Button (FW-313). */
+const labelsPage = (title) => `// @zen-page ${JSON.stringify({ format: 1, title })}
+import { Board, Screen } from "@zen-ds/react/builder";
+import { Button, Stack } from "@zen-ds/react";
+
+export default function Page() {
+  return (
+    <Board>
+      <Screen id="screen-1" title="Labels" device="desktop">
+        <Stack gap="md" padding="margin-compact">
+          <Button level="primary">Save changes</Button>
+        </Stack>
+      </Screen>
+    </Board>
+  );
+}
+`;
+
 /** A page whose desktop and phone Screens share a master layout and have no phone parts yet (user, 2026-10-16: the
  *  phone header drawn from the desktop's, component-usage-rules §17). */
 const phoneHeaderPage = (title) => {
@@ -1943,6 +1961,39 @@ export const rows = [
       await panel.getByRole("button", { name: "Remove series Design", exact: true }).click();
       await until(async () => { const now = await text(); return !/design/.test(now) && /\{ label: "Jul", values: \{ engineering: 90, series3: 90 \} \}/.test(now); }, { message: "Design out of the series and every period" });
       return "Jul Engineering → 90; + Series 3 → Delivery (legend), Aug 55 through the picker; + Oct; − Design from every period";
+    },
+  },
+  {
+    id: "FW-313", feature: "A selection shows no name tag or size pill until ⌥ is held (user 2026-11-29: \"Bỏ các badge kích thước và tên element khi chọn cho đỡ rối\", \"chỉ hiện khi giữ option\"): hidden after a click, shown while ⌥ is down, hidden again on its release; a resize shows its live size", wp: "user 2026-11-29", timeout: 60_000,
+    async run(ctx) {
+      const { page } = await seededPage(ctx, labelsPage, /Save changes/);
+      const button = page.locator('[data-zen-src^="local:"][data-zen-name="Button"]').first();
+      const shown = await button.boundingBox();
+      await page.mouse.click(shown.x + shown.width / 2, shown.y + shown.height / 2);
+      await page.locator('.studio-selection__outline[data-kind="selected"]').first().waitFor({ state: "attached", timeout: 5000 });
+      await sleep(400);
+      const seen = () => page.evaluate(() => {
+        const visible = (selector) => [...document.querySelectorAll(selector)].some((node) => getComputedStyle(node).visibility === "visible");
+        return { tag: visible('.studio-selection__outline[data-kind="selected"] > .studio-selection__tag'), pill: visible(".studio-resize__pill") };
+      });
+      const rest = await seen();
+      if (rest.tag || rest.pill) throw new Error(`after a click: tag ${rest.tag ? "shows" : "hidden"}, pill ${rest.pill ? "shows" : "hidden"} (want both hidden)`);
+      await page.keyboard.down("Alt");
+      await until(async () => { const now = await seen(); return now.tag && now.pill; }, { message: "the tag and the pill while ⌥ is held", timeout: 3000 });
+      await page.keyboard.up("Alt");
+      await until(async () => { const now = await seen(); return !now.tag && !now.pill; }, { message: "both hidden once ⌥ is let go", timeout: 3000 });
+      // A resize shows its live size: the right handle dragged, the pill visible while dragging.
+      const handle = page.locator('.studio-resize__handle[data-handle="e"]').first();
+      const grip = await handle.boundingBox();
+      await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2);
+      await page.mouse.down();
+      for (let step = 1; step <= 6; step += 1) await page.mouse.move(grip.x + grip.width / 2 + step * 6, grip.y + grip.height / 2);
+      await sleep(150);
+      const dragging = await page.evaluate(() => [...document.querySelectorAll('.studio-resize__pill[data-dragging="true"]')].some((node) => getComputedStyle(node).visibility === "visible"));
+      await page.keyboard.press("Escape");
+      await page.mouse.up();
+      if (!dragging) throw new Error("no live size while resizing");
+      return "click: no tag, no pill · ⌥ held: both · let go: hidden · resizing: live size";
     },
   },
   {
