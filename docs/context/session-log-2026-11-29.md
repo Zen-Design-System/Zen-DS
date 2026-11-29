@@ -248,6 +248,13 @@ button). Branch `zen/fix/unknown-icon-names-20261129`, from main 70d550fb.
 - Rest of the gate (GO 22:19): library, instance and starters once: 58 works · 1 broken (SP-13 timed out at load ~12);
   SP-13 alone --no-retry works (20 s). Every gate row has now run.
 
+## `@zen-ds/vue` 0.2.0 published
+
+#450 (W4) merged at 22:48, at main 863d2643. The user said "đẩy tag vue-v0.2.0" in the supervisor's chat, and the
+supervisor pushed the annotated tag `vue-v0.2.0` at 22:50. Release run 46280690222 passed `vue:check` and
+`vue:verify-package`, and its log shows `+ @zen-ds/vue@0.2.0` (22:53). This entry, the CHANGELOG line and HANDOFF now
+say 0.2.0 is published.
+
 ## Free drags in a frame without auto layout (tier M, Bug session)
 
 User: "Khi frame không có auto layout tôi k di chuyển các element bên trong tự do như figma được?" (a drawn Frame 1
