@@ -224,3 +224,10 @@ The user decided through the supervisor: "Phát hành sau W3, W4 cho 0.2.0". 0.1
     - Audit at 1512, 390 and 320, and dark mode: 0 errors. The 12 contact sheets show nothing wrong.
     - One new focus warning on the popover page's Search. It comes from #449 (merged from main), so it was reported to
       the supervisor for its owner.
+
+## `@zen-ds/vue` 0.2.0 published
+
+#450 (W4) merged at 22:48, at main 863d2643. The user said "đẩy tag vue-v0.2.0" in the supervisor's chat, and the
+supervisor pushed the annotated tag `vue-v0.2.0` at 22:50. Release run 46280690222 passed `vue:check` and
+`vue:verify-package`, and its log shows `+ @zen-ds/vue@0.2.0` (22:53). This entry, the CHANGELOG line and HANDOFF now
+say 0.2.0 is published.
