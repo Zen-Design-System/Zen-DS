@@ -26,9 +26,10 @@ export const resolveSegmentedLevel = (level: SegmentedLevel) => (level === "over
 /** The `data-size` key of a size spelling. */
 export const segmentedSize = (size: SegmentedSize) => scaleKey(size, segmentedSizes);
 
-/** An option's segment is disabled with the whole control, its own `disabled` or its State=Disabled. */
-export const segmentedOptionDisabled = (disabled: boolean, option: { disabled?: boolean; state?: SegmentedState }) =>
-  disabled || option.disabled || option.state === "disabled";
+/** An option's segment is disabled by its own `disabled` or its State=Disabled; callers or in the whole control's
+ *  `disabled` (`disabled || segmentedOptionDisabled(option)`, the form Studio's part props read as passed through). */
+export const segmentedOptionDisabled = (option: { disabled?: boolean; state?: SegmentedState }) =>
+  option.disabled || option.state === "disabled";
 
 /**
  * One segment's look. Counter colours follow Figma: unselected → Neutral/Subtle; selected Primary → Inverse/Solid;

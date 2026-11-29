@@ -4,7 +4,7 @@ import type { IconName } from "../../icons/generated/names";
 import "../Icon/core";
 import { scaleKey } from "../_shared/scale";
 import type { ZenLabels } from "../_shared/labels";
-import type { CardColor, CardSpacing, CardTheme } from "../Card/model";
+import type { CardColor, CardTheme } from "../Card/model";
 import { colourAt, defaultFormat, signatureOf, staggerVars } from "../Chart/model";
 import type { DockIconTheme } from "../DockIcon/model";
 import { trendParts } from "./trend";
@@ -95,18 +95,19 @@ const typeSize: Record<Exclude<MetricCardType, "kpi" | "comparison" | "tile">, M
 
 /**
  * What a MetricCard draws around its Metric: the Card's theme (Type=Hero a Brand Pale fill by default, else Shadow), colour
- * and spacing (a tile Small), the `data-type`, the Metric size of a KPI (Large in Title-Highlight, XLarge in
- * Icon-Highlight) and of the typed cards, and the hero trend's Badge look (Figma overrides it to On-Color Solid, a white
- * pill, unless the card is Solid, where the trend follows the card).
+ * and default spacing (a tile Small; the card passes `spacing ?? defaultSpacing`, the form Studio's part props read), the
+ * `data-type`, the Metric size of a KPI (Large in Title-Highlight, XLarge in Icon-Highlight) and of the typed cards, and
+ * the hero trend's Badge look (Figma overrides it to On-Color Solid, a white pill, unless the card is Solid, where the
+ * trend follows the card).
  */
-export function metricCardModel({ type, theme, color, spacing, variant, size }: { type: MetricCardType; theme?: CardTheme; color?: CardColor; spacing?: CardSpacing; variant: "icon-highlight" | "title-highlight"; size?: MetricSize }) {
+export function metricCardModel({ type, theme, color, variant, size }: { type: MetricCardType; theme?: CardTheme; color?: CardColor; variant: "icon-highlight" | "title-highlight"; size?: MetricSize }) {
   const hero = type === "hero";
   const tone: CardTheme = theme ?? (hero ? "pale" : "shadow");
   return {
     hero,
     theme: tone,
     color: color ?? (hero && tone === "pale" ? ("brand" as const) : undefined),
-    spacing: spacing ?? (type === "tile" ? ("sm" as const) : undefined),
+    defaultSpacing: type === "tile" ? ("sm" as const) : undefined,
     dataType: type === "kpi" ? undefined : type,
     heroBadge: hero && tone !== "solid" ? { theme: "on-color" as const, background: "solid" as const } : null,
     kpiSize: size ?? (variant === "title-highlight" ? ("lg" as const) : ("xl" as const)),

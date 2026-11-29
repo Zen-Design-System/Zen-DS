@@ -151,7 +151,7 @@ export const Segmented = defineComponent({
           key: option.id,
           level: props.level,
           selected: selected === option.id,
-          disabled: segmentedOptionDisabled(props.disabled, option),
+          disabled: props.disabled || segmentedOptionDisabled(option),
           leading: typeof leading === "string" ? leading : undefined,
           badge: typeof badge === "number" || typeof badge === "string" ? badge : undefined,
           state: props.disabled ? "disabled" : option.state,
