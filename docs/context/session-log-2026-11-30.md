@@ -27,3 +27,20 @@ Same branch (one gate).
   of the Studio chrome (16px).
 - **Fix (`project/project.css`).** `--studio-preview-frame-radius` is set on `.studio-theme-preview__columns` (outside the
   ZenProvider, so it resolves in the chrome) to `--zen-corner-radius-large`; the column's corner reads it.
+
+## A drawn frame's screen parts were refused (tier S, Bug session)
+
+User: "tạo frame không bật được các toggle này" (a screenshot: This is a screen › Desktop, Banner … Floating action all
+off). Same branch (one gate). Reproduced in Giám sát's 5-minute slot (private server): Sidebar or Top bar center
+clicked → "Not written: the page would break — Imports come from @zen-ds/react and @zen-ds/react/builder only, not
+./src/components/undefined".
+
+- **Cause.** A drawn frame's page imports only `@zen-ds/react/builder`. Op screenFrame (tools/studio/screen-frame.mjs)
+  adds the AppShell's imports through `importEdits` (tools/studio/source-helpers.mjs), which picked the package only when
+  the page already imported it (or was a template); else a relative module from its fixed 22-name folder map, where
+  AppShell has none → "./src/components/undefined". slots.mjs `importChanges` already knew a builder page (LOCAL_PAGE).
+- **Fix.** `LOCAL_PAGE` moves to source-helpers.mjs (slots.mjs re-exports it); `importEdits` takes the package on a
+  builder page too.
+- **Tests.** builder selftest 104: a builder-only page's Sidebar on imports AppShell from the package, no relative
+  import, the page valid (fails without the fix). E2E FW-314 (Giám sát): drawn frame → This is a screen → Sidebar on →
+  AppShell + Sidebar from @zen-ds/react, the switch reads on.

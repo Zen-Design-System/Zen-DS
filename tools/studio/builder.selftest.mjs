@@ -179,6 +179,14 @@ check("the mock changed, the binding stayed", [/\{ name: "Tote bag" \}/.test(dat
   check("not a part: refused", applyOps(framed, screen().loc, "Screen", [{ op: "screenFrame", prop: "children", on: true, code: "<Text>Hi</Text>" }], options(framed)).code ?? null, "invalid");
   const stack = kids(shell())[0];
   check("sent on another element: refused", applyOps(framed, stack.loc, "Stack", [{ op: "screenFrame", prop: "sidePanel", on: true }], options(framed)).code ?? null, "invalid");
+  // A drawn frame's page imports the builder only: a part switched on imports from the package, never a relative
+  // "./src/components/…" the page refuses (user 2026-11-30: "tạo frame không bật được các toggle này").
+  {
+    const drawn = ['// @zen-page {"format":1,"title":"Frame"}', 'import { Board, Screen } from "@zen-ds/react/builder";', "", "export default function Page() {", "  return (", "    <Board>", '      <Screen id="screen-1" title="Frame 1" device="desktop" x={0} y={0} width={1512} height={982}>', "      </Screen>", "    </Board>", "  );", "}", ""].join("\n");
+    const sidebar = frame(drawn, "sidebar", true);
+    check("a drawn frame's Sidebar on: written", sidebar.error ?? null, null);
+    check("its imports come from the package", [packageImport(sidebar.code ?? "").includes("AppShell"), /from "\.\//.test(sidebar.code ?? ""), validateDialect(sidebar.code ?? "", { components })], [true, false, []]);
+  }
   check("layouts", [screenLayout("phone"), screenLayout("desktop", "mobile"), screenLayout("tablet"), screenLayout("tablet", "desktop")], ["mobile", "desktop", "mobile", "desktop"]);
   const tablet = applyOps(framed, screen().loc, "Screen", [{ op: "setProp", name: "layout", value: { kind: "string", value: "desktop" } }], options(framed));
   check("a tablet laid out as desktop is valid", validateDialect(tablet.code ?? "", { components }), []);
