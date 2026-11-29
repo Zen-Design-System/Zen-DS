@@ -27,19 +27,8 @@ export interface StepperStepData {
 }
 
 /** One step as a child of Stepper (Figma Stepper-Bar's Step): `<StepperStep id="details" title="Details" />`. It declares
- *  the step and renders nothing on its own; Stepper draws it. */
-export const StepperStep = defineComponent({
-  name: "StepperStep",
-  props: {
-    id: { type: String, required: true },
-    title: { type: [String, Number, Object] as PropType<StepContent> },
-    caption: { type: [String, Number, Object] as PropType<StepContent> },
-    /** An icon name, or a vnode. */
-    icon: { type: [String, Object] as PropType<string | VNode> },
-    error: { type: Boolean, default: undefined },
-  },
-  setup: () => () => null,
-});
+ *  the step and renders nothing on its own; Stepper reads its attributes and draws it (as BottomNavigationItem). */
+export const StepperStep = defineComponent((_step: StepperStepData) => () => null, { name: "StepperStep", inheritAttrs: false });
 
 /** Figma .Primitives/Stepper/Item (1625:4827), React: StepperItem. A 24px marker: number (Style=Text) or icon (Style=Icon). */
 export const StepperItem = defineComponent({

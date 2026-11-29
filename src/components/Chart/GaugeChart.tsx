@@ -2,7 +2,8 @@ import type { CSSProperties, ReactNode, Ref } from "react";
 import { useZenLabels } from "../_shared/zen-context";
 import { typographyStyles } from "../../tokens/typography.generated";
 import "./chart.css";
-import { ChartBlock, ChartLegend, formatOf, sectorAt, signatureOf, type ChartFormat, type ChartLegendPosition, type ChartPaletteName } from "./chartCore";
+import { ChartBlock, ChartLegend, type ChartFormat, type ChartLegendPosition, type ChartPaletteName } from "./chartCore";
+import { gaugeChartModel } from "./charts";
 import { dataAttributes } from "../_shared/data-attributes";
 
 export interface GaugeChartProps {
@@ -44,10 +45,6 @@ export interface GaugeChartProps {
   palette?: ChartPaletteName;
 }
 
-/** Figma Gauge: the tick runs 4px past both edges of the ring, 3px wide, at the default 240px width. */
-const TICK_OVERSHOOT_PX = 4;
-const TICK_PX = 3;
-
 /**
  * Gauge in the shared chart language (docs/research/chart-family-spec-2026-10-12.md): one measure against a maximum as a
  * half ring a tenth of its width thick (Figma innerRadius 0.8) — the track Background/Neutral/Subtle, the value
@@ -60,44 +57,26 @@ const TICK_PX = 3;
  */
 export function GaugeChart({ value: valueProp, max = 100, target: targetProp, actualLabel, targetLabel, caption, size = 240, format, currency, showLegend, legendPosition = "bottom", "aria-label": ariaLabel, className, animate = true, palette = "primary", ref, ...rest }: GaugeChartProps) {
   const t = useZenLabels();
-  // A reading that isn't a number reads 0 (aria-valuenow must be one); a target that isn't a number is no target.
-  const value = Number.isFinite(valueProp) ? valueProp : 0;
-  const target = targetProp !== undefined && Number.isFinite(targetProp) ? targetProp : undefined;
-  const show = format !== undefined || currency ? formatOf(format, currency) : ((v: number) => `${Number.isFinite(v / max) ? Math.round((v / max) * 100) : 0}%`);
-  const shareOf = (v: number) => (Number.isFinite(v / max) ? Math.max(0, Math.min(1, v / max)) : 0);
-  const share = shareOf(value);
-  const targetName = targetLabel ?? t.chartTarget;
-  const valueName = actualLabel ?? t.chartActual;
-  const targetText = target === undefined ? undefined : `${targetName} ${show(target)}`;
-  const shownCaption = caption ?? targetText ?? actualLabel;
-  const valueText = [`${actualLabel ? `${actualLabel} ` : ""}${show(value)}`, typeof caption === "string" ? caption : targetText].filter(Boolean).join(", ");
-  const k = 100 / size; // px → viewBox units (the ring is 100 wide)
-  const tick = target === undefined ? undefined : (() => {
-    const angle = Math.PI * (1 - shareOf(target));
-    const at = (r: number) => ({ x: 50 + r * Math.cos(angle), y: 50 - r * Math.sin(angle) });
-    return { from: at(40 - TICK_OVERSHOOT_PX * k), to: at(50 + TICK_OVERSHOOT_PX * k) };
-  })();
-  const legend = (showLegend ?? target !== undefined)
-    ? <ChartLegend gap="small" items={[{ id: "value", label: valueName, color: sectorAt(0, palette) }, ...(target === undefined ? [] : [{ id: "target", label: targetName, color: sectorAt(1, palette) }])]} />
-    : undefined;
+  const gauge = gaugeChartModel<ReactNode>({ value: valueProp, max, target: targetProp, actualLabel, targetLabel, caption, size, format, currency, showLegend, palette }, t);
+  const legend = gauge.legend ? <ChartLegend gap="small" items={gauge.legend} /> : undefined;
   return (
     <ChartBlock {...dataAttributes(rest)} ref={ref} kind="gauge" legend={legend} position={legendPosition} className="zen-chart-round" palette={palette}>
-      <div className={["zen-chart", "zen-chart--round", "zen-chart--gauge", className].filter(Boolean).join(" ")} data-kind="gauge" data-animate={animate ? undefined : "false"} style={{ "--zen-chart-size": `calc(${size}px + 2 * var(--zen-chart-grow, 0px))` } as CSSProperties}>
-        <div className="zen-chart__gauge" role="meter" aria-label={ariaLabel} aria-valuemin={0} aria-valuemax={max} aria-valuenow={Math.max(0, Math.min(max, value))} aria-valuetext={valueText}>
+      <div className={["zen-chart", "zen-chart--round", "zen-chart--gauge", className].filter(Boolean).join(" ")} data-kind="gauge" data-animate={animate ? undefined : "false"} style={gauge.style as CSSProperties}>
+        <div className="zen-chart__gauge" role="meter" aria-label={ariaLabel} aria-valuemin={0} aria-valuemax={max} aria-valuenow={gauge.valueNow} aria-valuetext={gauge.valueText}>
           <div className="zen-chart__gauge-dial" aria-hidden="true">
-            <svg className="zen-chart__gauge-svg" viewBox="0 0 100 50" key={signatureOf([value, max, target ?? null])}>
+            <svg className="zen-chart__gauge-svg" viewBox="0 0 100 50" key={gauge.signature}>
               <path className="zen-chart__gauge-track" d="M 0 50 A 50 50 0 0 1 100 50 L 90 50 A 40 40 0 0 0 10 50 Z" />
-              {share > 0 ? <path className="zen-chart__gauge-value" d="M 5 50 A 45 45 0 0 1 95 50" strokeWidth={10} pathLength={100} style={{ strokeDasharray: `${share * 100} ${101 - share * 100}` }} /> : null}
-              {tick ? <line className="zen-chart__gauge-target" x1={tick.from.x} y1={tick.from.y} x2={tick.to.x} y2={tick.to.y} strokeWidth={TICK_PX * k} /> : null}
+              {gauge.arc ? <path className="zen-chart__gauge-value" d="M 5 50 A 45 45 0 0 1 95 50" strokeWidth={10} pathLength={100} style={gauge.arc.style} /> : null}
+              {gauge.tick ? <line className="zen-chart__gauge-target" x1={gauge.tick.from.x} y1={gauge.tick.from.y} x2={gauge.tick.to.x} y2={gauge.tick.to.y} strokeWidth={gauge.tick.strokeWidth} /> : null}
             </svg>
             <span className="zen-chart__gauge-readout">
-              <span className={`zen-chart__gauge-figure ${typographyStyles["Heading/2"]}`}>{show(value)}</span>
-              {shownCaption ? <span className={`zen-chart__gauge-caption ${typographyStyles["Body/Small/Regular"]}`}>{shownCaption}</span> : null}
+              <span className={`zen-chart__gauge-figure ${typographyStyles["Heading/2"]}`}>{gauge.figure}</span>
+              {gauge.caption ? <span className={`zen-chart__gauge-caption ${typographyStyles["Body/Small/Regular"]}`}>{gauge.caption}</span> : null}
             </span>
           </div>
           <div className="zen-chart__gauge-ends" aria-hidden="true">
-            <span className={typographyStyles["Label/Small/Medium"]}>{show(0)}</span>
-            <span className={typographyStyles["Label/Small/Medium"]}>{show(max)}</span>
+            <span className={typographyStyles["Label/Small/Medium"]}>{gauge.ends[0]}</span>
+            <span className={typographyStyles["Label/Small/Medium"]}>{gauge.ends[1]}</span>
           </div>
         </div>
       </div>

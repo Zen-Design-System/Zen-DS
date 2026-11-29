@@ -47,3 +47,35 @@ export * from "./components/DescriptionList/DescriptionList";
 export * from "./components/TopNavigation/TopNavigation";
 export * from "./components/BottomNavigation/BottomNavigation";
 export * from "./components/ActionBar/ActionBar";
+export * from "./components/Tooltip/Tooltip";
+export * from "./components/Toast/Toast";
+export * from "./components/Dialog/Dialog";
+// SheetActionRow stays internal, as in React (Menu draws it on a phone): import it from the BottomSheet folder.
+export { BottomSheet, type BottomSheetItem, type BottomSheetSize, type BottomSheetType } from "./components/BottomSheet/BottomSheet";
+export * from "./components/SidePanel/SidePanel";
+// Popover with its composables (useAnchoredPosition, useExclusivePopover, as React's hooks), Menu.
+export * from "./components/Popover/Popover";
+export * from "./components/Menu/Menu";
+// Input (one React file, several here) and Search, an InputField with a search icon and a clear button.
+export * from "./components/Input/Input";
+export * from "./components/Search/Search";
+// The chart family (one file per React file; Chart.ts re-exports them with the palette, ring sizes and data types).
+export * from "./components/Chart/Chart";
+// The Sidebar family, and the AppShell with its header parts and panes (AppShell.ts re-exports them with useAppShell).
+export * from "./components/Sidebar/Sidebar";
+export * from "./components/AppShell/AppShell";
+// The Date Picker family (the calendar, its primitives, the Time-Picker) and the phone sheet; the Form family with the
+// invalid-field helpers React's Form exports.
+export * from "./components/DatePicker/DatePicker";
+export * from "./components/DatePicker/DatePickerSheet";
+export * from "./components/Form/Form";
+// Chip (Normal, Advanced with its Popover or phone sheet, Number-only), ChipGroup, and Pagination, whose Inline page size
+// is a Chip and Manually's an InputField.
+export * from "./components/Chip/Chip";
+export * from "./components/ChipGroup/ChipGroup";
+export * from "./components/Pagination/Pagination";
+// Chat (one React file per Vue file: Chat, ChatReply, ChatReactors, ChatEmojiPicker; Chat.ts re-exports the rest).
+export * from "./components/Chat/Chat";
+// Table with its cell primitives (TableText, TableMedia, TableTrend, TableBadges, TableTags, TableActions) and
+// tableEditorTypeFor; its editors and bulk-action bar stay internal, as in React.
+export * from "./components/Table/Table";

@@ -445,3 +445,12 @@ function DeviceCard({ label }: { label: string }) { return <Card theme="default"
 export const Devices = () => <PlatformPhone label="Devices"><Grid columns={3} gap="md"><DeviceCard label="HomePod mini" /><DeviceCard label="Ceiling light" /><DeviceCard label="Blinds" /></Grid></PlatformPhone>;
 function RoomsCard() { return <Card theme="default">Rooms</Card>; }
 export const Home = () => <PlatformPhone label="Home"><Stack gap="md"><RoomsCard /></Stack></PlatformPhone>;
+
+// A comment between a tag's attributes is a comment, apostrophe and all: the text after the tag is never read as one of
+// its attributes (ColorField's comment made `overrides` fire on its InputField, 2026-11-29).
+export const CommentBetweenAttributes = () => <>
+  <InputField label="Name"
+    // The caller's own value wins.
+    value="Ada" readOnly />
+  <Text>Studio overrides stay out of app code; that's the rule.</Text>
+</>;

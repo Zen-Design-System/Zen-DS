@@ -1,12 +1,17 @@
 import { useRef, useState } from "react";
 import {
   EmptyState, FileIcon, Heading, IconButton, InputField, ModalForm, PopoverBulkAction, PopoverBulkActionDivider, PopoverBulkActionGroup, Stack, Table, TableMedia,
-  TableText, Text, fileIconFormatOf, plural, useFormState, useToast, type IconName,
+  TableText, Text, fileIconFormatOf, plural, useFormState, useToast, type IconName, type TableColumn,
 } from "@zen-ds/react";
-import { TODAY, files, formatBytes, formatRelative, people } from "../../data";
+import { TODAY, files, formatBytes, formatRelative, people, type StudioFile } from "../../data";
 
 const newestFirst = [...files].sort((a, b) => b.updated.getTime() - a.updated.getTime());
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const columns: TableColumn<StudioFile>[] = [
+  { id: "name", header: "Name", cell: (row) => <TableMedia bold media={<FileIcon format={fileIconFormatOf(row.name)} size="lg" />} caption={people[row.owner].name}>{row.name}</TableMedia> },
+  { id: "size", header: "Size", align: "right", width: "120px", cell: (row) => <TableText>{formatBytes(row.bytes)}</TableText> },
+  { id: "updated", header: "Updated", align: "right", width: "200px", cell: (row) => <TableText>{formatRelative(row.updated)}</TableText> },
+];
 
 /** Selecting table rows brings up a Popover Bulk-Action bar whose icon actions name how many files they affect. */
 export default function BulkFileActions() {
@@ -58,11 +63,7 @@ export default function BulkFileActions() {
       </Stack>
       <Table aria-label="Recent files" rows={rows} getRowId={(row) => row.id} selectable selectedIds={picked} onSelectionChange={setPicked}
         empty={<EmptyState size="sm" icon="icon-folder-line" title="No files yet" primaryAction={{ label: "Restore files", onClick: () => setRows(newestFirst) }}>Deleted files stay in the trash for 30 days.</EmptyState>}
-        columns={[
-          { id: "name", header: "Name", cell: (row) => <TableMedia bold media={<FileIcon format={fileIconFormatOf(row.name)} size="lg" />} caption={people[row.owner].name}>{row.name}</TableMedia> },
-          { id: "size", header: "Size", align: "right", width: "120px", cell: (row) => <TableText>{formatBytes(row.bytes)}</TableText> },
-          { id: "updated", header: "Updated", align: "right", width: "200px", cell: (row) => <TableText>{formatRelative(row.updated)}</TableText> },
-        ]} />
+        columns={columns} />
       {/* The bar's row, centred, keeps the bar's height (a Medium button and 2XSmall padding) while nothing is selected,
           so the page doesn't jump when a selection starts. */}
       <Stack direction="row" justify="center" style={{ minHeight: "calc(var(--zen-button-size-medium, 40px) + 2 * var(--zen-spacing-padding-2-xsmall, 4px))" }}>

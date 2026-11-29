@@ -3,31 +3,11 @@
  * short scenario, played with both libraries (tests/vue-behaviour/harness.ts). After each step the DOM (with live
  * values, checked states and focus) and the events the screen received must match.
  */
-import { useState, type ReactElement } from "react";
-import { defineComponent, h, shallowRef, type PropType, type VNode } from "vue";
+import { h } from "vue";
 import { describe, expect, it } from "vitest";
 import * as R from "../../src/index";
 import * as V from "../../platforms/vue/src/index";
-import { describeStep, play, type Scenario } from "./harness";
-
-/** State a scenario's screen keeps (a controlled component's parent), the same in both libraries. */
-function ReactState<T>({ initial, render }: { initial: T; render: (value: T, set: (next: T) => void) => ReactElement }) {
-  const [value, setValue] = useState(initial);
-  return render(value, setValue);
-}
-const reactState = <T,>(initial: T, render: (value: T, set: (next: T) => void) => ReactElement) => <ReactState initial={initial} render={render} />;
-
-const VueState = defineComponent({
-  props: {
-    initial: { type: null as unknown as PropType<unknown> },
-    render: { type: Function as PropType<(value: unknown, set: (next: unknown) => void) => VNode>, required: true },
-  },
-  setup(props) {
-    const value = shallowRef(props.initial);
-    return () => props.render(value.value, (next) => { value.value = next; });
-  },
-});
-const vueState = <T,>(initial: T, render: (value: T, set: (next: T) => void) => VNode) => h(VueState, { initial, render: render as (value: unknown, set: (next: unknown) => void) => VNode });
+import { describeStep, play, reactState, vueState, type Scenario } from "./harness";
 
 const plans = [{ value: "free", label: "Free" }, { value: "team", label: "Team" }, { value: "business", label: "Business" }];
 const sections = [{ id: "overview", label: "Overview" }, { id: "billing", label: "Billing" }, { id: "team", label: "Team" }];
@@ -224,8 +204,11 @@ const scenarios: Scenario[] = [
   },
 ];
 
+// Wave 3 on: each folder group keeps its scenarios in scenarios/<group>.tsx (export const scenarios).
+const more = Object.values(import.meta.glob<Scenario[]>("./scenarios/*.tsx", { eager: true, import: "scenarios" })).flat();
+
 describe("the Vue port behaves as React", () => {
-  for (const scenario of scenarios) {
+  for (const scenario of [...scenarios, ...more]) {
     it(scenario.name, async () => {
       const react = await play(scenario, "react");
       const vue = await play(scenario, "vue");

@@ -6,7 +6,6 @@ import { Divider } from "../Divider";
 import { InputField, InputLeadingTrailing } from "../Input";
 import { useAnchoredPosition } from "../Popover/useAnchoredPosition";
 import { useExclusivePopover } from "../Popover/useExclusivePopover";
-import { scaleKey } from "../_shared/scale";
 import { useZen, useZenLabels, useZenLocale } from "../_shared/zen-context";
 import { typographyStyles } from "../../tokens/typography.generated";
 import "./date-picker.css";
@@ -17,10 +16,19 @@ import { useControllableState } from "../_shared/use-controllable-state";
 import { useStableCallback } from "../_shared/use-stable-callback";
 import { useMergedRefs } from "../_shared/merge-refs";
 import { dataAttributes } from "../_shared/data-attributes";
+import {
+  DATE_PICKER_WHEEL_DRAG_START, datePickerActionsHaveFocus, datePickerAddMonths, datePickerAnchorBox, datePickerAriaLabel, datePickerCommitTime,
+  DATE_PICKER_WHEEL_PITCH, datePickerDateKey, datePickerDayState, datePickerDomBreakpoint, datePickerEventCounts, datePickerFocusDayAfterAction,
+  datePickerFocusMonthButton, datePickerFocusTrigger, datePickerFocusWheel, datePickerFrom24, datePickerHeaderModel, datePickerIsDisabled,
+  datePickerItemModel, datePickerMonthDays, datePickerMonthNames, datePickerMonthStart, datePickerMonths, datePickerNavIcon, datePickerNextRange,
+  datePickerPrefersReducedMotion, datePickerSameSelection, datePickerSelectionKey, datePickerTimeKey, datePickerWheelDelta, datePickerWheelEase,
+  datePickerWheelKeyStep, datePickerWheelReleaseTarget, datePickerWheelResolve, datePickerWheelRows, datePickerWheelTrimSamples,
+  datePickerWeekdayInitials, type DatePickerDevice, type DatePickerEvent, type DatePickerItemState, type DatePickerRange,
+  type DatePickerSelection, type DatePickerTime, type DatePickerWheelSample,
+} from "./model";
 
-export type DatePickerItemState =
-  | "default" | "hover" | "single-selected" | "range-selected-start" | "range-selected-end"
-  | "in-range" | "today" | "blank" | "weekend" | "disabled";
+// The types and the calendar maths live in the web core (model.ts, shared with the Vue port).
+export type { DatePickerDevice, DatePickerEvent, DatePickerItemState, DatePickerRange, DatePickerTime } from "./model";
 
 export interface DatePickerItemProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, "children"> {
   day?: number | string;
@@ -39,54 +47,24 @@ export interface DatePickerItemProps extends Omit<ButtonHTMLAttributes<HTMLButto
   device?: DatePickerDevice;
 }
 
-/** Figma Date Picker primitives: desktop (`.Primitives/Date-Picker/*`) or mobile (`.Primitives/Mobile-Date-Picker/Item`,
- * Date-Picker/Mobile 9923:3576). */
-export type DatePickerDevice = "desktop" | "mobile";
-
-/** DatePickerItem CSS / Figma keys (its `data-size` values). */
-const datePickerItemSizes = ["medium", "small"] as const;
-
-/** A day's accessible name in `locale`: weekday, month, day and year ("Wednesday, September 30, 2026", vi "Thứ Tư,
- * 30 tháng 9, 2026"), so a screen reader hears which day it is, not "Day 30". */
-const fullDateFormats = new Map<string, Intl.DateTimeFormat>();
-function fullDateName(date: Date, locale: string) {
-  let format = fullDateFormats.get(locale);
-  if (!format) {
-    format = new Intl.DateTimeFormat(locale, { weekday: "long", year: "numeric", month: "long", day: "numeric" });
-    fullDateFormats.set(locale, format);
-  }
-  return format.format(date);
-}
-
 /** The day primitive from `.Primitives/Date-Picker/Item` (455:33517): Medium 32px on Corner-Radius/Action/Small,
  * Small 24px on Corner-Radius/Action/XSmall. The button paints the In-Range strip, its label span the day.
  * State=Today carries `aria-current="date"` (the calendar sets it on today's day in every state, selected included). */
 export function DatePickerItem({ day = "", date, state = "default", event = false, size: sizeProp = "md", device = "desktop", className, "aria-current": ariaCurrent, ...props }: DatePickerItemProps) {
   const t = useZenLabels();
   const locale = useZenLocale();
-  const size = scaleKey(sizeProp, datePickerItemSizes);
-  const blank = state === "blank" || day === "";
-  const count = event === true ? 1 : typeof event === "number" && event > 0 ? Math.floor(event) : 0;
-  const dots = Math.min(4, count);
-  // The dots are drawn, not read: the day's name says how many events it has ("…, 2 events").
-  const name = date ? fullDateName(date, locale) : t.day(day);
+  const item = datePickerItemModel({ day, date, state, event, size: sizeProp, device, ariaCurrent, tabIndex: props.tabIndex, disabled: props.disabled }, t, locale);
   return (
     <button
       {...props}
-      className={["zen-date-picker__day", blank ? "is-blank" : "", className].filter(Boolean).join(" ")}
-      data-state={state}
-      data-size={device === "mobile" ? undefined : size}
-      data-device={device === "mobile" ? "mobile" : undefined}
+      className={[item.className, className].filter(Boolean).join(" ")}
+      {...item.attributes}
       type="button"
-      aria-label={blank ? undefined : count ? `${name}, ${t.eventCount(count)}` : name}
-      aria-current={blank ? undefined : ariaCurrent ?? (state === "today" ? "date" : undefined)}
-      // Padding cells before the 1st / after the last day are layout only: keep them out of the accessibility tree.
-      aria-hidden={blank || undefined}
-      tabIndex={blank ? -1 : props.tabIndex}
-      disabled={blank || state === "disabled" || props.disabled}
+      tabIndex={item.tabIndex}
+      disabled={item.disabled}
     >
       <span>{day}</span>
-      {dots ? <span className="zen-date-picker__events" aria-hidden="true">{Array.from({ length: dots }, (_, index) => <i key={index} />)}</span> : null}
+      {item.dots ? <span className="zen-date-picker__events" aria-hidden="true">{Array.from({ length: item.dots }, (_, index) => <i key={index} />)}</span> : null}
     </button>
   );
 }
@@ -109,15 +87,8 @@ export interface DatePickerHeaderProps {
   ref?: Ref<HTMLDivElement>;
 }
 
-/** The month name of `month` ("September", vi "Tháng 9") in `locale`. */
-const monthName = (month: Date, locale: string) => new Intl.DateTimeFormat(locale, { month: "long" }).format(month);
-/** The 12 month names in `locale`, January first. */
-const monthNamesFor = (locale: string) => Array.from({ length: 12 }, (_, index) => monthName(new Date(2026, index, 1), locale));
-/** Monday-first narrow weekday names in `locale` (en M T W T F S S, vi T2 … CN); 5 January 2026 is a Monday. */
-export const weekdayInitials = (locale: string) => {
-  const format = new Intl.DateTimeFormat(locale, { weekday: "narrow" });
-  return Array.from({ length: 7 }, (_, index) => format.format(new Date(2026, 0, 5 + index)));
-};
+/** Monday-first narrow weekday names in `locale` (en M T W T F S S, vi T2 … CN). */
+export const weekdayInitials = datePickerWeekdayInitials;
 
 export function DatePickerHeader({ month, onPrevious, onNext, onMonthYearClick, type = "interactive", back = true, next = true, device = "desktop", ref, ...rest }: DatePickerHeaderProps) {
   const mobile = device === "mobile";
@@ -125,14 +96,12 @@ export function DatePickerHeader({ month, onPrevious, onNext, onMonthYearClick, 
   const nest = useNested();
   const locale = useZenLocale();
   // Shown as two parts, month name then year; the accessible name is the locale's "Month YYYY" ("September 2026").
-  const label = [monthName(month, locale), String(month.getFullYear())];
-  const fullLabel = new Intl.DateTimeFormat(locale, { month: "long", year: "numeric" }).format(month);
+  // Mobile: the month and year in Heading/Subheading at the start (Date-Container 9923:3576), then Back and Next.
+  const { label, fullLabel, labelStyle } = datePickerHeaderModel(month, mobile, locale);
   const slot = (show: boolean, direction: "previous" | "next") => show
-    ? nest(direction === "previous" ? "Previous" : "Next", <IconButton className="zen-date-picker__nav" appearance="main" level="tertiary" size="sm" aria-label={direction === "previous" ? t.previousMonth : t.nextMonth} onClick={direction === "previous" ? onPrevious : onNext} icon={<Icon name={direction === "previous" ? "icon-chevron-left-line-small" : "icon-chevron-right-line-small"} />} />)
+    ? nest(direction === "previous" ? "Previous" : "Next", <IconButton className="zen-date-picker__nav" appearance="main" level="tertiary" size="sm" aria-label={direction === "previous" ? t.previousMonth : t.nextMonth} onClick={direction === "previous" ? onPrevious : onNext} icon={<Icon name={datePickerNavIcon(direction)} />} />)
     // Mobile has no centred label to balance: a hidden button leaves no slot.
     : mobile ? null : <span className="zen-date-picker__nav-slot" aria-hidden="true" />;
-  // Mobile: the month and year in Heading/Subheading at the start (Date-Container 9923:3576), then Back and Next.
-  const labelStyle = typographyStyles[mobile ? "Heading/Subheading" : "Body/Extra/Bold"];
   const monthLabel = type === "interactive" ? (
     <button className={`zen-date-picker__month ${labelStyle}`} type="button" onClick={onMonthYearClick} aria-label={t.chooseMonthAndYear(fullLabel)}>
       <span>{label[0]}</span><span>{label[1]}</span>
@@ -187,18 +156,6 @@ export function DatePickerAction({ action = "dual", onCancel, onApply, cancelLab
   );
 }
 
-/** Row pitch of the wheel: 28px Heading/4 row + Spacing/Gap/2XSmall. */
-const WHEEL_PITCH = 32;
-/** Figma (Calendar 478:30561, Type=Select-Month-Year) fades rows 1 / 0.25 / 0.1 by distance from the selection;
- * interpolated for motion, 0 at 3. */
-function wheelOpacity(distance: number) {
-  const d = Math.abs(distance);
-  if (d <= 1) return 1 - 0.75 * d;
-  if (d <= 2) return 0.25 - 0.15 * (d - 1);
-  return Math.max(0, 0.1 - 0.1 * (d - 2));
-}
-const prefersReducedMotion = () => typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-
 /**
  * Carousel-style wheel. `position` is a continuous index (a float): drag moves it 1:1 with the
  * pointer, release adds momentum and glides to the nearest row, wheel/trackpad input and keys move a
@@ -217,7 +174,7 @@ function WheelColumn({ id, label, value, count, format, onChange, align = "start
   align?: "start" | "end";
 }) {
   const listRef = useRef<HTMLDivElement>(null);
-  const resolve = (index: number) => (count ? ((index % count) + count) % count : index);
+  const resolve = (index: number) => datePickerWheelResolve(index, count);
   const [position, setPosition] = useState(value);
   const motion = useRef({ position: value, target: value, frame: 0, last: 0, emitted: value });
   // Called from animation frames and listeners: always the latest props, without writing refs during render.
@@ -239,15 +196,15 @@ function WheelColumn({ id, label, value, count, format, onChange, align = "start
     const state = motion.current;
     const dt = state.last ? Math.min(64, time - state.last) : 16;
     state.last = time;
-    const gap = state.target - state.position;
-    if (Math.abs(gap) < 0.002) { state.frame = 0; state.last = 0; apply(state.target); return; }
-    apply(state.position + gap * (1 - Math.exp(-dt / 70)));
+    const step = datePickerWheelEase(state.position, state.target, dt);
+    if (step.done) { state.frame = 0; state.last = 0; apply(step.position); return; }
+    apply(step.position);
     state.frame = requestAnimationFrame(tick);
   };
   const glideTo = (target: number) => {
     const state = motion.current;
     state.target = target;
-    if (prefersReducedMotion()) { cancelAnimationFrame(state.frame); state.frame = 0; apply(target); return; }
+    if (datePickerPrefersReducedMotion()) { cancelAnimationFrame(state.frame); state.frame = 0; apply(target); return; }
     if (!state.frame) { state.last = 0; state.frame = requestAnimationFrame(tick); }
   };
   const stop = () => { cancelAnimationFrame(motion.current.frame); motion.current.frame = 0; motion.current.last = 0; };
@@ -261,8 +218,7 @@ function WheelColumn({ id, label, value, count, format, onChange, align = "start
     let settle = 0;
     const handleWheel = (event: WheelEvent) => {
       event.preventDefault();
-      const rows = Math.max(-1, Math.min(1, event.deltaY / WHEEL_PITCH));
-      glideFromWheel(motion.current.target + rows);
+      glideFromWheel(motion.current.target + datePickerWheelDelta(event.deltaY));
       window.clearTimeout(settle);
       settle = window.setTimeout(() => glideFromWheel(Math.round(motion.current.target)), 120);
     };
@@ -271,7 +227,7 @@ function WheelColumn({ id, label, value, count, format, onChange, align = "start
   }, []);
 
   // Press-and-hold drag with momentum. Capture starts after 4px so a plain press still clicks a row.
-  const drag = useRef<{ pointerId: number; startY: number; startPosition: number; moved: boolean; samples: Array<{ y: number; t: number }> } | null>(null);
+  const drag = useRef<{ pointerId: number; startY: number; startPosition: number; moved: boolean; samples: DatePickerWheelSample[] } | null>(null);
   const suppressClick = useRef(false);
   const [dragging, setDragging] = useState(false);
   const release = (event: ReactPointerEvent<HTMLDivElement>) => {
@@ -280,20 +236,10 @@ function WheelColumn({ id, label, value, count, format, onChange, align = "start
     setDragging(false);
     if (!current?.moved) return;
     suppressClick.current = true;
-    const samples = current.samples;
-    const first = samples[0];
-    const last = samples[samples.length - 1];
-    // Held still before letting go → no momentum. Otherwise flick velocity (rows/ms) projected
-    // ~220ms ahead, capped at ±6 rows so a very fast flick stays controllable.
-    const resting = event.timeStamp - last.t > 80;
-    const velocity = resting ? 0 : -((last.y - first.y) / WHEEL_PITCH) / Math.max(16, last.t - first.t);
-    const momentum = Math.max(-6, Math.min(6, velocity * 220));
-    glideTo(Math.round(motion.current.position + momentum));
+    glideTo(datePickerWheelReleaseTarget(motion.current.position, current.samples, event.timeStamp));
   };
 
-  const selectedIndex = Math.round(position);
-  const base = Math.floor(position);
-  const centreTop = 4 + 2 * WHEEL_PITCH; // 4px block padding + two rows above the selection
+  const { selectedIndex, rows } = datePickerWheelRows(position);
   return (
     <div
       ref={listRef}
@@ -305,9 +251,10 @@ function WheelColumn({ id, label, value, count, format, onChange, align = "start
       data-align={align}
       data-dragging={dragging ? "true" : undefined}
       onKeyDown={(event) => {
-        if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
+        const step = datePickerWheelKeyStep(event.key);
+        if (!step) return;
         event.preventDefault();
-        glideTo(Math.round(motion.current.target) + (event.key === "ArrowDown" ? 1 : -1));
+        glideTo(Math.round(motion.current.target) + step);
       }}
       onPointerDown={(event) => {
         if (event.button !== 0) return;
@@ -318,7 +265,7 @@ function WheelColumn({ id, label, value, count, format, onChange, align = "start
         if (!current || current.pointerId !== event.pointerId) return;
         const distance = event.clientY - current.startY;
         if (!current.moved) {
-          if (Math.abs(distance) < 4) return;
+          if (Math.abs(distance) < DATE_PICKER_WHEEL_DRAG_START) return;
           current.moved = true;
           setDragging(true);
           stop();
@@ -326,8 +273,8 @@ function WheelColumn({ id, label, value, count, format, onChange, align = "start
         }
         current.samples.push({ y: event.clientY, t: event.timeStamp });
         // Velocity from the last ~80ms of movement.
-        while (current.samples.length > 2 && event.timeStamp - current.samples[0].t > 80) current.samples.shift();
-        const next = current.startPosition - distance / WHEEL_PITCH;
+        datePickerWheelTrimSamples(current.samples, event.timeStamp);
+        const next = current.startPosition - distance / DATE_PICKER_WHEEL_PITCH;
         motion.current.target = next;
         apply(next);
       }}
@@ -340,25 +287,21 @@ function WheelColumn({ id, label, value, count, format, onChange, align = "start
         event.stopPropagation();
       }}
     >
-      {Array.from({ length: 7 }, (_, slot) => base - 3 + slot).map((index) => {
-        const distance = index - position;
-        if (Math.abs(distance) >= 3) return null;
-        return (
-          <button
-            key={index}
-            id={`${id}-${index}`}
-            type="button"
-            role="option"
-            aria-selected={index === selectedIndex}
-            tabIndex={-1}
-            className={`zen-date-picker__wheel-item ${typographyStyles["Heading/4"]}`}
-            style={{ transform: `translateY(${centreTop + distance * WHEEL_PITCH}px)`, opacity: wheelOpacity(distance) }}
-            onClick={() => { glideTo(index); listRef.current?.focus(); }}
-          >
-            {format(resolve(index))}
-          </button>
-        );
-      })}
+      {rows.map(({ index, selected, style }) => (
+        <button
+          key={index}
+          id={`${id}-${index}`}
+          type="button"
+          role="option"
+          aria-selected={selected}
+          tabIndex={-1}
+          className={`zen-date-picker__wheel-item ${typographyStyles["Heading/4"]}`}
+          style={style}
+          onClick={() => { glideTo(index); listRef.current?.focus(); }}
+        >
+          {format(resolve(index))}
+        </button>
+      ))}
     </div>
   );
 }
@@ -376,12 +319,12 @@ export interface DatePickerMonthYearProps {
 export function DatePickerMonthYear({ month, onSubmit, onCancel, ref, ...rest }: DatePickerMonthYearProps) {
   const t = useZenLabels();
   const locale = useZenLocale();
-  const monthNames = useMemo(() => monthNamesFor(locale), [locale]);
+  const monthNames = useMemo(() => datePickerMonthNames(locale), [locale]);
   const [draftMonth, setDraftMonth] = useState(month.getMonth());
   const [draftYear, setDraftYear] = useState(month.getFullYear());
   const rootRef = useRef<HTMLDivElement>(null);
   const monthYearRef = useMergedRefs(rootRef, ref);
-  useEffect(() => { rootRef.current?.querySelector<HTMLElement>(".zen-date-picker__wheel")?.focus({ preventScroll: true }); }, []);
+  useEffect(() => { datePickerFocusWheel(rootRef.current); }, []);
   return (
     <>
       <div {...dataAttributes(rest)} ref={monthYearRef} className="zen-date-picker__month-year">
@@ -400,101 +343,31 @@ export function DatePickerMonthYear({ month, onSubmit, onCancel, ref, ...rest }:
   );
 }
 
-function startOfDay(date: Date) {
-  return new Date(date.getFullYear(), date.getMonth(), date.getDate());
-}
-function dateKey(date: Date) { return startOfDay(date).getTime(); }
-function monthStart(date: Date) { return new Date(date.getFullYear(), date.getMonth(), 1); }
-function addMonths(date: Date, amount: number) { return new Date(date.getFullYear(), date.getMonth() + amount, 1); }
-/** Monday-first weeks; `null` is a Blank item. */
-function monthDays(month: Date) {
-  const first = monthStart(month);
-  const offset = first.getDay() === 0 ? 6 : first.getDay() - 1;
-  const count = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate();
-  return Array.from({ length: Math.ceil((offset + count) / 7) * 7 }, (_, index) => {
-    const day = index - offset + 1;
-    return day < 1 || day > count ? null : new Date(first.getFullYear(), first.getMonth(), day);
-  });
-}
-/** What the calendar shows: the single date and the range (each selection mode reads its own). */
-type DatePickerSelection = { date: Date | null; range: DatePickerRange | null };
-/** The selection in `mode` as a key of days (not instants): equal keys are the same selection. */
-function selectionKey(selection: DatePickerSelection, mode: "single" | "range") {
-  const day = (date: Date | null | undefined) => (date ? dateKey(date) : "");
-  return mode === "range" ? `${day(selection.range?.start)}-${day(selection.range?.end)}` : day(selection.date);
-}
-const sameSelection = (a: DatePickerSelection, b: DatePickerSelection, mode: "single" | "range") => selectionKey(a, mode) === selectionKey(b, mode);
-
-/** A date range; `end` is null until the second date is picked. */
-export interface DatePickerRange {
-  start: Date;
-  end: Date | null;
-}
-
-/** A day with events on the calendar (DatePicker `events`): `count` dots under it, 1–4 (more show 4; default 1). */
-export interface DatePickerEvent {
-  date: Date;
-  count?: number;
-}
-
-/** What the Time-Picker holds: 24-hour "HH:mm" times (null while a field is empty) and the All day checks. */
-export interface DatePickerTime {
-  /** Start time, "HH:mm" (24-hour), or null. */
-  from: string | null;
-  /** End time, "HH:mm" (24-hour), or null. */
-  to: string | null;
-  /** All day: the start has no time (single calendar: the whole day, both fields). */
-  fromAllDay?: boolean;
-  /** Range (dual calendar): the end day is all day. */
-  toAllDay?: boolean;
-}
-
+// The props docs read this default from here (the core's datePickerEmptyTime is the same value).
 const emptyTime: DatePickerTime = { from: null, to: null, fromAllDay: false, toAllDay: false };
-const timeKey = (time: DatePickerTime) => `${time.from ?? ""}|${time.to ?? ""}|${time.fromAllDay ? 1 : 0}|${time.toAllDay ? 1 : 0}`;
-const pad2 = (value: number) => String(value).padStart(2, "0");
-/** Reads "9", "930", "9:30", "09.30" or a 24-hour "21:30"; hours above 12 pick PM, 0 is 12 AM. */
-function parseTime(raw: string): { hours: number; minutes: number; period?: "AM" | "PM" } | null {
-  const match = raw.trim().match(/^(\d{1,2})(?:[:.h]?(\d{2}))?$/i);
-  if (!match) return null;
-  const hours = Number(match[1]);
-  const minutes = match[2] ? Number(match[2]) : 0;
-  if (hours > 23 || minutes > 59) return null;
-  if (hours === 0) return { hours: 12, minutes, period: "AM" };
-  if (hours > 12) return { hours: hours - 12, minutes, period: "PM" };
-  return { hours, minutes };
-}
-const to24 = (hours: number, minutes: number, period: "AM" | "PM") => `${pad2((hours % 12) + (period === "PM" ? 12 : 0))}:${pad2(minutes)}`;
-function from24(value: string | null): { text: string; period: "AM" | "PM" } | null {
-  const match = value?.match(/^(\d{2}):(\d{2})$/);
-  if (!match) return null;
-  const hours = Number(match[1]);
-  return { text: `${pad2(hours % 12 || 12)}:${match[2]}`, period: hours >= 12 ? "PM" : "AM" };
-}
 
 /** One time of the Time-Picker: Input/Text-Field Small ("hh:mm") with the AM/PM picker as its Leading-Trailing
  *  (Label + Dropdown). All day makes it Read-only: the times stay readable. */
 function DatePickerTimeField({ label, value, allDay, onValueChange, device = "desktop" }: { label: string; value: string | null; allDay: boolean; onValueChange: (value: string | null) => void; device?: DatePickerDevice }) {
   const t = useZenLabels();
-  const shown = from24(value);
+  const shown = datePickerFrom24(value);
   const [text, setText] = useState(shown?.text ?? "");
   const [period, setPeriod] = useState<"AM" | "PM">(shown?.period ?? "AM");
   const [invalid, setInvalid] = useState(false);
   useEffect(() => {
-    const next = from24(value);
+    const next = datePickerFrom24(value);
     setText(next?.text ?? "");
     if (next) setPeriod(next.period);
     setInvalid(false);
   }, [value]);
   const commit = (raw: string, nextPeriod: "AM" | "PM") => {
-    if (!raw.trim()) { setInvalid(false); if (value !== null) onValueChange(null); return; }
-    const parsed = parseTime(raw);
-    if (!parsed) { setInvalid(true); return; }
-    const resolvedPeriod = parsed.period ?? nextPeriod;
+    const result = datePickerCommitTime(raw, nextPeriod);
+    if (result.kind === "empty") { setInvalid(false); if (value !== null) onValueChange(null); return; }
+    if (result.kind === "invalid") { setInvalid(true); return; }
     setInvalid(false);
-    setPeriod(resolvedPeriod);
-    setText(`${pad2(parsed.hours)}:${pad2(parsed.minutes)}`);
-    const next = to24(parsed.hours, parsed.minutes, resolvedPeriod);
-    if (next !== value) onValueChange(next);
+    setPeriod(result.period);
+    setText(result.text);
+    if (result.next !== value) onValueChange(result.next);
   };
   return (
     <InputField
@@ -723,21 +596,14 @@ export function DatePicker({
   const locale = useZenLocale();
   const weekdays = useMemo(() => weekdayInitials(locale), [locale]);
   // Events per day (dateKey → count), for the dots under each day.
-  const eventCounts = useMemo(() => {
-    const counts = new Map<number, number>();
-    for (const entry of events ?? []) {
-      const date = entry instanceof Date ? entry : entry.date;
-      counts.set(dateKey(date), (counts.get(dateKey(date)) ?? 0) + (entry instanceof Date ? 1 : Math.max(0, entry.count ?? 1)));
-    }
-    return counts;
-  }, [events]);
+  const eventCounts = useMemo(() => datePickerEventCounts(events), [events]);
   // The app's today when given, else the device clock (read each render, so an open calendar crosses midnight).
   const today = todayProp ?? new Date();
   // The applied value / range / time: the prop when controlled (null = controlled "none"), else kept here. No onChange:
   // picks call onValueChange / onRangeChange / onTimeChange themselves, also while they are only a draft.
   const [appliedDate, setAppliedDate] = useControllableState<Date | null>({ value, defaultValue, name: "DatePicker value" });
   const [appliedRange, setAppliedRange] = useControllableState<DatePickerRange | null>({ value: range, defaultValue: defaultRange, name: "DatePicker range" });
-  const [internalMonth, setInternalMonth] = useState<Date>(() => monthStart(value ?? defaultValue ?? range?.start ?? defaultRange?.start ?? today));
+  const [internalMonth, setInternalMonth] = useState<Date>(() => datePickerMonthStart(value ?? defaultValue ?? range?.start ?? defaultRange?.start ?? today));
   const [view, setView] = useState<"days" | "month-year">("days");
   // The applied selection; with actions, picks are a draft over it until Submit (null: no draft, show the applied one).
   const applied: DatePickerSelection = { date: appliedDate, range: appliedRange };
@@ -750,20 +616,20 @@ export function DatePicker({
   const [appliedTime, setAppliedTime] = useControllableState<DatePickerTime>({ value: time, defaultValue: defaultTime, name: "DatePicker time" });
   const [draftTime, setDraftTime] = useState<DatePickerTime | null>(null);
   const shownTime = showActions && draftTime ? draftTime : appliedTime;
-  const timeDirty = Boolean(timePicker && showActions && draftTime && timeKey(draftTime) !== timeKey(appliedTime));
-  const dirty = Boolean(showActions && draft && !sameSelection(draft, applied, selectionMode)) || timeDirty;
+  const timeDirty = Boolean(timePicker && showActions && draftTime && datePickerTimeKey(draftTime) !== datePickerTimeKey(appliedTime));
+  const dirty = Boolean(showActions && draft && !datePickerSameSelection(draft, applied, selectionMode)) || timeDirty;
   // A new applied value (Submit, a controlled change such as a date typed into the field) replaces any draft.
-  const appliedKey = selectionKey(applied, selectionMode);
+  const appliedKey = datePickerSelectionKey(applied, selectionMode);
   useEffect(() => { setDraft(null); }, [appliedKey]);
-  const appliedTimeKey = timeKey(appliedTime);
+  const appliedTimeKey = datePickerTimeKey(appliedTime);
   useEffect(() => { setDraftTime(null); }, [appliedTimeKey]);
   const changeTime = (next: DatePickerTime) => {
     if (showActions) setDraftTime(next);
     else setAppliedTime(next);
     onTimeChange?.(next);
   };
-  const currentMonth = controlledMonth ? monthStart(controlledMonth) : internalMonth;
-  const months = useMemo(() => (calendar === "stacked" ? Array.from({ length: Math.max(1, monthCount) }, (_, index) => addMonths(currentMonth, index)) : calendar === "dual" ? [currentMonth, addMonths(currentMonth, 1)] : [currentMonth]), [calendar, currentMonth, monthCount]);
+  const currentMonth = controlledMonth ? datePickerMonthStart(controlledMonth) : internalMonth;
+  const months = useMemo(() => datePickerMonths(calendar, currentMonth, monthCount), [calendar, currentMonth, monthCount]);
   // Smooth view switch: the viewport height follows the measured content (CSS transitions it) and
   // the incoming view plays its enter animation — only after a switch, not on first open.
   const viewRef = useRef<HTMLDivElement>(null);
@@ -785,19 +651,14 @@ export function DatePicker({
     setSwitching(true);
     setView(next);
     // The focused control unmounts with the old view; land on the month/year header of the day view.
-    if (next === "days") requestAnimationFrame(() => rootRef.current?.querySelector<HTMLElement>("button.zen-date-picker__month")?.focus({ preventScroll: true }));
+    if (next === "days") requestAnimationFrame(() => datePickerFocusMonthButton(rootRef.current));
   };
   // Light dismiss, as a popover: pointer-down outside the surface and its trigger closes it.
   const rootRef = useRef<HTMLDivElement>(null);
   const surfaceRef = useMergedRefs(rootRef, ref);
   // As a popover (absolutely positioned), sit 4px from the trigger's input box — or above it when
   // the trigger is near the bottom of the viewport. Inline (static) pickers are not moved.
-  const placement = useAnchoredPosition(rootRef, open, {
-    anchor: () => {
-      const anchor = anchorRef?.current;
-      return anchor?.querySelector<HTMLElement>(".zen-input__control") ?? anchor;
-    },
-  });
+  const placement = useAnchoredPosition(rootRef, open, { anchor: () => datePickerAnchorBox(anchorRef?.current) });
   const hasClose = Boolean(onClose || onOpenChange);
   // Inline: rendered in place (no close callback, no trigger) rather than as a popover. It drops the popover surface.
   const inline = !hasClose && !anchorRef;
@@ -806,7 +667,7 @@ export function DatePicker({
   const zen = useZen();
   const [domBreakpoint, setDomBreakpoint] = useState<string | null>(null);
   useLayoutEffect(() => {
-    if (open) setDomBreakpoint(rootRef.current?.parentElement?.closest("[data-breakpoint]")?.getAttribute("data-breakpoint") ?? null);
+    if (open) setDomBreakpoint(datePickerDomBreakpoint(rootRef.current));
   }, [open, zen?.breakpoint]);
   const device: DatePickerDevice = deviceProp ?? (inline && (domBreakpoint ?? zen?.breakpoint) === "mobile" ? "mobile" : "desktop");
   /** Every close request: `onClose()` and `onOpenChange(false)`. */
@@ -839,7 +700,7 @@ export function DatePicker({
   // else today's month. Before paint, so the old month never flashes. A controlled `month` stays the caller's.
   // Only when it opens (deps: open): browsing months while open is the user's.
   const syncMonthOnOpen = useEffectEvent(() => {
-    if (!controlledMonth) setInternalMonth(monthStart(applied.date ?? applied.range?.start ?? today));
+    if (!controlledMonth) setInternalMonth(datePickerMonthStart(applied.date ?? applied.range?.start ?? today));
   });
   useLayoutEffect(() => {
     if (open) syncMonthOnOpen();
@@ -848,22 +709,19 @@ export function DatePicker({
     requestClose();
     // Back to the trigger: the anchor itself, else a field's own input (not a label tooltip or action before it), else
     // the anchor's first focusable element.
-    const anchor = anchorRef?.current;
-    (anchor?.matches("button, input, [tabindex]") ? anchor : anchor?.querySelector<HTMLElement>(".zen-input__native:not(:disabled)") ?? anchor?.querySelector<HTMLElement>("button, input, [tabindex]"))?.focus({ preventScroll: true });
+    datePickerFocusTrigger(anchorRef?.current);
   };
   if (!open) return null;
   const setMonth = (next: Date) => {
-    const resolved = monthStart(next);
+    const resolved = datePickerMonthStart(next);
     setInternalMonth(resolved);
     onMonthChange?.(resolved);
   };
   const selectDate = (date: Date) => {
-    if (minDate && dateKey(date) < dateKey(minDate)) return;
-    if (maxDate && dateKey(date) > dateKey(maxDate)) return;
+    if (datePickerIsDisabled(date, minDate, maxDate)) return;
     if (selectionMode === "range") {
       // A pick after a complete range (or the first one) starts a new range; the next completes it, in either order.
-      const before = rangeStart && !rangeEnd ? dateKey(date) < dateKey(rangeStart) : false;
-      const next: DatePickerRange = !rangeStart || rangeEnd ? { start: date, end: null } : { start: before ? date : rangeStart, end: before ? rangeStart : date };
+      const next: DatePickerRange = datePickerNextRange(rangeStart, rangeEnd, date);
       if (showActions) setDraft({ date: shown.date, range: next });
       else setAppliedRange(next);
       onValueChange?.(next.end ?? next.start);
@@ -884,11 +742,8 @@ export function DatePicker({
   const finishAction = () => {
     if (hasClose) { close(); return; }
     const root = rootRef.current;
-    if (!root?.querySelector(".zen-date-picker__actions")?.contains(document.activeElement)) return;
-    requestAnimationFrame(() => {
-      const days = root.querySelector(".zen-date-picker__panels");
-      (days?.querySelector<HTMLElement>(".zen-date-picker__day:is([data-state^='range-selected'], [data-state='single-selected'])") ?? days?.querySelector<HTMLElement>(".zen-date-picker__day:not(:disabled)"))?.focus({ preventScroll: true });
-    });
+    if (!root || !datePickerActionsHaveFocus(root)) return;
+    requestAnimationFrame(() => datePickerFocusDayAfterAction(root));
   };
   // Submit: the draft becomes the applied value (kept here when uncontrolled; a controlled parent follows onApply).
   const apply = () => {
@@ -909,18 +764,8 @@ export function DatePicker({
   };
   // A range is applied whole: Submit waits for its end date.
   const complete = selectionMode !== "range" || !shown.range || shown.range.end !== null;
-  const isDisabled = (date: Date) => Boolean((minDate && dateKey(date) < dateKey(minDate)) || (maxDate && dateKey(date) > dateKey(maxDate)));
-  const stateFor = (date: Date): DatePickerItemState => {
-    const key = dateKey(date);
-    if (isDisabled(date)) return "disabled";
-    if (selectionMode === "range" && rangeStart && rangeEnd && key > dateKey(rangeStart) && key < dateKey(rangeEnd)) return "in-range";
-    if (selectionMode === "range" && rangeStart && key === dateKey(rangeStart)) return "range-selected-start";
-    if (selectionMode === "range" && rangeEnd && key === dateKey(rangeEnd)) return "range-selected-end";
-    if (selected && key === dateKey(selected)) return "single-selected";
-    if (key === dateKey(today)) return "today";
-    if (date.getDay() === 0 || date.getDay() === 6) return "weekend";
-    return "default";
-  };
+  const isDisabled = (date: Date) => datePickerIsDisabled(date, minDate, maxDate);
+  const stateFor = (date: Date): DatePickerItemState => datePickerDayState(date, { selectionMode, rangeStart, rangeEnd, selected, today, minDate, maxDate });
   const dual = calendar === "dual" || calendar === "stacked";
   const stacked = calendar === "stacked";
   const weekdayRow = (className?: string) => <div className={["zen-date-picker__weekdays", className].filter(Boolean).join(" ")} aria-hidden={stacked || undefined}>{weekdays.map((day, dayIndex) => <span key={`${day}-${dayIndex}`}>{day}</span>)}</div>;
@@ -930,7 +775,7 @@ export function DatePicker({
       className={["zen-date-picker", className].filter(Boolean).join(" ")}
       // A popover is a dialog over the page; an inline calendar is a group within it.
       role={inline ? "group" : "dialog"}
-      aria-label={ariaLabelledBy ? undefined : ariaLabel ?? (dual ? t.chooseDates : t.chooseDate)}
+      aria-label={datePickerAriaLabel(ariaLabel, ariaLabelledBy, dual, t)}
       aria-labelledby={ariaLabelledBy}
       data-calendar={calendar}
       data-device={device}
@@ -972,14 +817,14 @@ export function DatePicker({
                       type={stacked ? "display" : dual ? "static" : "interactive"}
                       back={!dual || index === 0}
                       next={!dual || index === months.length - 1}
-                      onPrevious={() => setMonth(addMonths(currentMonth, -1))}
-                      onNext={() => setMonth(addMonths(currentMonth, 1))}
+                      onPrevious={() => setMonth(datePickerAddMonths(currentMonth, -1))}
+                      onNext={() => setMonth(datePickerAddMonths(currentMonth, 1))}
                       onMonthYearClick={() => switchView("month-year")}
                       device={device}
                     />, index)}
                     <div className={`zen-date-picker__calendar ${typographyStyles["Body/Small/Medium"]}`}>
                       {stacked ? null : weekdayRow()}
-                      <div className="zen-date-picker__grid">{monthDays(month).map((date, dayIndex) => date ? <DatePickerItem key={date.toISOString()} device={device} day={date.getDate()} date={date} state={stateFor(date)} event={eventCounts.get(dateKey(date))} aria-current={dateKey(date) === dateKey(today) ? "date" : undefined} disabled={isDisabled(date)} onClick={() => selectDate(date)} /> : <DatePickerItem key={`blank-${dayIndex}`} device={device} state="blank" />)}</div>
+                      <div className="zen-date-picker__grid">{datePickerMonthDays(month).map((date, dayIndex) => date ? <DatePickerItem key={date.toISOString()} device={device} day={date.getDate()} date={date} state={stateFor(date)} event={eventCounts.get(datePickerDateKey(date))} aria-current={datePickerDateKey(date) === datePickerDateKey(today) ? "date" : undefined} disabled={isDisabled(date)} onClick={() => selectDate(date)} /> : <DatePickerItem key={`blank-${dayIndex}`} device={device} state="blank" />)}</div>
                     </div>
                   </div>
                 ))}

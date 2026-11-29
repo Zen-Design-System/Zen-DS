@@ -1,8 +1,9 @@
-import { useMemo, type CSSProperties, type Ref } from "react";
+import type { CSSProperties, Ref } from "react";
 import { TooltipSurface } from "../Tooltip";
 import { useZenLabels } from "../_shared/zen-context";
 import "./chart.css";
-import { ChartBlock, ChartFade, ChartLegend, PlotFrame, colourAt, fadeAt, formatOf, niceScale, signatureOf, useChartId, useChartSelection, type ChartDatum, type ChartFormat, type ChartPaletteName, type ChartSeries } from "./chartCore";
+import { ChartBlock, ChartFade, ChartLegend, PlotFrame, formatOf, useChartId, useChartSelection, type ChartDatum, type ChartFormat, type ChartPaletteName, type ChartSeries } from "./chartCore";
+import { areaChartModel } from "./charts";
 import { dataAttributes } from "../_shared/data-attributes";
 
 export interface AreaChartProps {
@@ -45,10 +46,6 @@ export interface AreaChartProps {
   palette?: ChartPaletteName;
 }
 
-/** A point's place in the plot, in % of its width and height: x on the period's centre, y from the top. */
-type Point = readonly [number, number];
-const pathOf = (pts: readonly Point[]) => pts.map(([x, y], i) => `${i ? "L" : "M"} ${x} ${y}`).join(" ");
-
 /**
  * Figma Chart/Area-Chart (set 15484:2663; Type=Area 15484:2552 · Type=Stacked 15484:2605; Color=Primary · Secondary ↔ `palette`): straight 2px lines (round caps)
  * in the Color Chart Sector styles (`chartPalette`) from the first period's centre to the last, each over an area that
@@ -64,57 +61,34 @@ const pathOf = (pts: readonly Point[]) => pts.map(([x, y], i) => `${i ? "L" : "M
 export function AreaChart({ data, series, type = "area", format: formatProp, currency, height = 280, "aria-label": ariaLabel, className, initialIndex, showLegend, legendPosition = "bottom", animate = true, palette = "primary", ref, ...rest }: AreaChartProps) {
   const format = formatOf(formatProp, currency);
   const t = useZenLabels();
-  const stacked = type === "stacked";
-  const drawn = stacked ? series : series.slice(0, 1);
-  // The running total under and at the top of each series, per period (one series: its value over the baseline).
-  const tops = drawn.map((_, si) => data.map((d) => drawn.slice(0, si + 1).reduce((sum, s) => sum + Math.max(0, d.values[s.id] ?? 0), 0)));
-  const totals = tops.length ? tops[tops.length - 1] : data.map(() => 0);
-  const signature = signatureOf([type, drawn.map((s) => s.id), tops]);
-  const { top, ticks } = useMemo(() => niceScale(Math.max(0, ...totals)), [signature]); // eslint-disable-line react-hooks/exhaustive-deps -- deliberate content-hash memo: keyed on the data signature, not its identity
   const { active, setActive, onKeyDown } = useChartSelection(data.length, initialIndex ?? null);
-  const n = Math.max(1, data.length);
-  const pointsOf = (list: number[]): Point[] => list.map((v, i) => [((i + 0.5) / n) * 100, 100 - (v / top) * 100]);
-  const lines = tops.map(pointsOf);
-  const bands = lines.map((upper, si) => {
-    if (!upper.length) return "";
-    const lower = si ? [...lines[si - 1]].reverse() : [[upper[upper.length - 1][0], 100], [upper[0][0], 100]] as Point[];
-    return `${pathOf(upper)} ${lower.map(([x, y]) => `L ${x} ${y}`).join(" ")} Z`;
-  });
-  const current = active === null ? undefined : data[active];
-  const position = current ? ` (${t.chartPoint(active! + 1, data.length)})` : "";
-  const valueOf = (s: ChartSeries) => format(current?.values[s.id] ?? 0);
-  const overview = !data.length || !drawn.length ? t.noData : data.map((d, i) => `${d.label} ${stacked ? t.chartTotal(format(totals[i])) : format(d.values[drawn[0].id] ?? 0)}`).join(", ");
-  const summary = !current || !drawn.length ? overview : stacked
-    ? `${current.label}: ${t.chartTotal(format(totals[active!]))}; ${drawn.map((s) => `${s.label} ${valueOf(s)}`).join(", ")}${position}`
-    : `${current.label}: ${valueOf(drawn[0])}${position}`;
-  const legendOn = showLegend ?? drawn.length > 1;
-  const legend = legendOn && drawn.length ? <ChartLegend gap="small" items={drawn.map((s, si) => ({ id: s.id, label: s.label, color: colourAt(s, si, palette) }))} /> : undefined;
-  const peak = active !== null && lines.length ? lines[lines.length - 1][active] : undefined;
   const fadeId = `zen-chart-fade-${useChartId()}`;
+  const area = areaChartModel({ data, series, type, format, showLegend, palette }, active, t);
+  const legend = area.legend ? <ChartLegend gap="small" items={area.legend} /> : undefined;
   return (
     <ChartBlock {...dataAttributes(rest)} ref={ref} kind="area" legend={legend} position={legendPosition} palette={palette}>
-      <PlotFrame labels={data.map((d) => d.label)} ticks={ticks} top={top} format={format} active={active} setActive={setActive} onKeyDown={onKeyDown} height={height} ariaLabel={ariaLabel}
-        activeLine="neutral" className={["zen-chart--area", className].filter(Boolean).join(" ")} kind="bar" animate={animate} hoverOnly tooltip={null} summary={summary}>
-        <div className="zen-chart__marks" key={signature} data-type={type}>
+      <PlotFrame labels={area.labels} ticks={area.ticks} top={area.top} format={format} active={active} setActive={setActive} onKeyDown={onKeyDown} height={height} ariaLabel={ariaLabel}
+        activeLine="neutral" className={["zen-chart--area", className].filter(Boolean).join(" ")} kind="bar" animate={animate} hoverOnly tooltip={null} summary={area.summary}>
+        <div className="zen-chart__marks" key={area.signature} data-type={type}>
           <svg className="zen-chart__svg" viewBox="0 0 100 100" preserveAspectRatio="none">
             {/* Figma Area / *-Area: each band's own vertical fade, Solid at its top → Subtle at its foot. */}
-            <defs>{drawn.map((s, si) => <ChartFade key={s.id} id={`${fadeId}-${si}`} {...fadeAt(s, si, palette)} />)}</defs>
-            {drawn.map((s, si) => (
-              <g key={s.id}>
-                <path className="zen-chart__area-band" d={bands[si]} fill={`url(#${fadeId}-${si})`} />
-                <path className="zen-chart__area-line" d={pathOf(lines[si])} style={{ stroke: colourAt(s, si, palette) }} vectorEffect="non-scaling-stroke" />
+            <defs>{area.bands.map((band) => <ChartFade key={band.id} id={`${fadeId}-${band.index}`} {...band.fade} />)}</defs>
+            {area.bands.map((band) => (
+              <g key={band.id}>
+                <path className="zen-chart__area-band" d={band.area} fill={`url(#${fadeId}-${band.index})`} />
+                <path className="zen-chart__area-line" d={band.line} style={band.lineStyle} vectorEffect="non-scaling-stroke" />
               </g>
             ))}
           </svg>
           {/* The active period: the rule from the top dot down to the baseline, then a dot on each line; they sit in the
               wiped layer, so they appear as the lines reach them. */}
-          {peak ? <span className="zen-chart__area-rule" style={{ left: `${peak[0]}%`, top: `${peak[1]}%` }} /> : null}
-          {active !== null ? drawn.map((s, si) => lines[si][active] ? <span key={s.id} className="zen-chart__area-dot" style={{ left: `${lines[si][active][0]}%`, top: `${lines[si][active][1]}%`, borderColor: colourAt(s, si, palette) }} /> : null) : null}
+          {area.rule ? <span className="zen-chart__area-rule" style={area.rule} /> : null}
+          {area.dots.map((dot) => <span key={dot.id} className="zen-chart__area-dot" style={dot.style} />)}
         </div>
         {/* Figma: the Tooltip stands beside the active dot (before it on the plot's end half, after it on the start half). */}
-        {peak && current ? (
-          <span className="zen-chart__point-tip" key={active} data-side={peak[0] > 50 ? "start" : "end"} style={{ left: `${peak[0]}%`, "--zen-chart-y": `${peak[1]}%` } as CSSProperties}>
-            <TooltipSurface color="default" size="medium">{stacked ? format(totals[active!]) : valueOf(drawn[0])}</TooltipSurface>
+        {area.tip ? (
+          <span className="zen-chart__point-tip" key={area.tip.key} data-side={area.tip.side} style={area.tip.style as CSSProperties}>
+            <TooltipSurface color="default" size="medium">{area.tip.text}</TooltipSurface>
           </span>
         ) : null}
       </PlotFrame>

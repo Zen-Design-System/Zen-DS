@@ -4,23 +4,12 @@ import "../Icon/core";
 import { ZenPortal } from "../Portal";
 import { useZenLabels } from "../_shared/zen-context";
 import { usePresence } from "../Motion";
-import { scaleKey } from "../_shared/scale";
-import { visibleBounds } from "../_shared/layer-space";
-import { hoverWait, iconTooltipPosition, markTooltipClosed, TOOLTIP_HOVER_DELAY, type IconTooltipPosition } from "./model";
+import { describeFocusedTrigger, hoverWait, iconTooltipEnabled, iconTooltipLayerAttributes, iconTooltipPosition, markTooltipClosed, tooltipDescribedBy, tooltipFloatingAttributes, tooltipLabelClass, tooltipShift, tooltipSizeKey, tooltipSurfaceAttributes, tooltipTrigger, TOOLTIP_EXIT_MS, TOOLTIP_HOVER_DELAY, type IconTooltipPosition, type TooltipColor, type TooltipPlacement, type TooltipSize } from "./model";
 import { useControllableState } from "../_shared/use-controllable-state";
-import { typographyStyles } from "../../tokens/typography.generated";
 import "./tooltip.css";
 import { dataAttributes } from "../_shared/data-attributes";
 
-export const tooltipColors = ["default", "accent", "white-overlay", "black-overlay"] as const;
-export const tooltipSizes = ["medium", "small"] as const;
-export const tooltipPlacements = ["top", "bottom", "left", "right"] as const;
-export type TooltipColor = (typeof tooltipColors)[number];
-/** CSS / Figma key (the `data-size` value). */
-type TooltipSizeKey = (typeof tooltipSizes)[number];
-/** Short (canonical) or long Figma spelling — both render the same. */
-export type TooltipSize = "md" | "sm" | "medium" | "small";
-export type TooltipPlacement = (typeof tooltipPlacements)[number];
+export { tooltipColors, tooltipPlacements, tooltipSizes, type TooltipColor, type TooltipPlacement, type TooltipSize } from "./model";
 
 export interface TooltipSurfaceProps extends HTMLAttributes<HTMLSpanElement> {
   color?: TooltipColor;
@@ -40,11 +29,10 @@ export interface TooltipSurfaceProps extends HTMLAttributes<HTMLSpanElement> {
  * default.
  */
 export function TooltipSurface({ color = "default", size: sizeProp = "md", className, children, onClose, closeLabel, ...props }: TooltipSurfaceProps) {
-  const size = scaleKey(sizeProp, tooltipSizes);
   const t = useZenLabels();
   return (
-    <span {...props} className={["zen-tooltip", className].filter(Boolean).join(" ")} data-color={color} data-size={size} data-closable={onClose ? "true" : undefined}>
-      <span className={`zen-tooltip__label ${typographyStyles["Caption/Medium"]}`}>{children}</span>
+    <span {...props} className={["zen-tooltip", className].filter(Boolean).join(" ")} {...tooltipSurfaceAttributes({ color, size: sizeProp, closable: Boolean(onClose) })}>
+      <span className={tooltipLabelClass}>{children}</span>
       {onClose ? (
         // zen-allow-raw-icon-button: Figma Close is a bare XSmall icon in the label's colour (no Button container), and a
         // tooltip's own X takes no second tooltip; its name is aria-label, its hit area 24px (tooltip.css).
@@ -88,7 +76,7 @@ const InsideTooltipContext = createContext(false);
 
 /** Shows a TooltipSurface next to its trigger on hover (after `delay`) and keyboard focus; Escape dismisses. */
 export function Tooltip({ content, children, color = "default", size: sizeProp = "md", placement = "top", delay = TOOLTIP_HOVER_DELAY, open: controlledOpen, defaultOpen = false, onOpenChange, closable = false, disabled = false, className, ...dataRest }: TooltipProps) {
-  const size = scaleKey(sizeProp, tooltipSizes);
+  const size = tooltipSizeKey(sizeProp);
   const id = `zen-tooltip-${useId().replace(/:/g, "")}`;
   // onOpenChange is called below rather than through the hook: it fires against the open state as rendered (disabled
   // included), and once per change even when a controlled parent has not re-rendered yet.
@@ -117,8 +105,7 @@ export function Tooltip({ content, children, color = "default", size: sizeProp =
   const returningFocus = useRef(false);
   const hideToTrigger = () => {
     hide();
-    const trigger = [...(anchorRef.current?.querySelectorAll<HTMLElement>("button, a[href], input, select, textarea, [tabindex]:not([tabindex='-1'])") ?? [])]
-      .find((el) => !el.closest(".zen-tooltip--floating"));
+    const trigger = tooltipTrigger(anchorRef.current);
     if (!trigger) return;
     returningFocus.current = true;
     trigger.focus({ preventScroll: true });
@@ -127,24 +114,13 @@ export function Tooltip({ content, children, color = "default", size: sizeProp =
   // A closable tooltip stays until its X (or Escape) closes it.
   const hideOnLeave = closable ? undefined : hide;
   // Hiding fades out at XFast (tooltip.css); Escape dismisses at once.
-  const presence = usePresence(open, 80);
+  const presence = usePresence(open, TOOLTIP_EXIT_MS);
   const [escaped, setEscaped] = useState(false);
   if (open && escaped) setEscaped(false);
-  // Above or below its trigger the tooltip is centred on it; near the edge of what shows it (the viewport, or an ancestor
-  // that clips: a phone preview) it moves along so it stays whole, 4px in (2026-10-15: "A tip on a phone" was cut off at
-  // the screen's edge). Measured without the shift it has; px of its own (a scaled frame draws them at its scale).
+  // Above or below its trigger the tooltip is centred on it, and moves along near the edge of what shows it (model.ts).
   const [shift, setShift] = useState(0);
   useLayoutEffect(() => {
-    const surface = presence.mounted && (placement === "top" || placement === "bottom") ? document.getElementById(id) : null;
-    if (!surface?.parentElement) { setShift(0); return; }
-    const rect = surface.getBoundingClientRect();
-    const scale = surface.offsetWidth > 0 ? rect.width / surface.offsetWidth : 1;
-    const left = rect.left - shift * scale;
-    const right = rect.right - shift * scale;
-    const bounds = visibleBounds(surface.parentElement);
-    const margin = 4;
-    const dx = left < bounds.left + margin ? bounds.left + margin - left : right > bounds.right - margin ? bounds.right - margin - right : 0;
-    const next = Math.round(dx / (scale || 1));
+    const next = tooltipShift(presence.mounted ? document.getElementById(id) : null, placement, shift);
     if (next !== shift) setShift(next);
   }, [presence.mounted, placement, content, id, shift]);
   useEffect(() => clear, []);
@@ -162,22 +138,11 @@ export function Tooltip({ content, children, color = "default", size: sizeProp =
   // Focus on a control nested in the trigger (a Button inside a Box) opens the tooltip too: that control gets the
   // aria-describedby while it is open, as the wrapper it sits in has no role to carry it.
   const [focused, setFocused] = useState<HTMLElement | null>(null);
-  useEffect(() => {
-    const target = focused;
-    // The close X of a closable tooltip sits inside the tooltip itself.
-    if (!open || !target || target.closest(".zen-tooltip--floating")) return undefined;
-    const ids = (target.getAttribute("aria-describedby") ?? "").split(" ").filter(Boolean);
-    if (ids.includes(id)) return undefined;
-    target.setAttribute("aria-describedby", [...ids, id].join(" "));
-    return () => {
-      const rest = (target.getAttribute("aria-describedby") ?? "").split(" ").filter((part) => part && part !== id);
-      if (rest.length) target.setAttribute("aria-describedby", rest.join(" "));
-      else target.removeAttribute("aria-describedby");
-    };
-  }, [open, id, focused]);
+  useEffect(() => (open ? describeFocusedTrigger(focused, id) : undefined), [open, id, focused]);
   const trigger = isValidElement<{ "aria-describedby"?: string }>(children)
-    ? cloneElement(children, { "aria-describedby": [children.props["aria-describedby"], open ? id : undefined].filter(Boolean).join(" ") || undefined })
+    ? cloneElement(children, { "aria-describedby": tooltipDescribedBy(children.props["aria-describedby"], open ? id : undefined) })
     : children;
+  const floating = tooltipFloatingAttributes({ open, closable, placement, shift });
   return (
     <span {...dataAttributes(dataRest)} ref={anchorRef}
       className={["zen-tooltip-anchor", className].filter(Boolean).join(" ")}
@@ -188,7 +153,7 @@ export function Tooltip({ content, children, color = "default", size: sizeProp =
       onPointerDown={closable ? undefined : hide}
     >
       <InsideTooltipContext.Provider value={true}>{trigger}</InsideTooltipContext.Provider>
-      {presence.mounted && !(escaped && !open) ? <TooltipSurface id={id} role={closable ? "note" : "tooltip"} color={color} size={size} className="zen-tooltip--floating" data-placement={placement} data-state={open ? undefined : "closing"} style={shift ? ({ "--zen-tooltip-shift": `${shift}px` } as CSSProperties) : undefined} onClose={closable ? hideToTrigger : undefined}>{content}</TooltipSurface> : null}
+      {presence.mounted && !(escaped && !open) ? <TooltipSurface id={id} role={floating.role} color={color} size={size} className="zen-tooltip--floating" data-placement={floating["data-placement"]} data-state={floating["data-state"]} style={floating.style as CSSProperties | undefined} onClose={closable ? hideToTrigger : undefined}>{content}</TooltipSurface> : null}
     </span>
   );
 }
@@ -203,14 +168,14 @@ type TriggerHandlers = Pick<HTMLAttributes<HTMLElement>, "onPointerEnter" | "onP
  */
 export function useIconTooltip(label: ReactNode | false | undefined, { placement = "top", delay = TOOLTIP_HOVER_DELAY }: { placement?: "top" | "bottom"; delay?: number } = {}) {
   const inside = useContext(InsideTooltipContext);
-  const enabled = !inside && label !== false && label !== undefined && label !== null && label !== "";
+  const enabled = iconTooltipEnabled(label, inside);
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   const timer = useRef<number | undefined>(undefined);
   const clear = () => window.clearTimeout(timer.current);
   const open = (el: HTMLElement, wait: number) => { clear(); if (wait <= 0) setAnchor(el); else timer.current = window.setTimeout(() => setAnchor(el), wait); };
   const close = () => { clear(); setAnchor((was) => { if (was) markTooltipClosed(); return null; }); };
   // Hiding fades out at XFast from the last anchor (tooltip.css); Escape dismisses at once.
-  const presence = usePresence(Boolean(anchor), 80);
+  const presence = usePresence(Boolean(anchor), TOOLTIP_EXIT_MS);
   // The last anchor shown, kept while the tooltip fades out (state adjusted during render, not a ref written in it).
   const [lastAnchor, setLastAnchor] = useState<HTMLElement | null>(null);
   if (anchor && anchor !== lastAnchor) setLastAnchor(anchor);
@@ -255,7 +220,7 @@ function IconTooltipLayer({ anchor, placement, closing = false, children }: { an
   }, [anchor, placement]);
   return (
     <ZenPortal>
-      <span ref={layer} className="zen-tooltip-layer" data-placement={position?.side} data-state={closing ? "closing" : undefined} style={position ? { top: position.top, left: position.left } : { top: 0, left: 0, visibility: "hidden" }}>
+      <span ref={layer} className="zen-tooltip-layer" {...iconTooltipLayerAttributes(position, closing)}>
         <TooltipSurface role="tooltip">{children}</TooltipSurface>
       </span>
     </ZenPortal>

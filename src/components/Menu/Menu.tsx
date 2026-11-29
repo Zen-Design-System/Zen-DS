@@ -24,7 +24,6 @@ import { BottomSheet, SheetActionRow } from "../BottomSheet/BottomSheet";
 import { Divider } from "../Divider";
 import { Icon, type IconName } from "../Icon";
 import { PopoverItem, useExclusivePopover } from "../Popover";
-import { resolveAnchoredAlign, resolveAnchoredSide } from "../Popover/useAnchoredPosition";
 import { ZenPortal } from "../Portal";
 import { usePresence } from "../Motion";
 import { typographyStyles } from "../../tokens/typography.generated";
@@ -38,6 +37,7 @@ import { useMergedRefs } from "../_shared/merge-refs";
 import { useControllableState } from "../_shared/use-controllable-state";
 import { useStableCallback } from "../_shared/use-stable-callback";
 import { dataAttributes } from "../_shared/data-attributes";
+import { enabledMenuItems as enabledItems, flatMenuItems, isMenuTypeaheadKey, MENU_ITEM as ITEM, menuIdFrom as idFrom, menuKeyTarget, menuTriggerName as nameOf, menuTypeaheadIndex, sameMenuPlacement, watchMenuPlacement, type MenuPlacement, type MenuTypeahead } from "./model";
 
 /** One action in a Menu. */
 export type MenuItemData = {
@@ -107,25 +107,8 @@ type TriggerProps = {
   onKeyDown?: (event: KeyboardEvent<HTMLElement>) => void;
 };
 
-/** A row of the popover (Popover/Item) or of the phone's sheet (Sheet-Actions/Item). */
-const ITEM = ":is(.zen-popover__item, .zen-bottom-sheet__item)";
-const enabledItems = (list: HTMLElement | null) => Array.from(list?.querySelectorAll<HTMLButtonElement>(`${ITEM}:not(:disabled)`) ?? []);
-const idFrom = (value: string) => value.replace(/[^a-zA-Z0-9_-]/g, "");
-/** The items of `entries`, groups opened up and separators left out. */
-const flatItems = (entries: MenuEntry[]): MenuItemData[] => entries.flatMap((entry) => (entry.type === "separator" ? [] : entry.type === "group" ? flatItems(entry.items) : [entry]));
-/** The trigger's accessible name (aria-label, aria-labelledby or its text): the sheet's title when the Menu has no aria-label. */
-const nameOf = (element: HTMLElement | null) => {
-  if (!element) return "";
-  const label = element.getAttribute("aria-label");
-  if (label) return label.trim();
-  const by = element.getAttribute("aria-labelledby");
-  const text = by ? by.split(/\s+/).map((id) => document.getElementById(id)?.textContent ?? "").join(" ") : element.textContent;
-  return (text ?? "").trim();
-};
-
-type MenuPlacement = { side: "bottom" | "top"; style?: CSSProperties };
-const MENU_GAP = 4; // Spacing/Gap/2XSmall between the trigger and the surface
-const MENU_MARGIN = 8; // room kept to the edge of the visible area
+/** The items of `entries`, groups opened up and separators left out (model.ts). */
+const flatItems = (entries: MenuEntry[]): MenuItemData[] => flatMenuItems<MenuItemData>(entries);
 
 /**
  * Places the absolutely positioned surface against the trigger: 4px below it, or above when there is less room below;
@@ -133,74 +116,18 @@ const MENU_MARGIN = 8; // room kept to the edge of the visible area
  * Like useAnchoredPosition, plus a container that is scaled (a device frame with `transform: scale()`): offsets are
  * computed in the container's own, unscaled pixels and its `--zen-safe-area-top/-bottom` are kept clear. While open it
  * keeps the side and edge it took until they would cut it off (resolveAnchoredSide), and re-measures in the same frame.
+ * The measuring is the core's watchMenuPlacement (model.ts).
  */
 function useMenuPlacement(surfaceRef: RefObject<HTMLElement | null>, triggerRef: RefObject<HTMLElement | null>, open: boolean, align: "start" | "end") {
-  const [placement, setPlacement] = useState<MenuPlacement>({ side: "bottom" });
+  const [placement, setPlacement] = useState<{ side: MenuPlacement["side"]; style?: CSSProperties }>({ side: "bottom" });
   useLayoutEffect(() => {
     if (!open) return undefined;
     const surface = surfaceRef.current;
     if (!surface) return undefined;
-    let lastSide: MenuPlacement["side"] | null = null;
-    let lastEnd: boolean | null = null;
-    const update = () => {
-      const trigger = triggerRef.current;
-      const container = surface.offsetParent as HTMLElement | null;
-      if (!trigger || !container) return;
-      const viewportWidth = document.documentElement.clientWidth;
-      const viewportHeight = document.documentElement.clientHeight;
-      // A portalled surface with no positioned ancestor resolves top/bottom against the initial containing block:
-      // viewport-sized and pinned to the top of the document.
-      const icb = (container === document.body || container === document.documentElement) && getComputedStyle(container).position === "static";
-      const frame = container.getBoundingClientRect();
-      const scale = icb ? 1 : frame.width / container.offsetWidth || 1;
-      // Viewport position of the containing block's padding-box origin (a scrolled container moves its content, and with it the surface).
-      const originX = icb ? -window.scrollX : frame.left + (container.clientLeft - container.scrollLeft) * scale;
-      const originY = icb ? -window.scrollY : frame.top + (container.clientTop - container.scrollTop) * scale;
-      const containerWidth = icb ? viewportWidth : container.clientWidth;
-      const containerHeight = icb ? viewportHeight : container.clientHeight;
-      const safe = (name: string) => (icb ? 0 : (parseFloat(getComputedStyle(container).getPropertyValue(name)) || 0) * scale);
-      const bounds = icb
-        ? { top: 0, left: 0, right: viewportWidth, bottom: viewportHeight }
-        : { top: Math.max(0, frame.top + safe("--zen-safe-area-top")), left: Math.max(0, frame.left), right: Math.min(viewportWidth, frame.right), bottom: Math.min(viewportHeight, frame.bottom - safe("--zen-safe-area-bottom")) };
-      const box = trigger.getBoundingClientRect();
-      const width = surface.offsetWidth * scale;
-      const height = surface.offsetHeight * scale;
-      const gap = MENU_GAP * scale;
-      const margin = MENU_MARGIN * scale;
-      const below = bounds.bottom - box.bottom - gap - margin;
-      const above = box.top - bounds.top - gap - margin;
-      const side = resolveAnchoredSide(lastSide, below, above, height);
-      const fitsStart = box.left + width <= bounds.right - margin;
-      const fitsEnd = box.right - width >= bounds.left + margin;
-      const end = resolveAnchoredAlign(lastEnd === null ? null : lastEnd ? "end" : "start", align, fitsStart, fitsEnd) === "end";
-      lastSide = side;
-      lastEnd = end;
-      const x = (value: number) => (value - originX) / scale;
-      const y = (value: number) => (value - originY) / scale;
-      // Its edge does not fit (a wide menu near a phone's edge, or a trigger that scrolled while open): shifted into the
-      // bounds from that edge, `margin` from each side, as Popover's clampAnchoredLeft does; it opened at x −51 on a 390px
-      // window before (2026-10-02).
-      const shifted = !(end ? fitsEnd : fitsStart) ? Math.max(bounds.left + margin, Math.min(end ? box.right - width : box.left, bounds.right - margin - width)) : null;
-      const style: CSSProperties = {
-        top: side === "bottom" ? y(box.bottom + gap) : "auto",
-        bottom: side === "top" ? containerHeight - y(box.top - gap) : "auto",
-        left: shifted !== null ? x(shifted) : end ? "auto" : x(box.left),
-        right: shifted !== null ? "auto" : end ? containerWidth - x(box.right) : "auto",
-      };
-      setPlacement((current) => (current.side === side && current.style?.top === style.top && current.style?.bottom === style.bottom && current.style?.left === style.left && current.style?.right === style.right ? current : { side, style }));
-    };
-    update();
-    // Outside React's own events: flush before the frame paints so the portalled menu never trails its trigger.
-    const sync = () => flushSync(update);
-    const observer = new ResizeObserver(sync);
-    observer.observe(surface);
-    window.addEventListener("resize", sync);
-    window.addEventListener("scroll", sync, true);
-    return () => {
-      observer.disconnect();
-      window.removeEventListener("resize", sync);
-      window.removeEventListener("scroll", sync, true);
-    };
+    // Outside React's own events: flushSync lands the placement before the frame paints, so the menu never trails its trigger.
+    return watchMenuPlacement(surface, () => triggerRef.current, align,
+      (next) => setPlacement((current) => (sameMenuPlacement(current as MenuPlacement, next) ? current : next)),
+      (run) => flushSync(run));
   }, [open, align, surfaceRef, triggerRef]);
   return placement;
 }
@@ -235,7 +162,7 @@ export function Menu({ trigger, items, children, onSelect, align = "start", open
   const focusOnOpen = useRef<"first" | "last" | "menu">("menu");
   /** Set when a press outside closes the menu: focus then stays where the user clicked. */
   const closedOutside = useRef(false);
-  const typeahead = useRef<{ text: string; timer?: number }>({ text: "" });
+  const typeahead = useRef<MenuTypeahead>({ text: "" });
   const emitOpenChange = useStableCallback(onOpenChange);
   const emitSelect = useStableCallback(onSelect);
 
@@ -307,21 +234,10 @@ export function Menu({ trigger, items, children, onSelect, align = "start", open
 
   const focusItem = (options: HTMLButtonElement[], index: number) => options[index]?.focus();
 
-  /** Printable characters move to the next item whose label starts with what was typed (within 500ms). */
+  /** Printable characters move to the next item whose label starts with what was typed (within 500ms; model.ts). */
   const findByTyping = (key: string, options: HTMLButtonElement[], current: number) => {
-    const state = typeahead.current;
-    window.clearTimeout(state.timer);
-    state.text += key.toLowerCase();
-    state.timer = window.setTimeout(() => { state.text = ""; }, 500);
-    // Pressing one letter repeatedly cycles through the items that start with it.
-    const repeated = [...state.text].every((char) => char === state.text[0]);
-    const query = repeated ? state.text[0] : state.text;
-    const start = repeated ? current + 1 : Math.max(current, 0);
-    const labelOf = (option: HTMLElement) => (option.querySelector(".zen-popover__item-label, .zen-bottom-sheet__item-label")?.textContent ?? option.textContent ?? "").trim().toLowerCase();
-    for (let step = 0; step < options.length; step += 1) {
-      const index = (start + step) % options.length;
-      if (labelOf(options[index]).startsWith(query)) { focusItem(options, index); return; }
-    }
+    const index = menuTypeaheadIndex(typeahead.current, key, options, current);
+    if (index >= 0) focusItem(options, index);
   };
 
   const onListKeyDown = (event: KeyboardEvent<HTMLElement>) => {
@@ -329,24 +245,14 @@ export function Menu({ trigger, items, children, onSelect, align = "start", open
     if (asSheet && (event.key === "Escape" || event.key === "Tab")) return;
     const options = enabledItems(asSheet ? sheetListRef.current : listRef.current);
     const current = options.indexOf(document.activeElement as HTMLButtonElement);
-    const last = options.length - 1;
+    // ↓ ↑ wrap, Home and End go to the ends (model.ts).
+    const target = menuKeyTarget(event.key, current, options.length);
+    if (target !== null) {
+      event.preventDefault();
+      focusItem(options, target);
+      return;
+    }
     switch (event.key) {
-      case "ArrowDown":
-        event.preventDefault();
-        focusItem(options, current < 0 || current === last ? 0 : current + 1);
-        return;
-      case "ArrowUp":
-        event.preventDefault();
-        focusItem(options, current <= 0 ? last : current - 1);
-        return;
-      case "Home":
-        event.preventDefault();
-        focusItem(options, 0);
-        return;
-      case "End":
-        event.preventDefault();
-        focusItem(options, last);
-        return;
       case "Escape":
         // Only the menu closes: a Dialog or Side Panel around the trigger stays open.
         event.preventDefault();
@@ -358,7 +264,7 @@ export function Menu({ trigger, items, children, onSelect, align = "start", open
         close(true);
         return;
       default:
-        if (event.key.length === 1 && event.key !== " " && !event.ctrlKey && !event.metaKey && !event.altKey) findByTyping(event.key, options, current);
+        if (isMenuTypeaheadKey(event)) findByTyping(event.key, options, current);
     }
   };
 

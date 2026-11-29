@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef, type ReactNode, type Ref, type RefObject } from "react";
+import { useLayoutEffect, useRef, type CSSProperties, type ReactNode, type Ref, type RefObject } from "react";
 import { Card, type CardColor, type CardSpacing, type CardSurface, type CardTheme } from "../Card";
 import type { LayoutCellProps } from "../Layout/cell";
 import { EmptyStateCardContext } from "../EmptyState/EmptyState";
@@ -14,28 +14,14 @@ import "./chart.css";
 import "../Icon/core";
 import { useNested, type NestedOverrides } from "../_shared/nested";
 import {
-  ChartBlock, ChartFade, ChartLegend, PlotFrame, SeriesValues, chartFades, colourAt, defaultFormat, formatOf, meanOf, niceScale, signatureOf, staggerStyle, useChartId, useChartSelection,
+  ChartBlock, ChartFade, ChartLegend, PlotFrame, chartTip, formatOf, useChartId, useChartSelection,
   type ChartCompare, type ChartDatum, type ChartFill, type ChartFormat, type ChartPaletteName, type ChartPoint, type ChartSeries,
 } from "./chartCore";
+import { lineChartModel, stackBarChartModel } from "./charts";
+import { growCards } from "./measure";
 import { dataAttributes } from "../_shared/data-attributes";
 
 export { chartPalette, type ChartCompare, type ChartDatum, type ChartFill, type ChartFormat, type ChartFormatPreset, type ChartLegendPosition, type ChartPaletteName, type ChartPoint, type ChartSeries, type ChartSlice, type ChartStack } from "./chartCore";
-
-/** Smooth (Figma's curve: a horizontal tangent at each point) or straight segments through the points. */
-function linePath(pts: readonly (readonly [number, number])[], curve: "smooth" | "linear") {
-  return pts.map(([x, y], i) => {
-    if (i === 0) return `M ${x} ${y}`;
-    if (curve === "linear") return `L ${x} ${y}`;
-    const [px, py] = pts[i - 1];
-    const cx = (px + x) / 2;
-    return `C ${cx} ${py} ${cx} ${y} ${x} ${y}`;
-  }).join(" ");
-}
-
-/** The legend and Tooltip dots of the line and its comparison (the lines themselves are drawn in chart.css):
- *  Background/Accent/Solid and Background/Neutral/Solid, as the user's Figma legend. */
-const LINE_SWATCH = "var(--zen-color-background-accent-solid-default, #ff66d4)";
-const COMPARE_SWATCH = "var(--zen-color-background-neutral-solid-default, #111)";
 
 export interface LineChartProps {
   /** One point per period (`{ label, value }`). Keep 4–12 periods. */
@@ -89,54 +75,30 @@ export interface LineChartProps {
 export function LineChart({ data, label, compare, format: formatProp, currency, height = 280, "aria-label": ariaLabel, className, initialIndex, curve = "smooth", fill = "area", showLegend = true, legendPosition = "bottom", animate = true, showAverage = false, ref, ...rest }: LineChartProps) {
   const format = formatOf(formatProp, currency);
   const t = useZenLabels();
-  const values = data.map((d) => d.value);
-  const compared = compare ? data.map((_, i) => compare.values[i] ?? 0) : undefined;
-  const signature = signatureOf([values, compared ?? null]);
-  const { top, ticks } = useMemo(() => niceScale(Math.max(0, ...values, ...(compared ?? []))), [signature]); // eslint-disable-line react-hooks/exhaustive-deps -- deliberate content-hash memo: keyed on the data signature, not its identity
   const { active, setActive, onKeyDown } = useChartSelection(data.length, initialIndex ?? null);
-  const n = Math.max(1, data.length);
-  const pointsOf = (list: number[]) => list.map((v, i) => [((i + 0.5) / n) * 100, 100 - (v / top) * 100] as const);
-  const pts = pointsOf(values);
-  // Figma's Chart-Visual spans from the plot's left edge: each line runs in level from x 0 to its first point.
-  const leadIn = (list: readonly (readonly [number, number])[]) => (list.length ? [[0, list[0][1]] as const, ...list] : list);
-  const path = linePath(leadIn(pts), curve);
-  const area = pts.length ? `${path} L ${pts[pts.length - 1][0]} 100 L 0 100 Z` : "";
   const fadeId = `zen-chart-fade-${useChartId()}`;
-  const comparePts = compared ? pointsOf(compared) : undefined;
-  const name = label ?? ariaLabel;
-  const current = active === null ? undefined : data[active];
-  const position = current ? ` (${t.chartPoint(active! + 1, data.length)})` : "";
-  const tooltip = !current ? null : compared
-    ? <SeriesValues items={[{ id: "value", color: LINE_SWATCH, value: format(current.value) }, { id: "compare", color: COMPARE_SWATCH, value: format(compared[active!]) }]} />
-    : format(current.value);
-  const overview = !data.length ? t.noData : compared
-    ? data.map((d, i) => `${d.label}: ${name} ${format(d.value)}, ${compare!.label} ${format(compared[i])}`).join("; ")
-    : data.map((d) => `${d.label} ${format(d.value)}`).join(", ");
-  const summary = !current ? overview : compared
-    ? `${current.label}: ${name} ${format(current.value)}, ${compare!.label} ${format(compared[active!])}${position}`
-    : `${current.label}: ${format(current.value)}${position}`;
+  const line = lineChartModel({ data, label, compare, format, ariaLabel, curve, showLegend, showAverage }, active, t);
   // Start-aligned, as Figma Chart/Multi-Line-Chart's Legend (15426:2587 and the other Sector variants: MIN).
-  const legend = compare && showLegend ? <ChartLegend align="start" items={[{ id: "value", label: name, color: LINE_SWATCH }, { id: "compare", label: compare.label, color: COMPARE_SWATCH }]} /> : undefined;
-  const mean = showAverage ? meanOf(values) : undefined;
+  const legend = line.legend ? <ChartLegend align="start" items={line.legend} /> : undefined;
   return (
     <ChartBlock {...dataAttributes(rest)} ref={ref} kind="line" legend={legend} position={legendPosition}>
-      <PlotFrame labels={data.map((d) => d.label)} ticks={ticks} top={top} format={format} active={active} setActive={setActive} onKeyDown={onKeyDown} height={height} ariaLabel={ariaLabel} activeLine="accent" className={className} kind="line" animate={animate} hoverOnly
-        tooltip={tooltip} summary={mean === undefined ? summary : `${summary}; ${t.chartAverageLong(format(mean))}`} average={mean === undefined ? undefined : { value: mean, label: t.chartAverage(format(mean)) }}>
-        <div className="zen-chart__marks" key={signature}>
+      <PlotFrame labels={line.labels} ticks={line.ticks} top={line.top} format={format} active={active} setActive={setActive} onKeyDown={onKeyDown} height={height} ariaLabel={ariaLabel} activeLine="accent" className={className} kind="line" animate={animate} hoverOnly
+        tooltip={chartTip(line.tooltip)} summary={line.summary} average={line.average}>
+        <div className="zen-chart__marks" key={line.signature}>
           <svg className="zen-chart__svg" viewBox="0 0 100 100" preserveAspectRatio="none">
             {/* Figma Trend › Chart-Visual › Base: a vertical fade over the area's bounds, Accent/Solid → Accent/Subtle. */}
             {fill === "none" ? null : (
               <>
-                <defs><ChartFade id={fadeId} top={chartFades[0][0]} bottom={chartFades[0][1]} /></defs>
-                <path className="zen-chart__area" d={area} fill={`url(#${fadeId})`} />
+                <defs><ChartFade id={fadeId} top={line.fade.top} bottom={line.fade.bottom} /></defs>
+                <path className="zen-chart__area" d={line.area} fill={`url(#${fadeId})`} />
               </>
             )}
-            {comparePts ? <path d={linePath(leadIn(comparePts), curve)} className="zen-chart__line" data-compare="true" vectorEffect="non-scaling-stroke" /> : null}
-            <path d={path} className="zen-chart__line" vectorEffect="non-scaling-stroke" />
+            {line.comparePath !== undefined ? <path d={line.comparePath} className="zen-chart__line" data-compare="true" vectorEffect="non-scaling-stroke" /> : null}
+            <path d={line.path} className="zen-chart__line" vectorEffect="non-scaling-stroke" />
           </svg>
           {/* The active dots sit in the wiped layer, so each appears as the line reaches it. */}
-          {active !== null && comparePts ? <span className="zen-chart__dot" data-compare="true" style={{ left: `${comparePts[active][0]}%`, top: `${comparePts[active][1]}%` }} /> : null}
-          {active !== null && pts[active] ? <span className="zen-chart__dot" style={{ left: `${pts[active][0]}%`, top: `${pts[active][1]}%` }} /> : null}
+          {line.compareDot ? <span className="zen-chart__dot" data-compare="true" style={line.compareDot} /> : null}
+          {line.dot ? <span className="zen-chart__dot" style={line.dot} /> : null}
         </div>
       </PlotFrame>
     </ChartBlock>
@@ -184,26 +146,18 @@ export interface StackBarChartProps {
 export function StackBarChart({ data, series, format: formatProp, currency, height = 236, "aria-label": ariaLabel, className, initialIndex, showLegend = true, legendPosition = "bottom", animate = true, showAverage = false, palette = "primary", ref, ...rest }: StackBarChartProps) {
   const format = formatOf(formatProp, currency);
   const t = useZenLabels();
-  const totals = data.map((d) => series.reduce((sum, s) => sum + (d.values[s.id] ?? 0), 0));
-  const { top, ticks } = useMemo(() => niceScale(Math.max(0, ...totals)), [totals.join(",")]); // eslint-disable-line react-hooks/exhaustive-deps -- deliberate content-hash memo: keyed on the data signature, not its identity
   const { active, setActive, onKeyDown } = useChartSelection(data.length, initialIndex ?? null);
-  const current = active === null ? undefined : data[active];
-  const legend = showLegend ? <ChartLegend items={series.map((s, si) => ({ id: s.id, label: s.label, color: colourAt(s, si, palette) }))} /> : undefined;
-  const mean = showAverage ? meanOf(totals) : undefined;
-  const summary = current ? `${current.label}: ${t.chartTotal(format(totals[active!]))}; ${series.map((s) => `${s.label} ${format(current.values[s.id] ?? 0)}`).join(", ")}` : data.length ? data.map((d, i) => `${d.label} ${t.chartTotal(format(totals[i]))}`).join(", ") : t.noData;
+  const stack = stackBarChartModel({ data, series, format, showLegend, showAverage, palette }, active, t);
+  const legend = stack.legend ? <ChartLegend items={stack.legend} /> : undefined;
   return (
     <ChartBlock {...dataAttributes(rest)} ref={ref} kind="stack" legend={legend} position={legendPosition} className="zen-chart-stack" palette={palette}>
-      <PlotFrame labels={data.map((d) => d.label)} ticks={ticks} top={top} format={format} active={active} setActive={setActive} onKeyDown={onKeyDown} height={height} ariaLabel={ariaLabel} activeLine="neutral" className={className} kind="stack" animate={animate} hoverOnly
-        tooltip={current ? format(totals[active!]) : null}
-        summary={mean === undefined ? summary : `${summary}; ${t.chartAverageLong(format(mean))}`} average={mean === undefined ? undefined : { value: mean, label: t.chartAverage(format(mean)) }}>
-        <div className="zen-chart__bars" key={totals.join(",")}>
-          {data.map((d, i) => (
-            <span key={d.label + i} className="zen-chart__column" data-active={i === active ? "true" : undefined}>
-              <span className="zen-chart__stack" style={staggerStyle(i, { height: `${(totals[i] / top) * 100}%` })}>
-                {series.map((s, si) => {
-                  const v = d.values[s.id] ?? 0;
-                  return v > 0 ? <span key={s.id} className="zen-chart__segment" style={{ flexGrow: v, background: colourAt(s, si, palette) }} /> : null;
-                })}
+      <PlotFrame labels={stack.labels} ticks={stack.ticks} top={stack.top} format={format} active={active} setActive={setActive} onKeyDown={onKeyDown} height={height} ariaLabel={ariaLabel} activeLine="neutral" className={className} kind="stack" animate={animate} hoverOnly
+        tooltip={chartTip(stack.tooltip)} summary={stack.summary} average={stack.average}>
+        <div className="zen-chart__bars" key={stack.signature}>
+          {stack.columns.map((column) => (
+            <span key={column.key} className="zen-chart__column" data-active={column.active ? "true" : undefined}>
+              <span className="zen-chart__stack" style={column.style as CSSProperties}>
+                {column.segments.map((segment) => <span key={segment.id} className="zen-chart__segment" style={segment.style} />)}
               </span>
             </span>
           ))}
@@ -269,26 +223,12 @@ export interface ChartCardProps extends LayoutCellProps {
   overrides?: NestedOverrides;
 }
 
-/** An element's border-box height in layout px: as precise as the layout (offsetHeight rounds) and unscaled by any
- *  transform around it (getBoundingClientRect is not). */
-function layoutHeight(element: HTMLElement) {
-  const style = getComputedStyle(element);
-  const height = Number.parseFloat(style.height);
-  if (!Number.isFinite(height)) return element.offsetHeight;
-  if (style.boxSizing === "border-box") return height;
-  return height + (parseFloat(style.paddingTop) || 0) + (parseFloat(style.paddingBottom) || 0) + (parseFloat(style.borderTopWidth) || 0) + (parseFloat(style.borderBottomWidth) || 0);
-}
-
 /**
  * A Chart Card stretched by its grid row (Figma's cards hug, so this is code's call; the user 2026-10-16: "scale the
  * chart"): the free height under the content goes to the chart as `--zen-chart-grow`. Plots add it to their height, rings
  * to their size, row charts spread their rows (chart.css); what cannot grow sits in the middle of what is left.
  *
- * Every card on the page is measured together, with every grow off (growCards): measured alone with the other cards still
- * grown, two cards of a row held each other up, so a card that was briefly taller (a range switch, a late font) left its
- * row that much taller for good; and the page paid one layout per card. Measured in layout px (layoutHeight): inside a
- * scaled preview (Zen Studio's canvas) getBoundingClientRect is the zoom times larger, and mixed with the CSS gap the grow
- * came out the zoom times too small, or, above 100 %, fed itself (80 M px at 240 %, 2026-10-25).
+ * Every card on the page is measured together, with every grow off (measure.ts growCards, which the Vue port shares).
  */
 function useChartGrow(body: RefObject<HTMLDivElement | null>) {
   useLayoutEffect(() => {
@@ -302,69 +242,6 @@ function useChartGrow(body: RefObject<HTMLDivElement | null>) {
     if (body.current) growCards.sync(body.current);
   });
 }
-
-/** The ChartCard bodies on the page and the one observer that watches them and their children: a change to any of them
- *  measures them all (every grow off, every height read, every grow written: one layout). */
-const growCards = (() => {
-  const children = new Map<HTMLElement, Set<Element>>();
-  let observer: ResizeObserver | null = null;
-  const measure = () => {
-    const bodies = Array.from(children.keys()).filter((node) => node.isConnected);
-    for (const node of bodies) node.style.setProperty("--zen-chart-grow", "0px");
-    const frees = bodies.map((node) => {
-      const items = Array.from(node.children) as HTMLElement[];
-      if (items.length < 2) return 0;
-      const gap = parseFloat(getComputedStyle(node).rowGap) || 0;
-      const natural = items.reduce((sum, item) => sum + layoutHeight(item), 0) + gap * (items.length - 1);
-      return Math.floor(layoutHeight(node) - natural);
-    });
-    bodies.forEach((node, index) => { if (frees[index] > 0) node.style.setProperty("--zen-chart-grow", `${frees[index]}px`); });
-  };
-  // Cards that mount measure once the commit is done, before the first paint (one layout for all of them). A change
-  // after that measures on the next frame: measured inside the observer's callback, a change to a card's child (a
-  // header, the chart) resized the bodies above it, which the observer can no longer report that frame ("ResizeObserver
-  // loop completed with undelivered notifications").
-  let mountQueued = false;
-  let frame = 0;
-  const measureAfterCommit = () => {
-    if (mountQueued) return;
-    mountQueued = true;
-    queueMicrotask(() => { mountQueued = false; measure(); });
-  };
-  const measureNextFrame = () => {
-    if (!frame) frame = requestAnimationFrame(() => { frame = 0; measure(); });
-  };
-  /** Observes the card's new children once (observing one again would report it again) and lets go of the gone. Border
-   *  boxes: a padding change (a density mode, the metric's top padding) moves the free height too. */
-  const sync = (node: HTMLElement) => {
-    const watched = children.get(node);
-    if (!watched || !observer) return;
-    const now = new Set<Element>(Array.from(node.children));
-    for (const child of watched) if (!now.has(child)) { observer.unobserve(child); watched.delete(child); }
-    for (const child of now) if (!watched.has(child)) { observer.observe(child, { box: "border-box" }); watched.add(child); }
-  };
-  const add = (node: HTMLElement) => {
-    observer ??= new ResizeObserver(measureNextFrame);
-    children.set(node, new Set());
-    observer.observe(node, { box: "border-box" });
-    sync(node);
-    measureAfterCommit();
-  };
-  const remove = (node: HTMLElement) => {
-    const watched = children.get(node);
-    if (!watched || !observer) return;
-    for (const child of watched) observer.unobserve(child);
-    observer.unobserve(node);
-    children.delete(node);
-    if (!children.size) {
-      observer.disconnect();
-      observer = null;
-      cancelAnimationFrame(frame);
-      frame = 0;
-    }
-  };
-  return { add, sync, remove };
-})();
 
 /**
  * Figma Chart/Chart-Card (6643:63528): Card Flat Medium (padding 24, radius 24) → header · Segmented · chart, gap 16.

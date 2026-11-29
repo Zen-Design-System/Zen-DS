@@ -37,6 +37,7 @@ export * from "../components/Divider/model";
 export * from "../components/Icon/model";
 export * from "../components/Link/model";
 export * from "../components/Tooltip/model";
+export * from "../components/Toast/model";
 export * from "../components/VisuallyHidden/model";
 export * from "../components/Stepper/model";
 export * from "../components/AlertBanner/model";
@@ -81,4 +82,48 @@ export * from "../components/DescriptionList/model";
 export * from "../components/TopNavigation/model";
 export * from "../components/BottomNavigation/model";
 export * from "../components/ActionBar/model";
-export { chartPalette, colourAt, defaultFormat, formatOf, sectorAt, signatureOf, staggerVars, type ChartFormat, type ChartFormatPreset, type ChartPaletteName } from "../components/Chart/model";
+// Wave 3, group 2: the modal behaviour (DOM only, run while a modal is open), the invalid-field helpers it shares with Form.
+export * from "../components/Dialog/model";
+export * from "../components/Dialog/modal";
+export * from "../components/BottomSheet/model";
+export * from "../components/SidePanel/model";
+export { afterErrorsRender, countInvalidFields, focusFirstInvalidField, invalidFields } from "../components/_shared/form-focus";
+// Wave 3, group 3: anchored placement, one popover at a time, item rows and keys (Popover); the menu's placement, keys and
+// typeahead (Menu); the dismissable-layer registry every popup shares.
+export * from "../components/Popover/model";
+export * from "../components/Menu/model";
+export { addLayer, isOutsideLayer, openLayerEntry, type LayerEntry } from "../components/_shared/layer-stack";
+// Wave 3, group 5: the field shell, label, help text and Leading/Trailing slot; DateField and NumberField parsing; the
+// option lists of SelectField and AutocompleteField; Rich Text's commands and undo history (DOM only); Search; the
+// allowlist sanitiser RichTextField runs on outside HTML (DOM only).
+export * from "../components/Input/model";
+export * from "../components/Search/model";
+export { sanitizeHtml } from "../components/_shared/sanitize-html";
+// Wave 3, group 4: the chart family's types, palette, formats, scales and keys (model), what each chart draws (charts),
+// and its measuring (DOM only: the Tooltip's shift, the beside legend's wrap, a Chart Card's grow).
+export * from "../components/Chart/model";
+export * from "../components/Chart/charts";
+export * from "../components/Chart/measure";
+// Wave 3, group 8: the Sidebar's rows, root, rail state and flyout dismiss; the AppShell's layout, toggle, root, header
+// parts and measuring (DOM only: the shell's size, the floating actions on scroll, the header's stacked top row).
+export * from "../components/Sidebar/model";
+export * from "../components/AppShell/model";
+// Wave 3, group 9: Chat's types, reaction and action sets, menu keys, what its cards, pill, composer and rows draw, the
+// hold layer's placement, the reply preview, the emoji panel and who reacted (model); the thread's pinning (DOM only).
+export * from "../components/Chat/model";
+export * from "../components/Chat/thread";
+// Wave 3, group 6: the Date Picker's types, calendar maths, selection and day states, month/year wheel and Time-Picker
+// parsing, plus its focus lookups (DOM only); the Form family's field wiring, fieldset attributes, when the actions stack
+// (DOM only) and useFormState's value rules.
+export * from "../components/DatePicker/model";
+export * from "../components/Form/model";
+// Wave 3, group 7: the Chip's axes, its own choice, what its button and parts render, its keys and picks; ChipGroup's
+// Tab stop and radio keys; Pagination's slots, page and range, and its page-size input's parsing.
+export * from "../components/Chip/model";
+export * from "../components/ChipGroup/model";
+export * from "../components/Pagination/model";
+// Wave 3, group 10: Table's sorting, selection, editors (choice, keys, shorthand edits), how cells read their rows, the
+// bulk bar's groups and More menu, and its DOM helpers (focus a cell, measure the bar, place the error bubble); the ISO
+// days of a date column (table-prefixed: the names are generic).
+export * from "../components/Table/model";
+export { dayFromText as tableDayFromText, dayOf as tableDayOf, dayText as tableDayText, isoOf as tableIsoOf, ISO_DAY as TABLE_ISO_DAY } from "../components/Table/tableDates";

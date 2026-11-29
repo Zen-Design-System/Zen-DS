@@ -49,6 +49,53 @@ export function segmentedItemModel({ level: levelProp, size: sizeProp, state, di
 }
 
 /**
+ * On a phone a Segmented whose segments do not fit shows as a row of chips (ChipGroup): only options that all have a
+ * text label and no counter switch (not segments drawn as children, icon-only segments or segments with a counter).
+ */
+export const segmentedChipable = (options: { label?: unknown; badge?: unknown }[] | undefined) =>
+  Boolean(options?.length) && options!.every((option) => option.badge === undefined && option.label !== null && option.label !== undefined && option.label !== false && option.label !== "");
+
+/** The chip row's options: the same ids, labels, icons and disabled ones. */
+export const segmentedChipOptions = <Option extends { id: string; label: unknown; leading?: unknown; disabled?: boolean; state?: SegmentedState }>(options: Option[], disabled: boolean) =>
+  options.map((option) => ({ value: option.id, label: option.label as Option["label"], leading: option.leading as Option["leading"], disabled: disabled || segmentedOptionDisabled(option) }));
+
+/**
+ * What a Segmented keeps between measures on a phone: `needed`, the width the segments take side by side (read while they
+ * show, so the chips know when there is room for them again); `returnedAt`, the chips' width at which the segments came
+ * back; `blockedAt`, a width at which they came back and were cut at once (they try again only with more room than that).
+ */
+export type SegmentedFit = { needed: number; returnedAt: number; blockedAt: number };
+
+/**
+ * Measures the group `el` (the segments, or the chip row that replaced them): true when the segments are cut or would
+ * slide sideways (show chips), false when the chips have room for the segments again, undefined for no change. Updates
+ * `fit`. A box that hugs its content (a floating layer, a toolbar in a column that does not stretch) is as wide as what it
+ * shows, so the chip row can reach `needed` while the segments, back in the same box, are cut again: the chips' width at
+ * which that happened blocks the next return until they have more room (Maximum update depth, DND-03, 2026-10-26).
+ */
+export function measureSegmentedFit(el: HTMLElement, fit: SegmentedFit, fullWidth: boolean): boolean | undefined {
+  if (el.classList.contains("zen-chip-group")) {
+    if (fit.needed && el.clientWidth >= fit.needed && el.clientWidth > fit.blockedAt) {
+      fit.returnedAt = el.clientWidth;
+      return false;
+    }
+    return undefined;
+  }
+  const items = [...el.children].filter((child): child is HTMLElement => child instanceof HTMLElement && child.classList.contains("zen-segmented__item"));
+  const labelOf = (item: HTMLElement) => item.querySelector<HTMLElement>(".zen-segmented__label");
+  const cut = items.some((item) => { const label = labelOf(item); return Boolean(label) && label!.scrollWidth > label!.clientWidth + 1; });
+  if (!cut && el.scrollWidth <= el.clientWidth + 1) { fit.returnedAt = 0; fit.blockedAt = 0; return undefined; }
+  if (fit.returnedAt) fit.blockedAt = fit.returnedAt;
+  fit.returnedAt = 0;
+  const style = getComputedStyle(el);
+  // Each segment's own width, its label uncut. Full width shares the row equally, so every segment needs the widest one's.
+  const widths = items.map((item) => { const label = labelOf(item); return item.offsetWidth + (label ? Math.max(0, label.scrollWidth - label.clientWidth) : 0); });
+  fit.needed = (fullWidth ? Math.max(0, ...widths) * widths.length : widths.reduce((sum, width) => sum + width, 0))
+    + (parseFloat(style.paddingLeft) || 0) + (parseFloat(style.paddingRight) || 0);
+  return true;
+}
+
+/**
  * A Segmented wider than its container scrolls sideways (segmented.css). When the selection changes (or on mount), bring
  * the selected segment into view inside the group only; scrollIntoView would scroll the page as well. `shown` is the
  * segment brought into view last time (nothing to do while it is still the selected one); returns the new one.

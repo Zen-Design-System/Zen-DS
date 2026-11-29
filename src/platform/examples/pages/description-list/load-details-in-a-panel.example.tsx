@@ -1,61 +1,71 @@
 import { useId, useRef, useState } from "react";
 import {
-  AppShell, AppShellAccount, AppShellAction, AppShellHeader, BadgeStatus, Button, ChipGroup, DescriptionList, DockIcon, EmptyState, Heading, InlineMessage, InputField,
-  List, ListBox, ListItem, Menu, ModalForm, PageHeader, SidePanel, SkeletonShape, SkeletonText, Stack, Tabs, Text, Thumbnail, VisuallyHidden, plural, useAppShell,
-  useFormState, useToast, useZen, type DescriptionListItem,
+  AppShell, AppShellAccount, AppShellAction, AppShellHeader, BadgeStatus, BottomNavigation, Button, ChipGroup, DescriptionList, DockIcon, EmptyState, Heading,
+  InlineMessage, InputField, List, ListBox, ListItem, Menu, ModalForm, PageHeader, SidePanel, SkeletonShape, SkeletonText, Stack, Tabs, Text, Thumbnail,
+  TopNavigation, VisuallyHidden, plural, useFormState, useToast, useZen, type DescriptionListItem, type IconName, type MenuEntry,
 } from "@zen-ds/react";
 import { activity, daysFromToday, formatMoney, formatRange, formatRelative, me, people, projectProgress, projectStep, projects, studio, type PersonId } from "../../data";
 
 type Phase = "loading" | "ready" | "failed";
 type ProjectRow = (typeof projects)[number];
-/** The studio app's places as the top bar's Tabs: the Top-Bar pattern has no Sidebar, so the side panel keeps its room. */
-const studioTabs = [{ id: "home", label: "Home" }, { id: "projects", label: "Projects" }, { id: "invoices", label: "Invoices" }, { id: "people", label: "People" }];
+/** The studio app's places: the top bar's Tabs on a desktop (the Top-Bar pattern has no Sidebar, so the side panel keeps
+ *  its room), the Bottom Navigation under 1024. */
+const studioPlaces: { id: string; label: string; icon: IconName; selectedIcon: IconName }[] = [
+  { id: "home", label: "Home", icon: "icon-home-smile-line", selectedIcon: "icon-home-smile-solid" },
+  { id: "projects", label: "Projects", icon: "icon-folder-line", selectedIcon: "icon-folder-solid" },
+  { id: "invoices", label: "Invoices", icon: "icon-receipt-line", selectedIcon: "icon-receipt-solid" },
+  { id: "people", label: "People", icon: "icon-users-line", selectedIcon: "icon-users-solid" },
+];
 const statusFilters = [{ value: "all", label: "All" }, ...(["Active", "Planning", "On hold", "Completed"] as const).map((status) => ({ value: status, label: status }))];
 const unread = activity.filter((item) => item.unread);
 /** A place this example does not draw: the toast says so, and the page stays. */
 const notHere = (label: string) => ({ title: `${label} isn't part of this example`, children: "This page shows the projects and their details." });
 
-/** The top row's utilities: notifications (the count clears once read) and the account menu, last. */
-function StudioActions() {
+type Toast = ReturnType<typeof useToast>["toast"];
+
+/** Notifications: the count clears once they are read, and the toast names the latest. */
+function useNotifications() {
   const { toast } = useToast();
   const [count, setCount] = useState(unread.length);
   const latest = unread[0];
-  return (
-    <>
-      <AppShellAction icon="icon-bell-01-line" aria-label="Notifications" count={count} onClick={() => {
-        setCount(0);
-        toast({ title: count ? plural(count, "new notification") : "You're all caught up", children: `${people[latest.actor].name} ${latest.verb} ${latest.object} · ${formatRelative(latest.at)}` });
-      }} />
-      <Menu align="end" trigger={<AppShellAccount name={me.name} src={me.photo} />} items={[
-        { id: "profile", label: "Your profile", icon: "icon-user-circle-line", onSelect: () => toast({ title: me.name, children: `${me.role} · ${me.location}` }) },
-        { id: "settings", label: "Settings", icon: "icon-settings-01-line", onSelect: () => toast({ title: "Settings", children: "Workspace, notifications and billing." }) },
-        { type: "separator" },
-        { id: "sign-out", label: "Sign out", icon: "icon-log-out-01-line", onSelect: () => toast({ title: `Signed out of ${studio.name}` }) },
-      ]} />
-    </>
-  );
+  const read = () => {
+    setCount(0);
+    toast({ title: count ? plural(count, "new notification") : "You're all caught up", children: `${people[latest.actor].name} ${latest.verb} ${latest.object} · ${formatRelative(latest.at)}` });
+  };
+  return { count, read };
 }
 
-/** The header: the logo and the places in the top row, the PageHeader with the one Primary in the Main row. */
-function ProjectsHeader({ count, onNewProject }: { count: number; onNewProject: () => void }) {
+/** The account's menu: last in the desktop top row, last of the Top Navigation's actions under 1024. */
+const accountMenu = (toast: Toast): MenuEntry[] => [
+  { id: "profile", label: "Your profile", icon: "icon-user-circle-line", onSelect: () => toast({ title: me.name, children: `${me.role} · ${me.location}` }) },
+  { id: "settings", label: "Settings", icon: "icon-settings-01-line", onSelect: () => toast({ title: "Settings", children: "Workspace, notifications and billing." }) },
+  { type: "separator" },
+  { id: "sign-out", label: "Sign out", icon: "icon-log-out-01-line", onSelect: () => toast({ title: `Signed out of ${studio.name}` }) },
+];
+
+/** Picking a place: this example draws Projects only, so another place says so in a toast. */
+const goTo = (toast: Toast) => (id: string) => { if (id !== "projects") toast(notHere(studioPlaces.find((place) => place.id === id)?.label ?? id)); };
+
+/**
+ * The desktop header (from 1024): the logo and the places in the top row with the notifications and the account, the
+ * PageHeader with the one Primary in the Main row. Narrower, the shell draws its phone parts instead (see below).
+ */
+function ProjectsHeader({ count, notifications, onNewProject }: { count: number; notifications: ReturnType<typeof useNotifications>; onNewProject: () => void }) {
   const { toast } = useToast();
-  // Under 1024 the shell leaves the Top-Bar pattern for its narrow layout: the places move under the page title, as
-  // its sections row.
-  const narrow = useAppShell()?.layout !== "desktop";
-  const places = (
-    <Tabs variant="subtle" aria-label={studio.name} items={studioTabs} value="projects"
-      onValueChange={(id) => { if (id !== "projects") toast(notHere(studioTabs.find((tab) => tab.id === id)?.label ?? id)); }} />
-  );
   return (
     <AppShellHeader
       leading={(
         <Stack direction="row" gap="xl" align="center">
           <Stack direction="row" gap="xs" align="center"><Thumbnail src={studio.logo} alt="" size="2xs" /><Text as="span" textStyle="Body/Base/Bold">{studio.name}</Text></Stack>
-          {narrow ? null : places}
+          <Tabs variant="subtle" aria-label={studio.name} items={studioPlaces.map(({ id, label }) => ({ id, label }))} value="projects" onValueChange={goTo(toast)} />
         </Stack>
       )}
-      sections={narrow ? places : undefined}
-      actions={<StudioActions />}
+      actions={(
+        <>
+          <AppShellAction icon="icon-bell-01-line" aria-label="Notifications" count={notifications.count} onClick={notifications.read} />
+          <Menu align="end" trigger={<AppShellAccount name={me.name} src={me.photo} />} items={accountMenu(toast)} />
+        </>
+      )}
       main={(
         <PageHeader title="Projects" description={`${plural(count, "project")} · ${studio.name}`}
           actions={<Button level="primary" startIcon="icon-plus-line" onClick={onNewProject}>New project</Button>} />
@@ -78,6 +88,7 @@ export default function ProjectPanels({ docked = true }: { docked?: boolean }) {
   const [list, setList] = useState<ProjectRow[]>(projects);
   const [filter, setFilter] = useState("all");
   const [creating, setCreating] = useState(false);
+  const notifications = useNotifications();
   // In a phone-wide window a row's status joins its caption, so no title is cut.
   const compact = useZen()?.breakpoint === "mobile";
   // Docked beside the list, the first project's details are open from the start. A Modal never opens by itself, so a
@@ -148,9 +159,19 @@ export default function ProjectPanels({ docked = true }: { docked?: boolean }) {
   return (
     <>
       {/* Top-Bar on the Canvas: the studio's places are the header's Tabs, so the page keeps the room the docked
-          Side-Panel (Standard, Small 360) needs beside it. The PageHeader with the one Primary sits in the Main row. */}
+          Side-Panel (Standard, Small 360) needs beside it. The PageHeader with the one Primary sits in the Main row.
+          Under 1024 the same shell draws its phone parts: the Top Navigation (large title, New project, notifications,
+          the account) and the places in the Bottom Navigation, as a phone app does. */}
       <AppShell pattern="top-bar"
-        header={<ProjectsHeader count={list.length} onNewProject={() => setCreating(true)} />}
+        header={<ProjectsHeader count={list.length} notifications={notifications} onNewProject={() => setCreating(true)} />}
+        topNavigation={(
+          <TopNavigation title="Projects" largeTitle="Projects" trailing={[
+            { icon: "icon-plus-line", label: "New project", onClick: () => setCreating(true) },
+            { icon: "icon-bell-01-line", label: "Notifications", dot: notifications.count > 0, onClick: notifications.read },
+            { icon: "icon-user-circle-line", label: "Account", menu: accountMenu(toast) },
+          ]} />
+        )}
+        bottomNavigation={<BottomNavigation aria-label={studio.name} value="projects" onValueChange={goTo(toast)} showLabels items={studioPlaces} />}
         sidePanel={(
           <SidePanel type="standard" size="small" open={Boolean(opened)} onOpenChange={(next) => { if (!next) close(); }}
             title={opened ? <span ref={titleRef} tabIndex={-1}>{opened.name}</span> : ""}
@@ -171,9 +192,14 @@ export default function ProjectPanels({ docked = true }: { docked?: boolean }) {
           </SidePanel>
         )}
       >
-        {/* The Body pads the page: the filter and the list start at the page margin, md apart. */}
+        {/* The Body pads the page: the filter and the list start at the page margin, md apart. The filter is one row
+            that scrolls sideways when it does not fit (a phone), never wrapping: it runs to the screen's edges, past the
+            page margin, so a chip cut at the edge shows there is more. */}
         <Stack gap="md">
-          <ChipGroup aria-label="Status" size="md" level="secondary" options={statusFilters} value={filter} onValueChange={setFilter} />
+          <Stack direction="row" scroll="x" paddingY="2xs"
+            style={{ marginInline: "calc(-1 * var(--zen-margin-comfortable, 20px))", paddingInline: "var(--zen-margin-comfortable, 20px)" }}>
+            <ChipGroup aria-label="Status" size="md" level="secondary" options={statusFilters} value={filter} onValueChange={setFilter} style={{ flexShrink: 0 }} />
+          </Stack>
           <ListBox as="section" theme="default" aria-labelledby={listId}
             header={<Heading level={2} id={listId} textStyle="Heading/Subheading">{filter === "all" ? "All projects" : filter}</Heading>}>
             {shown.length ? (

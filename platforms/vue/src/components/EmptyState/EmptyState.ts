@@ -87,7 +87,7 @@ export const EmptyState = defineComponent({
     const cardLevel = inject(emptyStateCardKey, undefined);
     const cta = (action: EmptyStateAction, level: ButtonLevel) => h(Button, { appearance: "main", level: action.level ?? level, size: "md", onClick: action.onClick }, () => [action.label]);
     return () => {
-      const empty = emptyStateModel({ size: props.size, headingLevel: props.headingLevel, compactTitle: props.compactTitle, cardLevel });
+      const empty = emptyStateModel({ size: props.size, headingLevel: props.headingLevel, compactTitle: props.compactTitle, cardLevel: cardLevel?.() });
       const art = props.illustration === false ? null : slotContent(slots.illustration) ?? h(EmptyStateIllustration, { icon: props.icon, size: empty.size }, slots.icon ? { icon: slots.icon } : {});
       const caption = slotContent(slots.default);
       const { primaryAction, secondaryAction } = props;

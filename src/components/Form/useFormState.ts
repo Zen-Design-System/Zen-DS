@@ -2,6 +2,7 @@ import { useCallback, useRef, useState, type ChangeEvent, type FocusEvent } from
 import { useIsomorphicLayoutEffect } from "../_shared/use-isomorphic-layout-effect";
 import { useZenLabels } from "../_shared/zen-context";
 import { focusFirstInvalidField } from "./focus";
+import { formBlurIntoCalendar, formCleanErrors, formDateText, formErrorCount, formOfSubmit, formSameValue, formThrownMessage } from "./model";
 
 /**
  * A form's values: one entry per field name. useFormState accepts any object type for them — a `type` alias or an
@@ -180,25 +181,14 @@ export interface FormState<V extends object> {
 
 type Flags<V> = Partial<Record<FormFieldName<V>, boolean>>;
 
+// The value rules live in the web core (model.ts), shared with the Vue port's useFormState.
 /** Drops empty messages, so `{ email: undefined }` or `{ email: "" }` counts as valid. */
-function clean<V>(errors: FormErrors<V> | undefined | null): FormErrors<V> {
-  const out: FormErrors<V> = {};
-  if (!errors) return out;
-  for (const [name, message] of Object.entries(errors) as [FormFieldName<V>, string | undefined][]) if (message) out[name] = message;
-  return out;
-}
-const countOf = (errors: object) => Object.keys(errors).length;
-const sameValue = (a: unknown, b: unknown) => Object.is(a, b) || (Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((item, index) => Object.is(item, b[index])));
-/** The thrown error's message, or `fallback` (the locale's "Something went wrong. Try again.") when it has none. */
-const messageOf = (error: unknown, fallback: string) => (error instanceof Error ? error.message : typeof error === "string" ? error : "") || fallback;
-/** DateField's own text format (MM/DD/YYYY), so a picked date reads the same as a typed one. */
-const formatDate = (date: Date) => `${String(date.getMonth() + 1).padStart(2, "0")}/${String(date.getDate()).padStart(2, "0")}/${date.getFullYear()}`;
-/** The form element a submit came from: the event's form, or the form around the clicked button. */
-function formOf(event: FormSubmitEvent | undefined): HTMLElement | null {
-  const target = event?.currentTarget;
-  if (typeof Element === "undefined" || !(target instanceof Element)) return null;
-  return target instanceof HTMLFormElement ? target : target.closest("form");
-}
+const clean = <V,>(errors: FormErrors<V> | undefined | null): FormErrors<V> => formCleanErrors(errors as Record<string, string | undefined> | null | undefined) as FormErrors<V>;
+const countOf = formErrorCount;
+const sameValue = formSameValue;
+const messageOf = formThrownMessage;
+const formatDate = formDateText;
+const formOf = (event: FormSubmitEvent | undefined) => formOfSubmit(event);
 
 /**
  * Tiny, dependency-free form state for Zen fields. The field helpers return exactly the props each Zen field takes:
@@ -358,7 +348,7 @@ export function useFormState<V extends object>(options: UseFormStateOptions<V>):
       onChange: (event) => change(name, event.target.value as V[typeof name], false),
       onDateChange: (date) => change(name, (date ? formatDate(date) : "") as V[typeof name], true),
       // Focus moving into the open calendar is not leaving the field.
-      onBlur: (event) => { if (!(event.relatedTarget instanceof Element && event.relatedTarget.closest(".zen-date-picker"))) setTouched(name); },
+      onBlur: (event) => { if (!formBlurIntoCalendar(event.relatedTarget)) setTouched(name); },
       error: fieldError(name),
     }),
     numberField: (name) => ({

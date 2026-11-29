@@ -14,6 +14,10 @@ How to maintain it:
 
 ## [0.4.0] — Unreleased
 
+- Docs: the phone frame no longer shows square white corners over its bezel under a blurred Top Navigation, and the
+  Description List "Load details in a panel" example draws the phone layout under 1024 (Top Navigation, Bottom
+  Navigation, one scrolling row of status chips) instead of the stacked desktop header.
+- Usage guard: a comment between a tag's attributes no longer makes it read the code after the tag as attributes.
 - Trial site on GitHub Pages: the docs at https://zen-design-system.github.io/Zen-DS/ and Zen Studio at
   https://zen-design-system.github.io/Zen-DS/studio/, rebuilt after every merge to main (Google sign-in as before). The
   trial Studio keeps projects in your browser: Share comes once the sharing server is set up. Open on phone shows only
@@ -44,6 +48,13 @@ How to maintain it:
   `:checked`, `:expanded`). The Code view shows Vue for 37 examples, up from 10. BottomSheet, SidePanel, Search and
   Pagination come with wave 3. A new browser test (`tests/vue-behaviour`, in `npm test`) plays the same clicks and
   keys on 25 interactive components in React and in Vue, and checks after each step that both show the same thing.
+- `@zen-ds/vue` wave 3: the overlays and editors in Vue, 97 components: Tooltip, Toast (`useToast`), Dialog,
+  BottomSheet, SidePanel, Popover, Menu, the Input fields (Select, Autocomplete, Date, Number, Rich Text…), Search,
+  DatePicker, Form (`useFormState`), Chip, ChipGroup, Pagination, the charts, Chat, Table, Sidebar and AppShell. Every
+  component of the original plan is now in Vue except ColorField, which waits for ColorPicker. Components added since
+  (Calendar, Schedule, Timeline…) are React only for now. The Code view shows Vue for 346 examples, up from 37.
+- Chat: the reactors panel shows a person's initials as the thread does (first and last name: "Nguyen Van Bao" is NB,
+  not NV).
 - FileUpload's Browse Button no longer points `aria-describedby` at a caption only the drop zone draws.
 - Zen Studio: a DockIcon's Theme (and the icon theme of a Metric or MetricCard) can be picked in the Inspector again. Its 25 themes are
   named DockIconTheme in the API docs, which left the Inspector with no list to offer.

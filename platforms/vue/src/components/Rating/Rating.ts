@@ -1,9 +1,11 @@
-import { defineComponent, h, nextTick, ref, useId, type PropType, type VNodeChild } from "vue";
-import { opinionScaleOptions, ratingDisplayModel, ratingSizeKey, ratingStars, type OpinionEmotion, type RatingSize, type RatingTheme } from "@zen-ds/core";
+import { defineComponent, h, nextTick, ref, useId, type PropType, type SlotsType, type VNodeChild } from "vue";
+import { npsScaleScores, opinionScaleOptions, ratingDisplayModel, ratingSizeKey, ratingStars, typographyStyles, type OpinionEmotion, type RatingSize, type RatingTheme } from "@zen-ds/core";
 import "../../_shared/core-icons";
 import { dataAttrs } from "../../_shared/attrs";
 import { useZen, useZenLabels } from "../../_shared/context";
 import { useControllableState } from "../../_shared/controllable";
+import { slotContent } from "../../_shared/slots";
+import { Chip } from "../Chip/Chip";
 import { Icon } from "../Icon/Icon";
 
 export { opinionEmotions, ratingSizes, ratingThemes, type OpinionEmotion, type RatingSize, type RatingTheme } from "@zen-ds/core";
@@ -148,5 +150,54 @@ export const OpinionScale = defineComponent({
         h("span", { class: "zen-opinion-item__emoji", "aria-hidden": "true" }, option.emoji),
         h("span", { class: option.labelClass }, [props.labels?.[option.id] ?? option.label]),
       ])));
+  },
+});
+
+/**
+ * Figma Rating/NPS-Scale (1536:26034), React: NpsScale. Chip/Number-Only Small Secondary score buttons (0–10 or 0–5) in
+ * one row over the two end labels (the locale's "Very disappointed" / "Very happy", or `low-label` / `high-label`, text
+ * or slots). `v-model:value` or `:value` + `@value-change` (a press on the chosen score reports it again); `null` is a
+ * controlled "nothing chosen". `aria-label` names the scores (default: the locale's NPS question). Only `class` and
+ * `data-*` reach the root.
+ */
+export const NpsScale = defineComponent({
+  name: "NpsScale",
+  inheritAttrs: false,
+  props: {
+    /** Figma Scale: 0–5 or 0–10. */
+    scale: { type: Number as PropType<5 | 10>, default: 10 },
+    /** The chosen score (controlled; `null` for none); leave it out to let the scale keep its own. */
+    value: { type: Number as PropType<number | null>, default: undefined },
+    /** Figma Top / Bottom criteria: the label under the low end (the locale's by default); the `lowLabel` slot takes any content. */
+    lowLabel: { type: [String, Number] as PropType<string | number | null>, default: undefined },
+    /** The label under the high end; the `highLabel` slot takes any content. */
+    highLabel: { type: [String, Number] as PropType<string | number | null>, default: undefined },
+  },
+  emits: { "update:value": (_value: number) => true, valueChange: (_value: number) => true },
+  slots: Object as SlotsType<{ lowLabel?: () => VNodeChild; highLabel?: () => VNodeChild }>,
+  setup(props, { attrs, slots, emit }) {
+    const labels = useZenLabels();
+    // State only: a press on the chosen score reports it again, so the emits are called directly.
+    const state = useControllableState<number | null>(() => props.value, null);
+    const choose = (score: number) => {
+      state.set(score);
+      emit("update:value", score);
+      emit("valueChange", score);
+    };
+    return () => {
+      const t = labels.value;
+      const lowLabel = slotContent(slots.lowLabel) ?? (props.lowLabel === undefined ? t.npsLow : props.lowLabel);
+      const highLabel = slotContent(slots.highLabel) ?? (props.highLabel === undefined ? t.npsHigh : props.highLabel);
+      return h("div", { ...dataAttrs(attrs), class: ["zen-nps-scale", attrs.class], "data-scale": props.scale, style: { "--zen-nps-count": props.scale + 1 } }, [
+        h("div", { class: "zen-nps-scale__numbers", role: "group", "aria-label": (attrs["aria-label"] as string | undefined) ?? t.npsQuestion },
+          npsScaleScores(props.scale, state.current.value).map(({ score, selected }) => h(Chip, {
+            key: score, variant: "number-only", size: "small", level: "secondary", selected, "aria-pressed": selected ? "true" : "false", onClick: () => choose(score),
+          }, () => score))),
+        h("div", { class: `zen-nps-scale__labels ${typographyStyles["Caption/Regular"]}`, "aria-hidden": "true" }, [
+          h("span", { class: "zen-nps-scale__label", "data-end": "low", "aria-hidden": "true" }, [lowLabel]),
+          h("span", { class: "zen-nps-scale__label", "data-end": "high", "aria-hidden": "true" }, [highLabel]),
+        ]),
+      ]);
+    };
   },
 });

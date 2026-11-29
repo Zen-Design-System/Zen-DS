@@ -49,6 +49,7 @@ import { Card, type CardSubAction } from "../Card/Card";
 import { DockIcon } from "../DockIcon/DockIcon";
 import { Icon } from "../Icon/Icon";
 import { ProgressBar } from "../Progress/Progress";
+import { Tooltip } from "../Tooltip/Tooltip";
 
 export { metricCardTypes, metricSizes, type MetricCardType, type MetricCategory, type MetricSize, type MetricTrendContent, type MetricTrendDirection } from "@zen-ds/core";
 
@@ -134,8 +135,9 @@ const trendOf = (trend: MetricTrendValue) => h(MetricTrend, { trend: trend.direc
 
 /**
  * Figma Primitives/Metric/Metric-Inline (React: Metric): Icon-Highlight (Dock-Icon + label over number, then the trend)
- * or Title-Highlight (title row, number and trend, Dock-Icon in the corner). `label`, `value`, `counter` and `icon-emoji`
- * take text or a slot of the same name; `action` and `custom` are slots.
+ * or Title-Highlight (title row, number and trend, Dock-Icon in the corner). `label`, `value`, `counter`, `icon-emoji` and
+ * `hint` (Title-Highlight's info icon, its text in a Tooltip) take text or a slot of the same name; `action` and `custom`
+ * are slots.
  */
 export const Metric = defineComponent({
   name: "Metric",
@@ -163,10 +165,16 @@ export const Metric = defineComponent({
     counter: { type: [String, Number] },
     /** Title-Highlight: an icon before the title (by name; the `labelIcon` slot takes any content). */
     labelIcon: { type: String as PropType<IconName> },
+    /**
+     * Title-Highlight: Figma Hint — an info icon after the title (20px at XLarge–Medium, 12px after the Caption label at
+     * Small/XSmall) that shows this text in a Tooltip on hover and focus; the `hint` slot takes any content.
+     */
+    hint: { type: [String, Number] },
   },
-  slots: Object as SlotsType<{ label?: () => VNodeChild; value?: () => VNodeChild; iconEmoji?: () => VNodeChild; counter?: () => VNodeChild; labelIcon?: () => VNodeChild; action?: () => VNodeChild; custom?: () => VNodeChild }>,
+  slots: Object as SlotsType<{ label?: () => VNodeChild; value?: () => VNodeChild; iconEmoji?: () => VNodeChild; counter?: () => VNodeChild; labelIcon?: () => VNodeChild; action?: () => VNodeChild; custom?: () => VNodeChild; hint?: () => VNodeChild }>,
   setup(props, { attrs, slots }) {
     const badgeLook = useTrendBadgeLook();
+    const labels = useZenLabels();
     return () => {
       const { size, stacked, titled, labelClass, valueClass } = metricModel(props.size);
       const label = contentOf(slots.label, props.label);
@@ -186,6 +194,15 @@ export const Metric = defineComponent({
         const labelIcon = iconPart(slots.labelIcon, props.labelIcon, { size: "md" });
         const action = slotContent(slots.action);
         const custom = slotContent(slots.custom);
+        // Figma Hint: 20px (Element-Size/Popular/Base) after the title at XLarge–Medium, 12px (…/XSmall) after the Caption
+        // label below. A bare info glyph (no button container), as InputLabel's tooltip icon; the Tooltip names and explains it.
+        const hintSlot = slotContent(slots.hint);
+        const hint = hintSlot ?? props.hint;
+        const hintName = hintSlot === undefined ? (typeof hint === "string" ? hint : undefined) : slotText(hintSlot);
+        const hintMark = hint ? h(Tooltip, { size: "small" }, {
+          content: () => [hint],
+          default: () => [h("button", { type: "button", class: "zen-metric__hint", "aria-label": hintName ?? labels.value.moreInformation }, [h(Icon, { name: "icon-info-circle-line", size: titled ? "base" : "xs", decorative: true })])],
+        }) : null;
         const body: VNodeArrayChildren = [
           h("div", { class: "zen-metric__contents" }, [
             titled ? h("div", { class: "zen-metric__header" }, [
@@ -194,11 +211,12 @@ export const Metric = defineComponent({
                   labelIcon ? h("span", { class: "zen-metric__label-icon" }, [labelIcon]) : null,
                   h("span", { class: metricTitleClass }, [label]),
                 ]),
+                hintMark,
               ]),
               action,
             ]) : null,
             h("div", { class: "zen-metric__content" }, [
-              titled ? null : h("span", { class: "zen-metric__label-row" }, [dot, h("span", { class: metricCaptionLabelClass }, [label])]),
+              titled ? null : h("span", { class: "zen-metric__label-row" }, [dot, h("span", { class: metricCaptionLabelClass }, [label]), hintMark]),
               h("span", { class: valueClass }, [value]),
               trend,
             ]),
@@ -365,7 +383,7 @@ type Slot = () => VNodeChild;
 /** The named slots that are set, to pass on to a part. */
 const passSlots = (slots: Record<string, Slot | undefined>, names: readonly string[]): Record<string, Slot> =>
   Object.fromEntries(names.flatMap((name) => (slots[name] ? [[name, slots[name]]] : [])));
-const metricSlotNames = ["label", "value", "iconEmoji", "counter", "labelIcon", "action", "custom"] as const;
+const metricSlotNames = ["label", "value", "iconEmoji", "counter", "labelIcon", "action", "custom", "hint"] as const;
 /** A label or value: text as the prop, a vnode as the slot of the same name. */
 const textPart = (name: string, value: MetricText | undefined) => (typeof value === "object" ? { slots: { [name]: () => [value] } } : { props: { [name]: value } });
 
@@ -374,7 +392,7 @@ const textPart = (name: string, value: MetricText | undefined) => (typeof value 
  * `type` picks what it draws: `kpi` (default) a Title-Highlight Metric, Large (`variant` picks Icon-Highlight); `sparkline`,
  * `spark-bars` and `hero` marks from `series`; `goal-progress` a stacked ProgressBar from `goal`; `comparison` the label
  * as a heading over the `comparison` columns; `category-bar` a bar of shares from `categories`; `tile` a phone stat tile.
- * The Metric's props and slots pass on (`label`, `value`, `counter`, `icon-emoji` take text or a slot; `labelIcon` a name
+ * The Metric's props and slots pass on (`label`, `value`, `counter`, `icon-emoji`, `hint` take text or a slot; `labelIcon` a name
  * or a slot; `action`, `custom` and `footer` are slots); `class` goes to the card, `data-*` to the Metric.
  */
 export const MetricCard = defineComponent({
@@ -438,8 +456,10 @@ export const MetricCard = defineComponent({
     span: { type: [Number, String, Object] as PropType<Responsive<LayoutSpan>> },
     /** Rows this card takes in its parent Grid, per breakpoint too. */
     rowSpan: { type: [Number, Object] as PropType<Responsive<number>> },
+    /** Title-Highlight: Figma Hint, an info icon after the title that shows this text in a Tooltip; the `hint` slot takes any content. */
+    hint: { type: [String, Number] },
   },
-  slots: Object as SlotsType<{ label?: Slot; value?: Slot; iconEmoji?: Slot; counter?: Slot; labelIcon?: Slot; action?: Slot; custom?: Slot; footer?: Slot; subAction?: Slot }>,
+  slots: Object as SlotsType<{ label?: Slot; value?: Slot; iconEmoji?: Slot; counter?: Slot; labelIcon?: Slot; action?: Slot; custom?: Slot; footer?: Slot; subAction?: Slot; hint?: Slot }>,
   setup(props, { attrs, slots }) {
     const labels = useZenLabels();
     return () => {
@@ -454,7 +474,7 @@ export const MetricCard = defineComponent({
         class: ["zen-metric-card", attrs.class], "data-type": model.dataType,
       }, { default: () => [content], ...passSlots(named, ["subAction"]) });
       // The Metric's props as MetricCard passes them on (React: `...metric`): its data-* go to the Metric.
-      const metric = { ...dataAttrs(attrs), label: props.label, value: props.value, trend: props.trend, icon: props.icon, iconTheme: props.iconTheme, iconBackground: props.iconBackground, iconEmoji: props.iconEmoji, iconSize: props.iconSize, metricColor: props.metricColor, counter: props.counter, labelIcon: props.labelIcon };
+      const metric = { ...dataAttrs(attrs), label: props.label, value: props.value, trend: props.trend, icon: props.icon, iconTheme: props.iconTheme, iconBackground: props.iconBackground, iconEmoji: props.iconEmoji, iconSize: props.iconSize, metricColor: props.metricColor, counter: props.counter, labelIcon: props.labelIcon, hint: props.hint };
       const metricSlots = passSlots(named, metricSlotNames);
       if (type === "kpi") {
         const kpi = h(Metric, { ...metric, variant: props.variant, size: model.kpiSize }, metricSlots);

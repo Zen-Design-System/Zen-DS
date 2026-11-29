@@ -3,7 +3,6 @@ import { Icon, type IconName } from "../Icon";
 import { useIconTooltip } from "../Tooltip";
 import { InputField, InputLeadingTrailing, type InputLeadingTrailingOption } from "../Input";
 import { renderIcon } from "../_shared/icon";
-import { scaleKey } from "../_shared/scale";
 import { useZenLabels } from "../_shared/zen-context";
 import { useControllableState } from "../_shared/use-controllable-state";
 import { useMergedRefs } from "../_shared/merge-refs";
@@ -12,22 +11,9 @@ import "../Icon/core";
 import { useNested, type NestedOverrides } from "../_shared/nested";
 import { SearchShapeContext } from "../_shared/search-shape";
 
-export const searchSizes = ["small", "medium"] as const;
-export const searchThemes = ["default", "filter-icon", "filter-dropdown"] as const;
-export const searchStates = ["default", "hover", "focused", "typing", "inputted"] as const;
-/** Figma component sets: Search/Default and Search/Popover. */
-export const searchVariants = ["default", "popover"] as const;
-/** Figma Search/Default `Shape` (2026-10-17): Default (Corner-Radius/Input of the size) or Rounded (a pill). */
-export const searchShapes = ["default", "rounded"] as const;
+import { isSearchShortcut, searchClass, searchFilterName, searchKeyShortcuts, searchSizeKey, type SearchShape, type SearchSize, type SearchSizeKey, type SearchState, type SearchTheme, type SearchVariant } from "./model";
 
-/** CSS / Figma key (the `data-size` value). */
-type SearchSizeKey = (typeof searchSizes)[number];
-/** Short (canonical) or long Figma spelling — both render the same. */
-export type SearchSize = "sm" | "md" | "small" | "medium";
-export type SearchTheme = (typeof searchThemes)[number];
-export type SearchState = (typeof searchStates)[number];
-export type SearchVariant = (typeof searchVariants)[number];
-export type SearchShape = (typeof searchShapes)[number];
+export { searchShapes, searchSizes, searchStates, searchThemes, searchVariants, type SearchShape, type SearchSize, type SearchState, type SearchTheme, type SearchVariant } from "./model";
 
 export interface SearchProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "size"> {
   /** `popover` is Figma Search/Popover: always Small, Corner-Radius/Input/Medium, no focus ring. Its border is
@@ -133,13 +119,13 @@ export function Search(
   const placeholder = placeholderProp ?? t.search;
   const filterLabel = filterLabelProp === undefined ? t.filterAll : filterLabelProp;
   const filterActionLabel = filterActionLabelProp ?? t.filter;
-  const size: SearchSizeKey = variant === "popover" ? "small" : scaleKey(requestedSize, searchSizes);
+  const size: SearchSizeKey = searchSizeKey(variant, requestedSize);
   const innerRef = useRef<HTMLInputElement | null>(null);
   const setRef = useMergedRefs(innerRef, ref);
   useEffect(() => {
     if (!shortcut || disabled) return undefined;
     const onKey = (event: KeyboardEvent) => {
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === shortcut.toLowerCase()) {
+      if (isSearchShortcut(event, shortcut)) {
         event.preventDefault();
         innerRef.current?.focus();
       }
@@ -183,7 +169,7 @@ export function Search(
     : theme === "filter-dropdown"
       ? <InputLeadingTrailing size={size} label={filterLabel} dropdown interactive={filterInteractive} onClick={onFilterClick}
           options={filterOptions} value={filterValue} onValueChange={onFilterChange} popoverLabel={filterActionLabel} aria-haspopup={filterHasPopup} aria-expanded={filterExpanded}
-          aria-label={filterOptions?.length ? undefined : `${filterActionLabel}: ${typeof filterLabel === "string" ? filterLabel : ""}`.replace(/: $/, "")} />
+          aria-label={searchFilterName(filterActionLabel, filterLabel, Boolean(filterOptions?.length))} />
       : null);
   const shortcutContent = shortcut && !hasValue && !disabled ? (
     <span className="zen-search__shortcut" aria-hidden="true"><Icon name="icon-command-line" decorative /><span>{shortcut.toUpperCase()}</span></span>
@@ -200,8 +186,8 @@ export function Search(
       ref={setRef}
       type="search"
       disabled={disabled}
-      aria-keyshortcuts={shortcut && !disabled ? `Meta+${shortcut.toUpperCase()} Control+${shortcut.toUpperCase()}` : inputProps["aria-keyshortcuts"]}
-      className={["zen-search", variant === "popover" ? "zen-search--popover" : shape === "rounded" ? "zen-search--rounded" : "", className].filter(Boolean).join(" ")}
+      aria-keyshortcuts={searchKeyShortcuts(shortcut, disabled, inputProps["aria-keyshortcuts"])}
+      className={searchClass(variant, shape, className)}
       size={size}
       state={resolvedState}
       leading={leadingContent}

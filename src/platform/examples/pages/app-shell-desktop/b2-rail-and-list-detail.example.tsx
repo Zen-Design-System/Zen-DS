@@ -7,14 +7,17 @@ import {
 } from "@zen-ds/react";
 import { me, studio } from "../../data";
 
-type Message = { id: string; kind: "time"; label: string } | { id: string; kind: "message"; side: "you" | "others"; text: string; replyTo?: ChatReplyTarget };
+type ChatLine = { id: string; kind: "message"; side: "you" | "others"; text: string; replyTo?: ChatReplyTarget };
+type Message = { id: string; kind: "time"; label: string } | ChatLine;
 type Conversation = {
   id: string; name: string; theme: AvatarTheme; subject: string; preview: string; time: string; unread?: boolean; mine?: boolean;
   email: string; city: string; plan: string; vip?: boolean; since: string; value: string; lastOrder: string;
   tickets: { id: string; title: string; caption: string }[]; thread: Message[];
 };
-const say = (id: string, side: "you" | "others", text: string): Message => ({ id, kind: "message", side, text });
+const say = (id: string, side: "you" | "others", text: string): ChatLine => ({ id, kind: "message", side, text });
 const stamp = (id: string, label: string): Message => ({ id, kind: "time", label });
+/** True when the next line is a message from the same side: the two bubbles join into one run. */
+const continuesRun = (next: Message | undefined, side: ChatLine["side"]) => next?.kind === "message" && next.side === side;
 /* Figma B2's queue, newest first. Lia's conversation is the one open in Figma; the others open on their last message. */
 const conversations: Conversation[] = [
   {
@@ -236,8 +239,7 @@ export default function SupportInboxApp({ startOpen }: { startOpen?: boolean }) 
         <ChatThread device="desktop" aria-label={`Messages with ${open.name}`}>
           {visible.map((item, index) => {
             if (item.kind === "time") return <ChatDateDivider key={item.id}>{item.label}</ChatDateDivider>;
-            const next = visible[index + 1];
-            const sameRun = next?.kind === "message" && next.side === item.side;
+            const sameRun = continuesRun(visible[index + 1], item.side);
             return (
               <ChatMessage key={item.id} {...actions(`${open.id}-${item.id}`, item.side, item.text)} side={item.side}
                 author={item.side === "others" ? author : undefined} replyTo={item.replyTo}

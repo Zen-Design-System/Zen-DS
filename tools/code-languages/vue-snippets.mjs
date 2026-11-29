@@ -64,6 +64,9 @@ for (const file of files) {
   // missing component; any other refusal is the emitter's to fix.
   const later = !result.ok && /^Vue's (\w+) has no (\w+)( slot)? yet$/.exec(result.reason);
   if (later) { waiting.set(`${later[1]} ${later[2]}`, (waiting.get(`${later[1]} ${later[2]}`) ?? 0) + 1); continue; }
+  // A library entry point the Vue package has no counterpart for yet (@zen-ds/react/ai-ui) waits as a component does.
+  const entry = !result.ok && /^@zen-ds\/react\/([\w-]+) has no Vue package yet$/.exec(result.reason);
+  if (entry) { waiting.set(entry[1], (waiting.get(entry[1]) ?? 0) + 1); continue; }
   if (!result.ok) { untranslated.push(`${id}: ${result.reason}`); continue; }
   // An example is a whole module: every name it reads is declared or imported (a playground may be an excerpt).
   if (result.free.length) { untranslated.push(`${id}: reads ${result.free.join(", ")} without declaring them`); continue; }
@@ -73,6 +76,23 @@ for (const file of files) {
   ids[name] = id;
   if (PRINT === id) console.log(result.code);
 }
+
+/**
+ * vue-tsc 3.3 (@vue/language-core codegen/template/element.js) copies a component's attributes onto one line and turns
+ * every `//` in them into a block comment, strings included: `href="https://…"` on a <Link> breaks the checking of the
+ * rest of the file. The copy vue-tsc reads writes the same strings as `\/\/` (a bound string for a static attribute);
+ * what the Code view shows is unchanged.
+ */
+function forVueTsc(code) {
+  const [script, template = ""] = code.split(/(?=\n<template>\n)/);
+  const attribute = /(\s)([:@]?)([\w.:-]+)="([^"]*\/\/[^"]*)"/g;
+  // A component's opening tag: its attributes are bare or double-quoted (the emitter escapes a quote inside as &quot;).
+  const fixed = template.replace(/<[A-Z][\w.-]*(?:\s+[^\s=>"/]+(?:="[^"]*")?)*\s*\/?>/g, (tag) => tag.replace(attribute, (_match, space, bound, name, value) => (bound
+    ? `${space}${bound}${name}="${value.replace(/\/\//g, "\\/\\/")}"`
+    : `${space}:${name}="'${value.replace(/\\/g, "\\\\").replace(/'/g, "\\'").replace(/\/\//g, "\\/\\/")}'"`)));
+  return script + fixed;
+}
+for (const name of Object.keys(emitted)) emitted[name] = forVueTsc(emitted[name]);
 
 const ready = shown + untranslated.length;
 const top = [...waiting].sort((a, b) => b[1] - a[1]).slice(0, 6).map(([name, count]) => `${name} ${count}`).join(", ");
