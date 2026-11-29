@@ -36,6 +36,8 @@ How to maintain it:
 - Zen Studio: a layer in a frame without auto layout (a Box, or a Screen without a layout root) drags anywhere in it, as
   in Figma, even when the frame's layers still sit in flow. The drop pins them where they show and puts the dragged one
   where it is let go, one ⌘Z; layers in a Stack or Grid still reorder.
+- Zen Studio: a selection shows no name tag or size pill unless ⌥ is held, so the canvas stays calm; a resize still
+  shows its live size.
 - Docs: the phone frame no longer shows square white corners over its bezel under a blurred Top Navigation, and the
   Description List "Load details in a panel" example draws the phone layout under 1024 (Top Navigation, Bottom
   Navigation, one scrolling row of status chips) instead of the stacked desktop header.

@@ -100,7 +100,8 @@ function marksFor(src: string, hit: FiberHit | null, world: Element, origin: DOM
  */
 function clearOfLabels(pills: Pill[], root: HTMLElement, origin: DOMRect): Pill[] {
   const scope = root.closest(".studio-viewport") ?? document;
-  const labels = [...scope.querySelectorAll(CHROME_LABELS)].map((label) => label.getBoundingClientRect()).filter((rect) => rect.width > 0)
+  // Labels hidden until ⌥ is held (select.css) leave room for the pills.
+  const labels = [...scope.querySelectorAll(CHROME_LABELS)].filter((label) => getComputedStyle(label).visibility !== "hidden").map((label) => label.getBoundingClientRect()).filter((rect) => rect.width > 0)
     .map((rect) => ({ left: rect.left - origin.left, top: rect.top - origin.top, right: rect.right - origin.left, bottom: rect.bottom - origin.top }));
   if (!labels.length) return pills;
   const rendered = [...root.querySelectorAll<HTMLElement>("[data-constraint-pill]")];
