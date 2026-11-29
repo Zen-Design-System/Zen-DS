@@ -25,7 +25,7 @@ How to maintain it:
   spreading its swatches to both ends.
 - Search: the popover search (`variant="popover"`, the search in a Popover, SelectField, Chip and Menu lists) draws
   no focus ring, as Figma Search/Popover: the caret shows focus. Studio's Quick actions uses it, as Quick insert does.
-- `@zen-ds/vue` 0.2.0 (wave 4, not tagged yet): the components made after the plan are in Vue too, 49 more, so the
+- `@zen-ds/vue` 0.2.0 is published (2026-11-29, tag `vue-v0.2.0`): the components made after the plan are in Vue too, 49 more, so the
   package has every component: Calendar, Schedule, Timeline, PropertyField, BadgeStatus, SheetTable, VoiceRecorder,
   AiVoiceConversation, ColorSwatch, ColorPicker, ColorField, CurvePreview, DashboardHeader, Shape and SliderField. The
   Code view shows Vue for 497 examples, up from 346.
