@@ -66,6 +66,19 @@ W2's head (13119c7e, PR #442). Details are in `docs/research/code-languages-plan
 
   The emitter now casts `event.target` in onChange and onInput handlers to the element. The language picker test now
   waits on SliderField (W4) instead of Chip.
+- **The first gate's findings:**
+  - The usage guard flagged `overrides` on ColorField's InputField. `readTag` skipped `//` comments only inside an
+    expression, so the apostrophe in a comment between attributes ("a caller's own values win") opened a string. That
+    string swallowed code up to text that read as `overrides`. W3's moves had shifted which text got swallowed.
+    Comments are now skipped anywhere in a tag, and a clean fixture covers this case.
+  - FunnelChart's `stage.count` read as a count. It is now `value`, as in the other charts.
+- **User-reported UI (11-29), on main before W3:**
+  - Square white corners showed over the PlatformPhone bezel. A blurred Top Navigation's backdrop-filter escaped the
+    screen's rounded `clip-path` in Chromium. The bezel now paints above the screen, and the fit isolates so it stays
+    below the docs bars.
+  - On a phone, description-list/load-details-in-a-panel stacked the desktop header: brand, title, button, Tabs, and
+    filter chips that wrapped. Under 1024 the AppShell now draws its phone parts: a Top Navigation with New project,
+    notifications and the account, and the places in a Bottom Navigation. The chips scroll in one row.
 - **Checks:**
   - These pass: `vue:check`, `vue:verify-package` (36.9 KB gz JS, 99.0 KB gz CSS), `tsc`, `examples:check`
     (505/505), `guidelines:check` and `npm run build`.
