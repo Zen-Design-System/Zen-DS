@@ -2434,6 +2434,8 @@ class Emitter {
     if (/^on(Focus|Blur)/.test(name)) {
       handler = handler.replace(read("target"), `(${nameOf(param)}.target as HTMLElement)`).replace(read("relatedTarget"), `(${nameOf(param)}.relatedTarget as Element | null)`);
     }
+    // React's change events type `target` as the element too (`ChangeEvent<HTMLInputElement>`: `event.target.value`).
+    if (/^on(Change|Input)$/.test(name) && element) handler = handler.replace(read("target"), `(${nameOf(param)}.target as ${element})`);
     return handler;
   }
 

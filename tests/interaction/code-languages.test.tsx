@@ -152,14 +152,14 @@ const [count, setCount] = useState(0);
 });
 
 describe("language picker", () => {
-  // Chip waits for the Vue port's third wave.
-  const code = `import { Chip } from "@zen-ds/react";\n\n<Chip>Design</Chip>`;
+  // SliderField waits for the Vue port's fourth wave.
+  const code = `import { SliderField } from "@zen-ds/react";\n\n<SliderField label="Volume" />`;
 
   it("finds the snippet's components and their status", () => {
     expect(componentsIn(`<Stack><Button /><IconButton /><div /><NotAComponent /></Stack>`)).toEqual(["Stack", "Button", "IconButton"]);
     expect(componentsIn(`const toast = useToast();\n<Button onClick={() => toast.show("Saved")} />`, { hooks: true })).toEqual(["ToastProvider", "Button"]);
     expect(snippetStatus(code, "react")).toEqual({ status: "ready", missing: [] });
-    expect(snippetStatus(code, "vue")).toEqual({ status: "not-yet", missing: ["Chip"] });
+    expect(snippetStatus(code, "vue")).toEqual({ status: "not-yet", missing: ["SliderField"] });
     expect(snippetStatus(`<Button level="primary">Save</Button>`, "vue")).toEqual({ status: "ready", missing: [] });
   });
 
@@ -170,7 +170,7 @@ describe("language picker", () => {
     const options = browser.getByRole("option");
     await expect.poll(async () => (await options.all()).map((option) => option.element().textContent)).toEqual(["React", "HTMLNot yet", "VueNot yet", "SwiftNot yet", "FlutterNot yet", "SvelteNot yet"]);
     await browser.getByRole("option", { name: /^Vue/ }).click();
-    await expect.element(screen.getByText("Vue isn't available for Chip yet.")).toBeVisible();
+    await expect.element(screen.getByText("Vue isn't available for SliderField yet.")).toBeVisible();
     await expect.element(screen.getByText(/React is available\./)).toBeVisible();
     await expect.element(screen.getByRole("link", { name: "See language status" })).toHaveAttribute("href", expect.stringContaining("page=installation"));
     expect(screen.getByRole("button", { name: "Copy code" }).query()).toBeNull();
