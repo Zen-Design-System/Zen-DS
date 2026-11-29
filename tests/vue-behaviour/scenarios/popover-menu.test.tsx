@@ -11,6 +11,7 @@ import { defineComponent, h, ref, shallowRef, type PropType } from "vue";
 import * as R from "../../../src/index";
 import * as V from "../../../platforms/vue/src/index";
 import type { Record, Scenario } from "../harness";
+import { describeBehaviour } from "../suite";
 
 const sortBy = [
   { id: "updated", label: "Last updated", leading: "icon-clock-line" as const },
@@ -143,3 +144,5 @@ export const scenarios: Scenario[] = [
     steps: [{ press: "{Tab}" }, { press: "{Enter}" }, { press: "{ArrowDown}" }, { press: "{Enter}" }],
   },
 ];
+
+describeBehaviour("popover-menu", scenarios);

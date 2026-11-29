@@ -13,6 +13,7 @@ import { h } from "vue";
 import * as R from "../../../src/index";
 import * as V from "../../../platforms/vue/src/index";
 import { reactState, vueState, type Scenario } from "../harness";
+import { describeBehaviour } from "../suite";
 
 const saved = ["#1F6FEB", "#808080", "#E07B12"];
 /** Longer than the tooltip warm window (600 ms) a previous scenario may have opened. */
@@ -87,3 +88,5 @@ export const scenarios: Scenario[] = [
     ],
   },
 ];
+
+describeBehaviour("color-field", scenarios);

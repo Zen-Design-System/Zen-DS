@@ -6,6 +6,7 @@ import { h } from "vue";
 import * as R from "../../../src/index";
 import * as V from "../../../platforms/vue/src/index";
 import type { Scenario } from "../harness";
+import { describeBehaviour } from "../suite";
 
 const trail = [
   { id: "projects", label: "Projects", href: "#projects" },
@@ -29,3 +30,5 @@ export const scenarios: Scenario[] = [
     steps: [{ click: ".zen-page-header__breadcrumbs button, .zen-page-header__breadcrumbs a" }],
   },
 ];
+
+describeBehaviour("page-header", scenarios);

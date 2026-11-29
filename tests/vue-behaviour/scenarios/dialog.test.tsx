@@ -10,6 +10,7 @@ import { h } from "vue";
 import * as R from "../../../src/index";
 import * as V from "../../../platforms/vue/src/index";
 import { reactState, vueState, type Scenario } from "../harness";
+import { describeBehaviour } from "../suite";
 
 const sortItems = [
   { id: "name", label: "Name", icon: "icon-type-01-line" as const },
@@ -108,3 +109,5 @@ export const scenarios: Scenario[] = [
     steps: [{ press: "{Tab}" }, { press: "{Enter}" }, { press: "{Escape}" }],
   },
 ];
+
+describeBehaviour("dialog", scenarios);

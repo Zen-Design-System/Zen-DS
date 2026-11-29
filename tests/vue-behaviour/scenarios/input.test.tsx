@@ -10,6 +10,7 @@ import { h } from "vue";
 import * as R from "../../../src/index";
 import * as V from "../../../platforms/vue/src/index";
 import { reactState, vueState, type Scenario } from "../harness";
+import { describeBehaviour } from "../suite";
 
 const roles = [{ label: "Viewer", value: "viewer" }, { label: "Editor", value: "editor" }, { label: "Owner", value: "owner" }];
 const components = [
@@ -60,3 +61,5 @@ export const scenarios: Scenario[] = [
     steps: [{ click: ".zen-autocomplete__add .zen-button" }, { press: "p" }, { press: "o" }, { press: "{Escape}" }],
   },
 ];
+
+describeBehaviour("input", scenarios);

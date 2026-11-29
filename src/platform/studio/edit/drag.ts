@@ -17,6 +17,7 @@ import { textEditSession } from "./textEdit";
 import { srcAttr } from "../select/srcIds";
 import { snapBox, SNAP_PX, type FrameBox, type SnapGuide } from "../builder/render/framePlace";
 import { barBoxesIn, freeBlock, layerHolderOf, layerKidsOf } from "./freeBlock";
+import { pinAndPlace, pinFrameOf, type PinFrame } from "./pinFlow";
 import { canvasDropAt, freeDropAt, moveManyToCanvas, moveToCanvas } from "./reparent";
 import { boardPlaceAt } from "../builder/frameMove";
 import { looseFrameOfSelection } from "../builder/looseLayer";
@@ -420,6 +421,8 @@ type FloatMove = {
    * (`board`), over another frame into it (`target`, floating at `at` px in a frame without auto layout).
    */
   out?: { board?: FramePlace; target?: Target; at?: { x: number; y: number } | null } | null;
+  /** A layer in flow in a frame without auto layout (edit/pinFlow.ts): the drop pins the frame's flow layers, it at X / Y. */
+  pin?: PinFrame;
 };
 
 /** Several floating layers moved together: their items, their shared block (null: in several frames, no snapping). */
@@ -475,6 +478,29 @@ function floatOf(host: HTMLElement, layer: NodeSelection): FloatMove | null {
     end: { x: block.clientWidth - left - rect.width / scale, y: block.clientHeight - top - rect.height / scale },
     ladder: ladderOf(target), insets: [],
     free: freeFrame ? { others, size: { width: rect.width / scale, height: rect.height / scale }, guides: [], spacing: [] } : null,
+  };
+}
+
+/**
+ * A layer in flow in a frame without auto layout (a Box, a Screen without a layout root): it moves as a floating one
+ * does (smart guides on the frame and its other layers), and the drop pins it there (pinFlow.ts). Null elsewhere.
+ */
+function pinMoveOf(host: HTMLElement, layer: NodeSelection): FloatMove | null {
+  const pin = pinFrameOf(host);
+  if (!pin) return null;
+  const { block } = pin;
+  const outer = block.getBoundingClientRect();
+  const rect = host.getBoundingClientRect();
+  const scale = block.offsetWidth ? outer.width / block.offsetWidth || 1 : 1;
+  const left = (rect.left - outer.left) / scale - block.clientLeft;
+  const top = (rect.top - outer.top) / scale - block.clientTop;
+  return {
+    target: layer, host, scale, shown: rect, pin,
+    pins: { x: "start", y: "start" },
+    start: { x: left, y: top },
+    end: { x: block.clientWidth - left - rect.width / scale, y: block.clientHeight - top - rect.height / scale },
+    ladder: ladderOf(layer), insets: [],
+    free: { others: freeFrameBoxes([host], block, scale), size: { width: rect.width / scale, height: rect.height / scale }, guides: [], spacing: [] },
   };
 }
 
@@ -597,6 +623,11 @@ async function dropFloat(float: FloatMove) {
   const changed = float.insets.filter((inset) => inset.snap.key !== inset.was.key);
   const at = parseSrc(float.target.src);
   if (!changed.length || !at) return;
+  if (float.pin) {
+    const px = (prop: string, was: number) => float.insets.find((inset) => inset.prop === prop)?.snap.px ?? Math.round(was);
+    await pinAndPlace(float.pin, float.target, { x: px("insetLeft", float.start.x), y: px("insetTop", float.start.y) });
+    return;
+  }
   const element = await studioApi.element(at.file, at.loc);
   if (!element) { announceEditStatus({ kind: "error", message: `${float.target.name} is no longer there — select it again`, at: Date.now() }); return; }
   // A free frame's layer writes px (Figma's X / Y); one inside auto layout its token steps.
@@ -803,7 +834,8 @@ export function pressLayer(event: PointerEvent, picked: FiberHit, select: () => 
   const own = liftable(hit.hosts);
   if (!own.length) return true;
   const frame = own[0].closest("[data-studio-frame]");
-  const float = own.length === 1 ? floatOf(own[0], moving) : null;
+  // A floating layer moves by the px; so does one in flow in a frame without auto layout, pinned on the drop (Figma's).
+  const float = own.length === 1 ? floatOf(own[0], moving) ?? pinMoveOf(own[0], moving) : null;
   if (float) {
     begin(event, { layer: moving, layers: null, hit, hosts: [float.host], frame, deferred, float });
     return true;
