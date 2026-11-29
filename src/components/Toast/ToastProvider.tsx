@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from "react";
 import { ToastStack, type ToastItem, type ToastPlacement } from "./ToastStack";
+import { toastIdOf, withoutToast, withToast } from "./model";
 
 /** Everything a Toast takes (type, title, children, action, duration…); `id` is optional (reuse one to replace a toast). */
 export type ToastOptions = Omit<ToastItem, "id"> & { id?: ToastItem["id"] };
@@ -32,13 +33,13 @@ export function ToastProvider({ placement, duration, max, children }: ToastProvi
   const [used, setUsed] = useState(false);
   const counter = useRef(0);
   // Stable callbacks: calling toast() or dismiss() never re-renders consumers or resets the running timers.
-  const dismiss = useCallback((id: ToastItem["id"]) => setToasts((list) => list.filter((item) => item.id !== id)), []);
+  const dismiss = useCallback((id: ToastItem["id"]) => setToasts((list) => withoutToast(list, id)), []);
   const dismissAll = useCallback(() => setToasts([]), []);
   const toast = useCallback((options: ToastOptions) => {
     counter.current += 1;
-    const id = options.id ?? `zen-toast-${counter.current}`;
+    const id = toastIdOf(options.id, counter.current);
     setUsed(true);
-    setToasts((list) => [...list.filter((item) => item.id !== id), { ...options, id }]);
+    setToasts((list) => withToast(list, { ...options, id }));
     return id;
   }, []);
   const api = useMemo<ToastApi>(() => ({ toast, dismiss, dismissAll }), [toast, dismiss, dismissAll]);

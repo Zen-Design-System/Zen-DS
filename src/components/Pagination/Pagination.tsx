@@ -3,7 +3,6 @@ import { IconButton } from "../Button";
 import { Chip } from "../Chip";
 import { Icon } from "../Icon";
 import { InputField } from "../Input";
-import { scaleKey } from "../_shared/scale";
 import { useZenLabels } from "../_shared/zen-context";
 import { typographyStyles } from "../../tokens/typography.generated";
 import "./pagination.css";
@@ -11,15 +10,9 @@ import "../Icon/core";
 import { useNested, type NestedOverrides } from "../_shared/nested";
 import { useControllableState } from "../_shared/use-controllable-state";
 import { dataAttributes } from "../_shared/data-attributes";
+import { paginationCanGo, paginationItemClass, paginationItemSizeKey, paginationModel, paginationPageSizeCommit, paginationPageSizeDraft, paginationResizedPage, type PaginationItemSize, type PaginationLevel, type PaginationTheme } from "./model";
 
-export const paginationThemes = ["primary", "secondary", "inline", "manually"] as const;
-export const paginationItemSizes = ["xsmall", "small"] as const;
-export type PaginationTheme = (typeof paginationThemes)[number];
-/** CSS / Figma key (the `data-size` value). */
-type PaginationItemSizeKey = (typeof paginationItemSizes)[number];
-/** Short (canonical) or long Figma spelling — both render the same. */
-export type PaginationItemSize = "xs" | "sm" | "xsmall" | "small";
-export type PaginationLevel = "primary" | "secondary";
+export { paginationItemSizes, paginationRange, paginationThemes, type PaginationItemSize, type PaginationLevel, type PaginationTheme } from "./model";
 
 export interface PaginationItemProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, "children"> {
   page: number | "…";
@@ -37,21 +30,14 @@ export interface PaginationItemProps extends Omit<ButtonHTMLAttributes<HTMLButto
 /** Figma .Primitives/Pagination/Item (774:15999). The ellipsis renders as a non-interactive item. */
 export function PaginationItem({ page, size: sizeProp = "xs", level = "primary", selected = false, optional = false, className, ref, ...buttonProps }: PaginationItemProps) {
   const t = useZenLabels();
-  const size = scaleKey(sizeProp, paginationItemSizes);
-  const classes = ["zen-pagination__item", typographyStyles["Body/Small/Medium"], className].filter(Boolean).join(" ");
+  const size = paginationItemSizeKey(sizeProp);
+  const classes = paginationItemClass(className);
   if (page === "…") return <span className={classes} data-size={size} data-level={level} aria-hidden="true">…</span>;
   return (
     <button {...buttonProps} ref={ref} type="button" className={classes} data-size={size} data-level={level} data-selected={selected ? "true" : "false"} data-optional={optional ? "true" : undefined} aria-current={selected ? "page" : undefined} aria-label={buttonProps["aria-label"] ?? t.page(page)}>
       {page}
     </button>
   );
-}
-
-/** 1 … n with at most 7 slots, like Figma's `1 2 3 … 8 9 10`. */
-export function paginationRange(page: number, pageCount: number): Array<number | "…"> {
-  if (pageCount <= 7) return Array.from({ length: pageCount }, (_, index) => index + 1);
-  if (page <= 3 || page >= pageCount - 2) return [1, 2, 3, "…", pageCount - 2, pageCount - 1, pageCount];
-  return [1, "…", page - 1, page, page + 1, "…", pageCount];
 }
 
 export interface PaginationProps {
@@ -97,29 +83,24 @@ export function Pagination({ page: pageProp, defaultPage = 1, onValueChange, onP
   const nest = useNested(overrides);
   const t = useZenLabels();
   const ariaLabel = ariaLabelProp ?? t.pagination;
-  const size = scaleKey(sizeProp, paginationItemSizes);
   const [page, setPage] = useControllableState({ value: pageProp, defaultValue: defaultPage, name: "Pagination page" });
   const [ownPageSize, setOwnPageSize] = useState(defaultPageSize);
   const perPage = pageSize ?? ownPageSize;
-  const compact = theme === "inline" || theme === "manually";
-  const pages = Math.max(1, compact ? Math.ceil(total / Math.max(1, perPage)) : pageCount ?? 1);
-  const current = Math.min(Math.max(1, page), pages);
-  const go = (next: number) => { if (next >= 1 && next <= pages && next !== current) { setPage(next); onValueChange?.(next); onPageChange?.(next); } };
+  const model = paginationModel({ theme, page, pageCount, perPage, total, size: sizeProp });
+  const { size, compact, pages, current, arrowSize } = model;
+  const go = (next: number) => { if (paginationCanGo(next, current, pages)) { setPage(next); onValueChange?.(next); onPageChange?.(next); } };
   // A new page size keeps the first row of the page in view (the page Pagination keeps itself; a controlled one is yours).
-  const resize = (next: number) => { setPage(Math.floor(((current - 1) * perPage) / next) + 1); setOwnPageSize(next); onPageSizeChange?.(next); };
-  const arrowSize = size === "small" ? "sm" : "xs";
+  const resize = (next: number) => { setPage(paginationResizedPage(current, perPage, next)); setOwnPageSize(next); onPageSizeChange?.(next); };
   const previous = nest("Previous", <IconButton appearance="main" level="tertiary" size={arrowSize} data-arrow="previous" aria-label={t.previousPage} disabled={current <= 1} onClick={() => go(current - 1)} icon={<Icon name="icon-chevron-left-line-small" />} />);
   const next = nest("Next", <IconButton appearance="main" level="tertiary" size={arrowSize} data-arrow="next" aria-label={t.nextPage} disabled={current >= pages} onClick={() => go(current + 1)} icon={<Icon name="icon-chevron-right-line-small" />} />);
 
   if (!compact) {
-    const level: PaginationLevel = theme === "secondary" ? "secondary" : "primary";
     return (
       <nav {...dataAttributes(rest)} ref={ref} className={["zen-pagination", className].filter(Boolean).join(" ")} data-tone={theme} aria-label={ariaLabel}>
         {previous}
         <div className="zen-pagination__pages">
-          {paginationRange(current, pages).map((item, index) => nest("Page", (
-            <PaginationItem key={`${item}-${index}`} page={item} size={size} level={item === "…" ? "secondary" : level} selected={item === current}
-              optional={pages > 7 && typeof item === "number" && item !== 1 && item !== pages && item !== current}
+          {model.items.map(({ key, page: item, level, selected, optional }, index) => nest("Page", (
+            <PaginationItem key={key} page={item} size={size} level={level} selected={selected} optional={optional}
               onClick={() => typeof item === "number" && go(item)} />
           ), item === "…" ? `gap-${index}` : item))}
         </div>
@@ -128,8 +109,7 @@ export function Pagination({ page: pageProp, defaultPage = 1, onValueChange, onP
     );
   }
 
-  const first = total === 0 ? 0 : (current - 1) * perPage + 1;
-  const last = Math.min(total, current * perPage);
+  const { first, last } = model;
   return (
     <nav {...dataAttributes(rest)} ref={ref} className={["zen-pagination", className].filter(Boolean).join(" ")} data-tone={theme} aria-label={ariaLabel}>
       {theme === "inline"
@@ -164,8 +144,8 @@ function PageSizeInput({ pageSize, onChange }: { pageSize: number; onChange: (va
   const [draft, setDraft] = useState(String(pageSize));
   useEffect(() => setDraft(String(pageSize)), [pageSize]);
   const commit = () => {
-    const value = Math.round(Number(draft));
-    if (Number.isFinite(value) && value > 0) onChange(value);
+    const value = paginationPageSizeCommit(draft);
+    if (value !== null) onChange(value);
     else setDraft(String(pageSize));
   };
   return (
@@ -175,7 +155,7 @@ function PageSizeInput({ pageSize, onChange }: { pageSize: number; onChange: (va
       inputMode="numeric"
       aria-label={t.resultsPerPage}
       value={draft}
-      onChange={(event) => setDraft(event.target.value.replace(/[^0-9]/g, ""))}
+      onChange={(event) => setDraft(paginationPageSizeDraft(event.target.value))}
       onBlur={commit}
       onKeyDown={(event) => { if (event.key === "Enter") commit(); }}
       trailing={<span className={`zen-pagination__page-size-unit ${typographyStyles["Body/Base/Medium"]}`}>{t.resultsUnit}</span>}

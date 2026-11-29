@@ -1,8 +1,9 @@
-import { Fragment, useMemo, type CSSProperties, type Ref } from "react";
+import { Fragment, type CSSProperties, type Ref } from "react";
 import { useZenLabels } from "../_shared/zen-context";
 import { typographyStyles } from "../../tokens/typography.generated";
 import "./chart.css";
-import { AverageLine, ChartBlock, ChartSummary, PlotFrame, formatOf, meanOf, niceScale, signatureOf, staggerStyle, useChartId, useChartSelection, type ChartFormat, type ChartPaletteName, type ChartPoint } from "./chartCore";
+import { AverageLine, ChartBlock, ChartSummary, PlotFrame, chartTip, formatOf, staggerStyle, useChartId, useChartSelection, type ChartFormat, type ChartPaletteName, type ChartPoint } from "./chartCore";
+import { barChartModel, barChartSelection } from "./charts";
 import { dataAttributes } from "../_shared/data-attributes";
 
 export interface BarChartProps {
@@ -55,30 +56,22 @@ export function BarChart({ data, orientation = "vertical", format: formatProp, c
   const format = formatOf(formatProp, currency);
   const t = useZenLabels();
   const id = useChartId();
-  const signature = signatureOf(data.map((d) => [d.value, d.target ?? null, d.projected ?? false]));
-  const { top, ticks } = useMemo(() => niceScale(Math.max(0, ...data.map((d) => Math.max(d.value, d.target ?? 0)))), [signature]); // eslint-disable-line react-hooks/exhaustive-deps -- deliberate content-hash memo: keyed on the data signature, not its identity
-  const lastClosed = data.reduce((found, d, i) => (d.projected ? found : i), data.length - 1);
   const horizontal = orientation === "horizontal";
-  const { active, setActive, onKeyDown } = useChartSelection(data.length, initialIndex ?? (horizontal ? lastClosed : null), horizontal ? "vertical" : "horizontal");
-  const current = active === null ? undefined : data[active];
-  const valueText = (d: ChartPoint) => `${d.target !== undefined ? t.chartOfTarget(format(d.value), format(d.target)) : format(d.value)}${d.projected ? ` · ${t.chartProjected}` : ""}`;
-  const mean = showAverage ? meanOf(data.filter((d) => !d.projected).map((d) => d.value)) : undefined;
-  const average = mean === undefined ? undefined : { value: mean, label: t.chartAverage(format(mean)) };
-  const overview = data.length ? data.map((d) => `${d.label} ${valueText(d)}`).join(", ") : t.noData;
-  const summary = `${current ? `${current.label}: ${valueText(current)} (${t.chartPoint(active! + 1, data.length)})` : overview}${mean === undefined ? "" : `; ${t.chartAverageLong(format(mean))}`}`;
-  const colours = { ...(color ? { "--zen-chart-bar": color } : null), ...(activeColor ? { "--zen-chart-bar-active": activeColor } : null) } as CSSProperties;
-  const pct = (v: number) => `${(v / top) * 100}%`;
+  const selection = barChartSelection(data, orientation, initialIndex);
+  const { active, setActive, onKeyDown } = useChartSelection(data.length, selection.initial, selection.keys);
+  const bar = barChartModel({ data, format, color, activeColor, showAverage }, active, t);
+  const colours = bar.colours as CSSProperties;
 
   if (!horizontal) {
     return (
       <ChartBlock {...dataAttributes(rest)} ref={ref} kind="bar" palette={palette}>
-        <PlotFrame labels={data.map((d) => d.label)} ticks={ticks} top={top} format={format} active={active} setActive={setActive} onKeyDown={onKeyDown} height={height} ariaLabel={ariaLabel} activeLine="neutral" className={className} kind="bar" animate={animate} hoverOnly
-          tooltip={current ? valueText(current) : null} summary={summary} average={average}>
-          <div className="zen-chart__bars" key={signature} style={colours}>
-            {data.map((d, i) => (
-              <span key={d.label + i} className="zen-chart__column" data-active={i === active ? "true" : undefined}>
-                {d.target !== undefined ? <span className="zen-chart__target" style={{ height: pct(d.target) }} /> : null}
-                <span className="zen-chart__bar" data-projected={d.projected ? "true" : undefined} style={staggerStyle(i, { height: pct(d.value) })} />
+        <PlotFrame labels={bar.labels} ticks={bar.ticks} top={bar.top} format={format} active={active} setActive={setActive} onKeyDown={onKeyDown} height={height} ariaLabel={ariaLabel} activeLine="neutral" className={className} kind="bar" animate={animate} hoverOnly
+          tooltip={chartTip(bar.tooltip)} summary={bar.summary} average={bar.average}>
+          <div className="zen-chart__bars" key={bar.signature} style={colours}>
+            {bar.bars.map((b) => (
+              <span key={b.key} className="zen-chart__column" data-active={b.active ? "true" : undefined}>
+                {b.target !== undefined ? <span className="zen-chart__target" style={{ height: b.target }} /> : null}
+                <span className="zen-chart__bar" data-projected={b.projected ? "true" : undefined} style={staggerStyle(b.index, { height: b.length })} />
               </span>
             ))}
           </div>
@@ -90,27 +83,27 @@ export function BarChart({ data, orientation = "vertical", format: formatProp, c
   return (
     <ChartBlock {...dataAttributes(rest)} ref={ref} kind="bar" palette={palette}>
       <div className={["zen-chart", "zen-chart--horizontal", className].filter(Boolean).join(" ")} data-kind="bar" data-orientation="horizontal" data-animate={animate ? undefined : "false"} style={colours}>
-        <div className="zen-chart__hplot" role="group" aria-roledescription="chart" aria-label={ariaLabel} aria-describedby={`${id}-summary`} tabIndex={0} onKeyDown={onKeyDown} data-average={average ? "true" : undefined}
+        <div className="zen-chart__hplot" role="group" aria-roledescription="chart" aria-label={ariaLabel} aria-describedby={`${id}-summary`} tabIndex={0} onKeyDown={onKeyDown} data-average={bar.average ? "true" : undefined}
           style={{ "--zen-chart-count": data.length } as CSSProperties}>
           <div className="zen-chart__hgrid" aria-hidden="true">
-            {ticks.map((tick) => <span key={tick} data-base={tick === 0 ? "true" : undefined} style={{ left: pct(tick) }} />)}
-            {average ? <AverageLine direction="down" label={average.label} style={{ left: pct(average.value), "--zen-chart-anchor": average.value / top } as CSSProperties} /> : null}
+            {bar.axis.map((tick) => <span key={tick.tick} data-base={tick.base ? "true" : undefined} style={{ left: tick.at }} />)}
+            {bar.average && bar.averageDown ? <AverageLine direction="down" label={bar.average.label} style={bar.averageDown as CSSProperties} /> : null}
           </div>
-          <div className="zen-chart__hrows" key={signature}>
-            {data.map((d, i) => (
-              <Fragment key={d.label + i}>
-                <span className={`zen-chart__hlabel ${typographyStyles["Label/Small/Medium"]}`} data-active={i === active ? "true" : undefined} aria-hidden="true" style={{ gridRow: i + 1 }} onPointerEnter={() => setActive(i)}>{d.label}</span>
-                <span className="zen-chart__htrack" data-active={i === active ? "true" : undefined} aria-hidden="true" style={{ gridRow: i + 1 }} onPointerEnter={() => setActive(i)} onClick={() => setActive(i)}>
-                  {d.target !== undefined ? <span className="zen-chart__target" style={{ width: pct(d.target) }} /> : null}
-                  <span className="zen-chart__bar" data-projected={d.projected ? "true" : undefined} style={staggerStyle(i, { width: pct(d.value) })} />
+          <div className="zen-chart__hrows" key={bar.signature}>
+            {bar.bars.map((b) => (
+              <Fragment key={b.key}>
+                <span className={`zen-chart__hlabel ${typographyStyles["Label/Small/Medium"]}`} data-active={b.active ? "true" : undefined} aria-hidden="true" style={{ gridRow: b.index + 1 }} onPointerEnter={() => setActive(b.index)}>{b.label}</span>
+                <span className="zen-chart__htrack" data-active={b.active ? "true" : undefined} aria-hidden="true" style={{ gridRow: b.index + 1 }} onPointerEnter={() => setActive(b.index)} onClick={() => setActive(b.index)}>
+                  {b.target !== undefined ? <span className="zen-chart__target" style={{ width: b.target }} /> : null}
+                  <span className="zen-chart__bar" data-projected={b.projected ? "true" : undefined} style={staggerStyle(b.index, { width: b.length })} />
                 </span>
                 {/* The value column: every row's value at its end, the active one in Strongest — nothing floats over the bars. */}
-                <span className={`zen-chart__hvalue ${typographyStyles["Label/Small/Medium"]}`} data-active={i === active ? "true" : undefined} aria-hidden="true" style={{ gridRow: i + 1 }} onPointerEnter={() => setActive(i)}>{format(d.value)}</span>
+                <span className={`zen-chart__hvalue ${typographyStyles["Label/Small/Medium"]}`} data-active={b.active ? "true" : undefined} aria-hidden="true" style={{ gridRow: b.index + 1 }} onPointerEnter={() => setActive(b.index)}>{b.value}</span>
               </Fragment>
             ))}
           </div>
-          <div className="zen-chart__haxis" aria-hidden="true">{ticks.map((tick) => <span key={tick} className={typographyStyles["Label/Small/Medium"]} style={{ left: pct(tick) }}>{format(tick)}</span>)}</div>
-          <ChartSummary id={`${id}-summary`}>{summary}</ChartSummary>
+          <div className="zen-chart__haxis" aria-hidden="true">{bar.axis.map((tick) => <span key={tick.tick} className={typographyStyles["Label/Small/Medium"]} style={{ left: tick.at }}>{tick.text}</span>)}</div>
+          <ChartSummary id={`${id}-summary`}>{bar.summary}</ChartSummary>
         </div>
       </div>
     </ChartBlock>

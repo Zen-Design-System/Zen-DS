@@ -16,6 +16,7 @@ import { useNested, type NestedOverrides } from "../_shared/nested";
 import { useDismissableLayer } from "../_shared/layers";
 import { useMergedRefs } from "../_shared/merge-refs";
 import { useControllableState } from "../_shared/use-controllable-state";
+import { filterPopoverItems, isPopoverOptionKey, manualAddNewModel, movePopoverFocus, popoverAutoFocusTarget, popoverItemAttributes, popoverItemModel, popoverItemShowsCheck, popoverLabelId, popoverSearchInput, popoverTriggerFocusTarget, popoverWidthMode, popoverWidthStyle, POPOVER_OPTION } from "./model";
 
 /** Data shape exported by the Popover/Default and Popover/Item component sets. */
 export type PopoverItemData = {
@@ -72,43 +73,28 @@ export function PopoverItem({ item, label, caption, leading, trailing, selected,
   const resolvedLabel = item?.label ?? label;
   const photoSrc = item?.photoSrc;
   const resolvedCaption = item?.caption ?? caption;
-  const explicitTheme = item?.theme ?? theme;
   // Icon names draw at the slot size (Leading Element-Size/Popular/Base 20, Trailing Small 16).
   const resolvedTrailing = nest("Trailing", renderIcon(item?.trailing ?? trailing, { size: "sm" }));
   const isSelected = item?.selected ?? selected;
   const isDisabled = item?.disabled ?? disabled;
-  const resolvedFunction = item?.function ?? itemFunction ?? "default";
   const customLeading = nest("Leading", renderIcon(item?.leading ?? leading, { size: "base" }));
-  const resolvedTheme = explicitTheme ?? (photoSrc ? "avatar-small" : customLeading ? "icon" : "text-only");
-  // Theme=Badge (Function=Default): the Medium Solid Badge *is* the content, carrying the label.
-  const badgeContent = resolvedTheme === "badge" && resolvedFunction === "default";
-  const resolvedLeading = badgeContent ? null
-    : photoSrc && (resolvedTheme === "avatar-small" || resolvedTheme === "avatar-big")
-      // Figma .Primitives/Popover/Item/Content (829:20006): Avatar Small = Avatar Size=Small (32px), Avatar Big = Medium (40px).
-      ? nest("Avatar", <Avatar size={resolvedTheme === "avatar-big" ? "medium" : "small"} theme="photo" background="subtle" src={photoSrc} alt={item?.photoAlt ?? ""} />)
-      : photoSrc && (resolvedTheme === "photo-small" || resolvedTheme === "photo-big")
+  // Theme, Function and what leads the row (model.ts). Theme=Badge (Function=Default): the Medium Solid Badge *is* the
+  // content, carrying the label.
+  const model = popoverItemModel({ theme: item?.theme ?? theme, fn: item?.function ?? itemFunction, photoSrc, hasCustomLeading: Boolean(customLeading) });
+  const badgeContent = model.badgeContent;
+  const resolvedLeading = model.leading === "none" ? null
+    : model.leading === "avatar"
+      ? nest("Avatar", <Avatar size={model.avatarSize} theme="photo" background="subtle" src={photoSrc} alt={item?.photoAlt ?? ""} />)
+      : model.leading === "photo"
         ? <img src={photoSrc} alt={item?.photoAlt ?? ""} />
         : customLeading;
-  const hasLeading = Boolean(resolvedLeading);
-  const hasTrailing = Boolean(resolvedTrailing);
-  const hasCaption = Boolean(resolvedCaption);
+  const showCheck = popoverItemShowsCheck(isSelected, control);
   return (
     <button
       {...buttonProps}
       ref={ref}
-      type="button"
-      role={itemRole}
-      aria-selected={itemRole === "option" ? isSelected || undefined : undefined}
-      aria-checked={itemRole === "menuitemcheckbox" || itemRole === "menuitemradio" ? Boolean(isSelected) : undefined}
-      disabled={isDisabled}
-      className={["zen-popover__item", isSelected && control === "check" ? "is-selected" : "", className].filter(Boolean).join(" ")}
-      data-control={control}
-      data-has-leading={hasLeading ? "true" : "false"}
-      data-has-trailing={hasTrailing ? "true" : "false"}
-      data-has-caption={hasCaption ? "true" : "false"}
-      data-tone={resolvedTheme}
-      data-function={resolvedFunction}
-      data-state={state === "hover" ? "hover" : undefined}
+      {...popoverItemAttributes({ itemRole, selected: isSelected, disabled: isDisabled, control, theme: model.theme, fn: model.fn, state, hasLeading: Boolean(resolvedLeading), hasTrailing: Boolean(resolvedTrailing), hasCaption: Boolean(resolvedCaption) })}
+      className={["zen-popover__item", showCheck ? "is-selected" : "", className].filter(Boolean).join(" ")}
       onClick={(event) => {
         buttonProps.onClick?.(event);
         if (!event.defaultPrevented) onSelect?.();
@@ -120,7 +106,7 @@ export function PopoverItem({ item, label, caption, leading, trailing, selected,
         <span className={`zen-popover__item-label ${typographyStyles["Body/Base/Medium"]}`}>{resolvedLabel}</span>
         {resolvedCaption ? <span className={`zen-popover__item-caption ${typographyStyles["Caption/Regular"]}`}>{resolvedCaption}</span> : null}
       </span> : null}
-      {isSelected && control === "check" ? <span className="zen-popover__item-check" aria-hidden="true"><Icon name="icon-check-line" size="xs" /></span> : null}
+      {showCheck ? <span className="zen-popover__item-check" aria-hidden="true"><Icon name="icon-check-line" size="xs" /></span> : null}
       {resolvedTrailing ? <span className="zen-popover__item-trailing">{resolvedTrailing}</span> : null}
       {control === "checkbox" ? <CheckboxMarkIndicator checked={Boolean(isSelected)} disabled={Boolean(isDisabled)} /> : null}
     </button>
@@ -233,7 +219,7 @@ export function Popover(
   // Attach 4px below the trigger / input box (or over it, `placement="cover"`), flipping above it near the bottom of the viewport.
   // Inside an Input the box is the enclosing control (SelectField, field pickers); otherwise the trigger.
   const presence = usePresence(open, 120);
-  const widthMode = width === "fill" || width === "hug" ? width : typeof width === "number" && Number.isFinite(width) ? "fixed" : undefined;
+  const widthMode = popoverWidthMode(width);
   const placement = useAnchoredPosition(rootRef, open, {
     align,
     anchor: () => rootRef.current?.parentElement?.closest<HTMLElement>(".zen-input__control") ?? anchorRef?.current,
@@ -252,9 +238,7 @@ export function Popover(
     if (!open || !autoFocus) return;
     const root = rootRef.current;
     if (!root) return;
-    const target = root.querySelector<HTMLElement>(".zen-popover__search input")
-      ?? root.querySelector<HTMLElement>(".zen-popover__item.is-selected:not(:disabled)")
-      ?? root.querySelector<HTMLElement>(".zen-popover__item:not(:disabled)");
+    const target = popoverAutoFocusTarget(root);
     // preventScroll: a portalled surface may not be placed yet, and focusing it scrolled the page away from its trigger
     // (Sidebar › Switch workspace jumped 3250 → 602 and opened the list off-screen).
     target?.focus({ preventScroll: true });
@@ -295,9 +279,7 @@ export function Popover(
   };
   // Uncontrolled search filters the provided items by their text label.
   const query = onSearchChange ? "" : internalSearchValue.trim().toLowerCase();
-  const visibleItems = query && items
-    ? items.filter((item) => (typeof item.label === "string" || typeof item.label === "number" ? String(item.label) : "").toLowerCase().includes(query))
-    : items;
+  const visibleItems = filterPopoverItems(items, query);
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     onKeyDown?.(event);
     if (event.defaultPrevented) return;
@@ -308,26 +290,17 @@ export function Popover(
       event.stopPropagation();
       onOpenChange(false);
       // Return focus to the trigger (the anchor itself or its first focusable descendant).
-      const anchor = anchorRef?.current;
-      (anchor?.matches("button, a[href], input, [tabindex]") ? anchor : anchor?.querySelector<HTMLElement>("button, a[href], input, [tabindex]"))?.focus();
+      popoverTriggerFocusTarget(anchorRef?.current)?.focus();
       return;
     }
+    // ↓ ↑ Home End move between the enabled options (↑ from the first one back to the search field): model.ts.
     const root = rootRef.current;
-    if (!root || !["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) return;
-    const options = Array.from(root.querySelectorAll<HTMLElement>(".zen-popover__item:not(:disabled)"));
-    if (!options.length) return;
+    if (!root || !isPopoverOptionKey(event.key) || !root.querySelector(POPOVER_OPTION)) return;
     event.preventDefault();
-    const current = options.indexOf(document.activeElement as HTMLElement);
-    const last = options.length - 1;
-    const next = event.key === "Home" ? 0
-      : event.key === "End" ? last
-        : event.key === "ArrowDown" ? (current < 0 ? 0 : Math.min(current + 1, last))
-          : current <= 0 ? (current === 0 && search ? -1 : 0) : current - 1;
-    if (next === -1) root.querySelector<HTMLElement>(".zen-popover__search input")?.focus();
-    else options[next].focus();
+    movePopoverFocus(root, event.key, search);
   };
   // The label (not a heading) names the listbox, so it always gets an id (from the popover's own id, else a generated one).
-  const labelId = `${divProps.id ?? `zen-popover-${generatedId.replace(/:/g, "")}`}-label`;
+  const labelId = popoverLabelId(divProps.id, generatedId);
   return (
     <div
       {...divProps}
@@ -335,8 +308,7 @@ export function Popover(
       className={["zen-popover", className].filter(Boolean).join(" ")}
       style={{
         ...placement.style,
-        ...(widthMode === "fixed" ? { "--zen-popover-width": `${width}px` } : null),
-        ...(widthMode && typeof maxWidth === "number" ? { "--zen-popover-max-width": `${maxWidth}px` } : null),
+        ...popoverWidthStyle(widthMode, width, maxWidth),
         ...divProps.style,
       } as CSSProperties}
       data-side={placement.side}
@@ -356,7 +328,7 @@ export function Popover(
             clearable={searchClearable}
             onClear={() => {
               handleSearchChange("");
-              rootRef.current?.querySelector<HTMLInputElement>(".zen-popover__search input")?.focus();
+              popoverSearchInput(rootRef.current)?.focus();
             }}
             value={resolvedSearchValue}
             onChange={(event) => handleSearchChange(event.target.value)}
@@ -430,10 +402,8 @@ export function PopoverManualAddNew({ createLabel: createLabelProp, onCreate, la
   const label = labelProp === undefined ? t.selectOrCreate : labelProp;
   // onSearchChange is called in the handler below, on every keystroke as before, rather than only on a changed value.
   const [query, setQuery] = useControllableState({ value: searchValue, defaultValue: "", name: "PopoverManualAddNew searchValue" });
-  const normalized = query.trim().toLowerCase();
-  const textOf = (node: ReactNode) => (typeof node === "string" || typeof node === "number" ? String(node) : "");
-  const visible = normalized ? items.filter((item) => textOf(item.label).toLowerCase().includes(normalized)) : items;
-  const exists = items.some((item) => textOf(item.label).trim().toLowerCase() === normalized);
+  // The options matching the query, and whether the typed value is new (model.ts).
+  const { normalized, visible, exists } = manualAddNewModel(items, query);
   return (
     <Popover
       {...props}

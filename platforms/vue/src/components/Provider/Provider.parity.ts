@@ -11,9 +11,8 @@ export default {
   ZenProvider: {
     base: { children: content },
     // The outermost provider hosts the toast queue (useToast); a provider with no toast adds nothing to the DOM.
-    skip: ["toastPlacement"],
-    notPorted: { toastPlacement: "Toast (wave 3): where the toasts of useToast() appear; the toast queue comes with ToastProvider" },
     cases: [
+      { toastPlacement: "top-right", children: { $: "ZenProvider", toastPlacement: "bottom-right", children: content }, $label: "the outermost provider's toast placement; a nested one shares its queue" },
       { theme: "dark", paint: false, $label: "dark without paint: no colour-scheme style" },
       { theme: "dark", style: { minHeight: "100vh" }, $label: "colour-scheme before the caller's style" },
       { theme: "light", style: { colorScheme: "dark" }, $label: "the caller's colour-scheme wins" },

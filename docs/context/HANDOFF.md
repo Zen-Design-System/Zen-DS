@@ -34,7 +34,13 @@ Last updated: 2026-11-22.
   36/36, 2,217 cases), ZenProvider among them; 37/37 all-ported examples show Vue. Six components wait for W3
   (BottomSheet, SidePanel, Search, Pagination, PaginationItem, NpsScale). `tests/vue-behaviour` (in `npm test`) plays
   one scenario per interactive component on both libraries (25/25 equal); a newly ported interactive component adds
-  its scenario. Plan §13. W3 (14 heavy folders, Popover first) is next, then the waiting six.
+  its scenario. Plan §13.
+- **Code view P4, Vue W3 (2026-11-29, branch zen/feat/vue-w3-20261129):** the heavy folders (overlays, Input,
+  Search, Chart, Chat, Chip, Table, Sidebar, AppShell…): 181 components, 4,140 cases (W1 41/41, W2 42/42, W3 97/97);
+  346/346 all-ported examples show Vue. Only ColorField waits (ColorSwatch, ColorPicker). W4 (user 11-29: "Phát hành
+  sau W3, W4 cho 0.2.0"): the 13 folders made after 10-03 and ColorField, for 0.2.0; its PR waits for the user. Overlays share `platforms/vue/src/_shared`
+  (`modal.ts`, `layers.ts`, `element-ref.ts`, `phone-sheet.ts`) on the web core. Publish waits for the user (no
+  `vue-v*` tag; version 0.1.0).
 - **Code view P2b, portable examples (2026-11-13, user):** an example is a file, `examples/pages/<page>/<slug>.example.tsx`
   (default export rendered, its `?raw` shown via `examples/exampleCode.ts`; demo import `../../data` shows as `./demo`,
   Code header copies demo.ts). Imports only react, `@zen-ds/react`, the demo world; phone examples on `AppShell`, the

@@ -297,6 +297,13 @@ for (const { file, name, entry } of entries) {
   if (!VERBOSE && differences.length > 2) lines.push(`    … ${differences.length - 2} more (--verbose)`);
 }
 
+// A React alias (PopoverBulkAction = PopoverBunkAction) takes its component's API when Vue has the same alias, so the
+// emitter translates examples that use either name.
+for (const [alias, component] of Object.entries(lib.zenReact)) {
+  const name = ready.find((one) => one !== alias && lib.zenReact[one] === component);
+  if (name && !apiOf[alias] && lib.zenVue[alias] && lib.zenVue[alias] === lib.zenVue[name]) apiOf[alias] = apiOf[name];
+}
+
 console.log(`Vue parity (plan §3.C): ${entries.length} components, ${caseCount} cases`);
 console.log(lines.join("\n"));
 const waits = waves.waits ?? {};

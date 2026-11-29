@@ -11,7 +11,7 @@ import { useControllableState } from "../_shared/use-controllable-state";
 import { useMergedRefs } from "../_shared/merge-refs";
 import { dataAttributes } from "../_shared/data-attributes";
 import { usePhoneSheet } from "../_shared/phone-sheet";
-import { resolveSegmentedLevel, revealSelectedSegment, segmentedItemModel, segmentedOptionDisabled, segmentedSize, type SegmentedLevel, type SegmentedSize, type SegmentedState } from "./model";
+import { measureSegmentedFit, resolveSegmentedLevel, revealSelectedSegment, segmentedChipable, segmentedChipOptions, segmentedItemModel, segmentedOptionDisabled, segmentedSize, type SegmentedFit, type SegmentedLevel, type SegmentedSize, type SegmentedState } from "./model";
 
 export { segmentedLevels, segmentedSizes, segmentedStates, type SegmentedLevel, type SegmentedSize, type SegmentedState } from "./model";
 
@@ -97,15 +97,11 @@ export function Segmented({ ref, options, value, defaultValue, onValueChange, on
   // Phone: chips while the segments do not fit (see above). `needed` is the width the segments take side by side, read
   // while they show, so the chips know when there is room for them again.
   const phone = usePhoneSheet(groupRef, false);
-  const chipable = Boolean(options?.length) && options!.every((option) => option.badge === undefined && option.label !== null && option.label !== undefined && option.label !== false && option.label !== "");
+  const chipable = segmentedChipable(options);
   const [chips, setChips] = useState(false);
-  const neededRef = useRef(0);
-  // A box that hugs its content (a floating layer, a toolbar in a column that does not stretch) is as wide as what it
-  // shows: the chip row can reach `needed` while the segments, back in the same box, are cut again. That flip-flop ran
-  // until React stopped it (Maximum update depth, dnd campaign DND-03, 2026-10-26). The chips' width at which the
-  // segments came back and were cut at once is kept: they try again only once the chips have more room than that.
-  const returnedAtRef = useRef(0);
-  const blockedAtRef = useRef(0);
+  // What the measures keep (model.ts SegmentedFit): the segments' width uncut, and the chips' widths at which they came
+  // back and were cut at once (a box that hugs its content; that flip-flop ran until React stopped it, DND-03, 2026-10-26).
+  const fitRef = useRef<SegmentedFit>({ needed: 0, returnedAt: 0, blockedAt: 0 });
   useLayoutEffect(() => {
     const root = groupRef.current;
     if (!phone || !chipable) { if (chips) setChips(false); return undefined; }
@@ -113,25 +109,8 @@ export function Segmented({ ref, options, value, defaultValue, onValueChange, on
     const measure = () => {
       const el = groupRef.current;
       if (!el) return;
-      if (el.classList.contains("zen-chip-group")) {
-        if (neededRef.current && el.clientWidth >= neededRef.current && el.clientWidth > blockedAtRef.current) {
-          returnedAtRef.current = el.clientWidth;
-          setChips(false);
-        }
-        return;
-      }
-      const items = [...el.children].filter((child): child is HTMLElement => child instanceof HTMLElement && child.classList.contains("zen-segmented__item"));
-      const labelOf = (item: HTMLElement) => item.querySelector<HTMLElement>(".zen-segmented__label");
-      const cut = items.some((item) => { const label = labelOf(item); return Boolean(label) && label!.scrollWidth > label!.clientWidth + 1; });
-      if (!cut && el.scrollWidth <= el.clientWidth + 1) { returnedAtRef.current = 0; blockedAtRef.current = 0; return; }
-      if (returnedAtRef.current) blockedAtRef.current = returnedAtRef.current;
-      returnedAtRef.current = 0;
-      const style = getComputedStyle(el);
-      // Each segment's own width, its label uncut. Full width shares the row equally, so every segment needs the widest one's.
-      const widths = items.map((item) => { const label = labelOf(item); return item.offsetWidth + (label ? Math.max(0, label.scrollWidth - label.clientWidth) : 0); });
-      neededRef.current = (fullWidth ? Math.max(0, ...widths) * widths.length : widths.reduce((sum, width) => sum + width, 0))
-        + (parseFloat(style.paddingLeft) || 0) + (parseFloat(style.paddingRight) || 0);
-      setChips(true);
+      const next = measureSegmentedFit(el, fitRef.current, fullWidth);
+      if (next !== undefined) setChips(next);
     };
     measure();
     const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
@@ -147,7 +126,7 @@ export function Segmented({ ref, options, value, defaultValue, onValueChange, on
   if (chips && options) {
     return (
       <ChipGroup {...dataAttributes(rest)} ref={rootRef} className={["zen-segmented-chips", className].filter(Boolean).join(" ")} size="md" level="primary" aria-label={ariaLabel}
-        options={options.map((option) => ({ value: option.id, label: option.label, leading: option.leading, disabled: disabled || segmentedOptionDisabled(option) }))}
+        options={segmentedChipOptions(options, disabled)}
         value={selectedValue ?? null} onValueChange={select} />
     );
   }

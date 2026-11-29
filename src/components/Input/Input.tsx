@@ -15,7 +15,6 @@ import { Button, IconButton } from "../Button";
 import { Tag } from "../Tag";
 import { Tooltip, useIconTooltip } from "../Tooltip";
 import { renderIcon } from "../_shared/icon";
-import type { ZenLabels } from "../_shared/labels";
 import { scaleKey } from "../_shared/scale";
 import { useZenLabels } from "../_shared/zen-context";
 import { typographyStyles } from "../../tokens/typography.generated";
@@ -27,29 +26,26 @@ import { useDismissableLayer } from "../_shared/layers";
 import { sheetLeading, usePhoneSheet } from "../_shared/phone-sheet";
 import { dataAttributes } from "../_shared/data-attributes";
 
-export const inputSizes = ["small", "medium", "large", "xlarge"] as const;
-export const headingInputSizes = ["h1", "h2", "h3"] as const;
-/** Mirrors the State axis exposed by Figma's Input/Text-Field set. */
-export const inputStates = [
-  "default",
-  "hover",
-  "focused",
-  "typing",
-  "inputted",
-  "read-only",
-  "disabled",
-  "inputted-error",
-  "blank-error",
-  // Kept as a compatibility alias for the first Storybook version.
-  "error",
-] as const;
-/** CSS / Figma key (the `data-size` value). */
-type InputSizeKey = (typeof inputSizes)[number];
-/** Short (canonical) or long Figma spelling — both render the same. */
-export type InputSize = "sm" | "md" | "lg" | "xl" | "small" | "medium" | "large" | "xlarge";
-export type InputState = (typeof inputStates)[number];
-export type TextAreaSize = Exclude<InputSize, "xlarge" | "xl">;
-export type HeadingInputSize = (typeof headingInputSizes)[number];
+import {
+  autocompleteHasLabel, autocompleteLists, autocompleteRemoval, autocompleteState, calendarDay, cleanRichTextEditor, closePopupOnEscape, dateFieldFocusDay,
+  emptyRichTextHistory, focusFieldFromControl, formatDateFieldText, headingFieldClass, headingFieldPasteText, inputCharacterCount, inputConditionIcon,
+  inputContentClass, inputDescribedBy as describedBy, inputFieldShellModel, inputFieldStateFrom as fieldStateFrom, inputFieldTextStyle as fieldTextStyle,
+  inputHasCharacterLimit, inputHelpClass, inputHelpIcon, inputLabelTooltipContent, inputLeadingTrailingModel, inputSizes, isDateOutOfRange,
+  markRichTextBefore, normalizeInputState, numberFieldModel, openFieldFromControl, parseDateFieldValue, parseNumberFieldText, parseTypedDate,
+  recordRichTextStep, richTextActiveState, richTextBarFocusables, richTextBarKeyTarget, richTextBlockTypeLabels, richTextBlockTypeOptions,
+  richTextEditorBarLayout, richTextExec, richTextHeadingsToParagraphs, richTextInsertCopy, richTextInsertHtml, richTextTypingKind, safeRichTextUrl,
+  selectFieldDefaultValue, selectFieldLabelledBy, selectFieldSheetOptions, selectOptionMetaClass, startRichTextHistory, textAreaTextStyle,
+  travelRichTextHistory,
+  type ControlBarSelectItemState, type ControlBarSelectItemTheme, type HeadingInputSize, type InputConditionState, type InputContentState,
+  type InputHelpTheme, type InputLayout, type InputSize, type InputSizeKey, type InputState, type RichTextBlockType, type RichTextCommand,
+  type RichTextHistory, type RichTextInsert, type TextAreaSize,
+} from "./model";
+
+export {
+  headingInputSizes, inputLayouts, inputSizes, inputStates,
+  type ControlBarSelectItemState, type ControlBarSelectItemTheme, type HeadingInputSize, type InputConditionState, type InputContentState,
+  type InputHelpTheme, type InputLayout, type InputSize, type InputState, type RichTextBlockType, type RichTextCommand, type TextAreaSize,
+} from "./model";
 
 type CommonFieldProps = {
   label?: ReactNode;
@@ -86,9 +82,6 @@ type CommonFieldProps = {
   overrides?: NestedOverrides;
 };
 
-export type InputHelpTheme = "neutral" | "negative" | "warning" | "positive";
-export const inputLayouts = ["stacked", "inline"] as const;
-export type InputLayout = (typeof inputLayouts)[number];
 export interface InputLabelProps {
   id?: string;
   /** id of the <label> element itself, for controls that are named with aria-labelledby (e.g. a rich text editor). */
@@ -111,7 +104,7 @@ export interface InputLabelProps {
  * focusing it never activates the field. */
 export function InputLabel({ id, labelId, children, optional = false, tooltip = false, action, disabled = false, ref, ...rest }: InputLabelProps) {
   const t = useZenLabels();
-  const tooltipContent = tooltip === true || tooltip === false || tooltip === undefined || tooltip === null ? null : tooltip;
+  const tooltipContent = inputLabelTooltipContent(tooltip);
   const icon = <Icon name="icon-info-circle-line" size="2xs" decorative />;
   return (
     <span {...dataAttributes(rest)} ref={ref} className={`zen-input-label ${typographyStyles["Body/Small/Regular"]}`} data-state={disabled ? "disabled" : "default"}>
@@ -139,9 +132,9 @@ export interface InputHelpTextProps {
 /** Public implementation of Figma's `.Primitives/Input/Help-Text` owner. */
 export function InputHelpText({ id, children, theme = "neutral", icon = true, characterLimit, ref, ...rest }: InputHelpTextProps) {
   // Figma .Primitives/Input/Help-Text: Neutral = Caption/Regular; Negative/Warning/Positive = Caption/Medium. Icons at Element-Size/Popular/XSmall.
-  const iconName = theme === "negative" ? "icon-alert-octagon-line" : theme === "positive" ? "icon-check-line" : theme === "warning" ? "icon-alert-triangle-line" : "icon-info-circle-line";
+  const iconName = inputHelpIcon(theme);
   return (
-    <p {...dataAttributes(rest)} ref={ref} id={id} className={`zen-input-help ${typographyStyles[theme === "neutral" ? "Caption/Regular" : "Caption/Medium"]}`} data-tone={theme} role={theme === "negative" ? "alert" : undefined}>
+    <p {...dataAttributes(rest)} ref={ref} id={id} className={inputHelpClass(theme)} data-tone={theme} role={theme === "negative" ? "alert" : undefined}>
       <span className="zen-input-help__content">{icon ? <span className="zen-input-help__icon" aria-hidden="true"><Icon name={iconName} size="xs" decorative /></span> : null}<span>{children}</span></span>
       {/* Character-Limitation stays Caption/Regular in Content/Neutral/Light for every theme. */}
       {characterLimit !== undefined && characterLimit !== null ? <span className={`zen-input-help__limit ${typographyStyles["Caption/Regular"]}`}>{characterLimit}</span> : null}
@@ -200,41 +193,28 @@ export type InputLeadingTrailingOption = {
  * - action: `onClick` → a button that runs the caller's action (filter, show password…);
  * - decorative: neither, or `interactive={false}` → a plain slot; a click on it focuses the field. */
 export function InputLeadingTrailing({ size: sizeProp = "md", active: activeProp = true, icon, flag, label, showLabel = true, dropdown = false, showDropdown, children, options, value, onValueChange, popoverLabel, align = "end", disabled: disabledProp = false, interactive: requestedInteractive, onClick, "aria-label": ariaLabel, "aria-haspopup": ariaHasPopup, "aria-expanded": ariaExpanded, ref, ...rest }: InputLeadingTrailingProps) {
-  const size = scaleKey(sizeProp, inputSizes);
   // Figma Field-Only State=Disabled swaps its slots to Active=No: inside a disabled field the slot is inactive and locked.
   const fieldDisabled = useContext(FieldDisabledContext);
-  const active = activeProp && !fieldDisabled;
-  const disabled = disabledProp || fieldDisabled;
   const [open, setOpen] = useState(false);
   const anchorRef = useRef<HTMLButtonElement>(null);
-  const hasLabel = showLabel && label !== undefined && label !== null && label !== "";
-  const hasOptions = Boolean(options?.length);
-  // Default: labelled pickers and action slots are clickable; an icon-only slot with options stays decorative.
-  const interactive = requestedInteractive ?? ((hasLabel && hasOptions) || Boolean(onClick));
-  const isPicker = interactive && hasOptions;
-  const resolvedDropdown = isPicker || (showDropdown ?? dropdown);
-  const current = options?.find((option) => option.value === value);
-  // Figma's Elements frame (label · children · chevron) only exists with content: an empty one would add the root gap
-  // after an icon-only or flag-only slot (Label=No, Dropdown=No: 16 / 20 / 24 wide).
-  const hasElements = hasLabel || resolvedDropdown || (children !== undefined && children !== null && children !== false);
-  // Icon names draw at the slot's Element-Size/Popular: Small 16 · Medium 20 · Large 24.
-  const iconSize = size === "small" ? "sm" : size === "large" ? "md" : "base";
+  const { disabled, hasLabel, interactive, isPicker, resolvedDropdown, current, hasElements, iconSize, attributes: common, labelClass, dropdownIcon, dropdownIconSize, pickerName, tooltipLabel } = inputLeadingTrailingModel({
+    size: sizeProp, active: activeProp, disabled: disabledProp, fieldDisabled, label, showLabel, dropdown, showDropdown,
+    hasChildren: children !== undefined && children !== null && children !== false, options, value, popoverLabel, interactive: requestedInteractive, hasOnClick: Boolean(onClick), ariaLabel, open,
+  });
   const content = (
     <>
       {current?.flag ?? flag}{renderIcon(current?.icon ?? icon, { size: iconSize })}
       {hasElements ? (
         <span className="zen-input-leading-trailing__elements">
-          {hasLabel ? <span className={`zen-input-leading-trailing__label ${typographyStyles[size === "large" ? "Heading/4" : "Body/Base/Medium"]}`}>{current ? current.label : label}</span> : null}
+          {hasLabel ? <span className={labelClass}>{current ? current.label : label}</span> : null}
           {children}
-          {resolvedDropdown ? <span className="zen-input-leading-trailing__dropdown"><Icon name={open ? "icon-chevron-up-line" : "icon-chevron-down-line"} size={size === "small" ? "sm" : "base"} decorative /></span> : null}
+          {resolvedDropdown ? <span className="zen-input-leading-trailing__dropdown"><Icon name={dropdownIcon} size={dropdownIconSize} decorative /></span> : null}
         </span>
       ) : null}
     </>
   );
-  const common = { "data-size": size, "data-active": active ? "true" : "false", "data-label": showLabel ? "true" : "false", "data-dropdown": resolvedDropdown ? "true" : "false", "data-icon-only": hasLabel ? undefined : "true" };
-  const pickerName = ariaLabel ?? (popoverLabel ? `${popoverLabel}: ${typeof (current?.label ?? label) === "string" ? current?.label ?? label : value ?? ""}` : undefined);
   // Icon-only slots show their name as a tooltip (Zen rule); labelled slots already read.
-  const tip = useIconTooltip(interactive && !hasLabel && !open ? (isPicker ? pickerName : ariaLabel) : false);
+  const tip = useIconTooltip(tooltipLabel);
   if (!interactive) return <span {...dataAttributes(rest)} ref={ref} className="zen-input-leading-trailing" {...common}>{content}</span>;
   if (!isPicker) {
     return (
@@ -289,7 +269,6 @@ export function InputLeadingTrailing({ size: sizeProp = "md", active: activeProp
   );
 }
 
-export type InputContentState = "default" | "focused" | "typing" | "inputted" | "disabled";
 export interface InputContentProps {
   /** Short (sm, md…) or Figma (small, medium…) spelling. */
   size?: Exclude<InputSize, "xlarge" | "xl">;
@@ -305,11 +284,8 @@ export function InputContent({ size: sizeProp = "md", state = "default", text = 
   const size = scaleKey(sizeProp, inputSizes);
   const caret = <span className="zen-input-content__cursor" aria-hidden="true" />;
   // Figma: Focused shows the caret before the placeholder, Typing after the typed text.
-  return <span {...dataAttributes(rest)} ref={ref} className={`zen-input-content ${typographyStyles[size === "small" ? "Body/Small/Medium" : size === "large" ? "Heading/4" : "Body/Base/Medium"]}`} data-size={size} data-state={state}>{cursor && state === "focused" ? caret : null}{text}{cursor && state === "typing" ? caret : null}</span>;
+  return <span {...dataAttributes(rest)} ref={ref} className={inputContentClass(size)} data-size={size} data-state={state}>{cursor && state === "focused" ? caret : null}{text}{cursor && state === "typing" ? caret : null}</span>;
 }
-
-/** Field text style: XLarge fields use Heading/4 (Figma Input-Content Large), every other size Body/Base/Medium. */
-const fieldTextStyle = (size: InputSizeKey | undefined) => typographyStyles[size === "xlarge" ? "Heading/4" : "Body/Base/Medium"];
 
 export type InputFieldProps = CommonFieldProps & Omit<InputHTMLAttributes<HTMLInputElement>, "size"> & {
   /** Called with the new text on every change (next to the native `onChange(event)`, which still runs). */
@@ -331,83 +307,33 @@ function FieldLabel({ id, label, required, optional, tooltip, action, disabled, 
 }
 
 function FieldMessage({ id, error, helpText, helpTheme = "neutral", helpIcon = true, characterLimit, nest }: { id: string; error?: ReactNode; helpText?: ReactNode; helpTheme?: InputHelpTheme; helpIcon?: boolean; characterLimit?: ReactNode; nest?: Nest }) {
-  const hasLimit = characterLimit !== undefined && characterLimit !== null && characterLimit !== false;
+  const hasLimit = inputHasCharacterLimit(characterLimit);
   if (!error && !helpText && !hasLimit) return null;
   const element = <InputHelpText id={id} theme={error ? "negative" : helpTheme} icon={helpIcon && Boolean(error ?? helpText)} characterLimit={hasLimit ? characterLimit : undefined}>{error ?? helpText}</InputHelpText>;
   return nest ? nest("Help-Text", element) : element;
 }
 
-/** A consumer's `aria-describedby` plus the field's own help/error message id (space-separated IDREFs). */
-const describedBy = (...ids: (string | undefined)[]) => ids.filter(Boolean).join(" ") || undefined;
-
 /** `characterLimit={true}` → "length/maxLength" (or just the length without a maxLength). */
 function useCharacterCount(characterLimit: ReactNode | true | undefined, value: unknown, defaultValue: unknown, maxLength: number | undefined) {
   const [length, setLength] = useState(() => String(value ?? defaultValue ?? "").length);
   const current = value !== undefined ? String(value ?? "").length : length;
-  const text = characterLimit === true ? (maxLength !== undefined ? `${current}/${maxLength}` : String(current)) : characterLimit;
+  const text = inputCharacterCount(characterLimit, current, maxLength);
   return { text, track: (next: string) => setLength(next.length) };
 }
-
-function normalizeInputState(state: InputState | undefined, error?: ReactNode): InputState {
-  if (state === "error") return "blank-error";
-  // An error message always wins over the interaction states (Figma Blank-Error / Inputted-Error);
-  // only Read-only and Disabled keep their own look.
-  if (error && (state === undefined || state === "default" || state === "hover" || state === "focused" || state === "typing")) return "blank-error";
-  if (error && state === "inputted") return "inputted-error";
-  return state ?? "default";
-}
-
-/** The `disabled` / `readOnly` props pick the Figma state when no explicit `state` is set; Disabled wins. */
-const fieldStateFrom = (state: InputState | undefined, disabled?: boolean, readOnly?: boolean): InputState | undefined =>
-  state ?? (disabled ? "disabled" : readOnly ? "read-only" : undefined);
 
 /** True inside a Disabled field: its Leading/Trailing slots render Active=No and lock their pickers and actions. */
 const FieldDisabledContext = createContext(false);
 
-/**
- * Escape on an open field popup (SelectField list, DateField calendar, Leading/Trailing picker, AutocompleteField list)
- * closes only that popup. The key is used up here: preventDefault for document listeners (useModal) and stopPropagation
- * for React ones, so a surrounding Dialog, ModalForm or Side Panel stays open. Returns whether it was Escape.
- */
-function closePopupOnEscape(event: KeyboardEvent<HTMLElement>, close: () => void) {
-  if (event.key !== "Escape") return false;
-  event.preventDefault();
-  event.stopPropagation();
-  close();
-  return true;
-}
-
-// Clicks on padding, icons or empty space inside the field act on the field itself; interactive children
-// (steppers, clear buttons, Leading/Trailing pickers) keep their own behaviour.
-const fieldInteractiveSelector = "button, a[href], input, textarea, select, [contenteditable='true'], [role='button'], [role='listbox'], [role='option'], .zen-popover";
-const primaryFieldSelector = ".zen-input__native, .zen-select__trigger, [contenteditable='true']";
-function focusFieldFromControl(event: MouseEvent<HTMLDivElement>) {
-  if ((event.target as Element).closest(fieldInteractiveSelector)) return;
-  const field = event.currentTarget.querySelector<HTMLElement>(primaryFieldSelector);
-  if (!field || (field as HTMLInputElement).disabled) return;
-  event.preventDefault(); // keep focus where it will land instead of flashing to <body>
-  field.focus();
-}
-function openFieldFromControl(event: MouseEvent<HTMLDivElement>) {
-  if ((event.target as Element).closest(fieldInteractiveSelector)) return;
-  const trigger = event.currentTarget.querySelector<HTMLButtonElement>(".zen-select__trigger");
-  if (trigger && !trigger.disabled) trigger.click(); // a Select opens from anywhere in its field
-}
-
 function FieldShell({ children, id, label, labelOptional, labelTooltip, labelAction, required, messageId, error, helpText, helpTheme, helpIcon, characterLimit, size, state, leading, trailing, layout = "stacked", className, overrides }: Omit<CommonFieldProps, "characterLimit" | "size"> & { size?: InputSizeKey; characterLimit?: ReactNode; children: ReactNode; id: string; required?: boolean; messageId: string }) {
   const nest = useNested(overrides);
-  const resolvedState = normalizeInputState(state, error);
-  const disabled = resolvedState === "disabled";
-  const inline = layout === "inline";
-  // Icon names draw at the affordance size, Field-Only's Leading-Trailing icon: Small 16 · Medium and Large 20 · XLarge 24.
-  const iconSize = size === "small" ? "sm" : size === "xlarge" ? "md" : "base";
+  const { resolvedState, disabled, inline, iconSize, rootClass, rootAttributes, inlineLabelClass } = inputFieldShellModel({ size, state, error, layout, className });
   return (
-    <div className={["zen-input-field", className].filter(Boolean).join(" ")} data-size={size ?? "medium"} data-state={resolvedState} data-layout={inline ? "inline" : undefined}>
+    <div className={rootClass} {...rootAttributes}>
       {inline ? null : <FieldLabel id={id} label={label} required={required} optional={labelOptional} tooltip={labelTooltip} action={labelAction} disabled={disabled} nest={nest} />}
       <FieldDisabledContext.Provider value={disabled}>
       <div className="zen-input__control" onMouseDown={focusFieldFromControl} onClick={openFieldFromControl}>
         {/* Inline: the label is the field's first slot (Figma Leading slot text); same id, so a Select's trigger is still named by it. */}
-        {inline && label ? <label className={`zen-input__inline-label ${typographyStyles["Body/Base/Medium"]}`} htmlFor={id} id={`${id}-label`}>{label}{required ? <span aria-hidden="true"> *</span> : null}</label> : null}
+        {inline && label ? <label className={inlineLabelClass} htmlFor={id} id={`${id}-label`}>{label}{required ? <span aria-hidden="true"> *</span> : null}</label> : null}
         {leading ?<span className="zen-input__affordance zen-input__affordance--leading">{nest("Leading", renderIcon(leading, { size: iconSize }))}</span> : null}
         {children}
         {trailing ? <span className="zen-input__affordance zen-input__affordance--trailing">{nest("Trailing", renderIcon(trailing, { size: iconSize }))}</span> : null}
@@ -469,7 +395,7 @@ export function TextAreaField(
         id={id}
         rows={rows}
         // Figma Input/Text-Area: Small takes Input-Content Size=Small (Body/Small/Medium), Medium and Large Body/Base/Medium.
-        className={`zen-input__native zen-input__native--textarea ${typographyStyles[size === "small" ? "Body/Small/Medium" : "Body/Base/Medium"]}`}
+        className={`zen-input__native zen-input__native--textarea ${textAreaTextStyle(size)}`}
         required={required}
         disabled={disabled || normalizeInputState(state, error) === "disabled"}
         readOnly={textareaProps.readOnly || normalizeInputState(state, error) === "read-only"}
@@ -593,7 +519,7 @@ export function SelectField(
   const hasPlaceholder = placeholder !== undefined && placeholder !== "";
   const controlledValue = selectProps.value == null ? undefined : String(selectProps.value);
   // A placeholder keeps the field empty until the user picks; without one the first option is preselected.
-  const defaultValue = selectProps.defaultValue == null ? (hasPlaceholder ? "" : options[0]?.value ?? "") : String(selectProps.defaultValue);
+  const defaultValue = selectFieldDefaultValue(selectProps.defaultValue, hasPlaceholder, options);
   const [selectedValue, setSelectedValue] = useState(controlledValue ?? defaultValue);
   useEffect(() => {
     if (controlledValue !== undefined) setSelectedValue(controlledValue);
@@ -640,7 +566,7 @@ export function SelectField(
         aria-haspopup={asSheet ? "dialog" : "listbox"}
         // Named by the field's label and its own value ("Project, Online banking redesign"), as a native select is: the
         // <label> points at the hidden <select>, so the button alone read only its value.
-        aria-labelledby={label ? `${id}-label ${id}-trigger` : selectProps["aria-labelledby"] ? `${selectProps["aria-labelledby"]} ${id}-trigger` : selectProps["aria-label"] ? `${id}-name ${id}-trigger` : undefined}
+        aria-labelledby={selectFieldLabelledBy(id, Boolean(label), selectProps["aria-labelledby"], selectProps["aria-label"])}
         aria-readonly={isReadOnly || undefined}
         aria-expanded={open}
         aria-controls={asSheet ? undefined : `${id}-popover`}
@@ -703,11 +629,11 @@ export function SelectField(
         <BottomSheet open={open && !isDisabled} onOpenChange={(next) => { if (!next) setOpen(false); }} title={popoverLabel ?? label ?? selectProps["aria-label"] ?? placeholder ?? ""}
           search={popoverSearch ? <Search value={sheetQuery} onValueChange={setSheetQuery} placeholder={popoverSearchPlaceholder} /> : undefined}>
           <List aria-label={typeof (popoverLabel ?? label) === "string" ? String(popoverLabel ?? label) : selectProps["aria-label"]}>
-            {options.filter((option) => !sheetQuery.trim() || option.label.toLowerCase().includes(sheetQuery.trim().toLowerCase())).map((option) => {
+            {selectFieldSheetOptions(options, sheetQuery).map((option) => {
               const picked = option.value === (controlledValue ?? selectedValue);
               return (
                 <ListItem key={option.value} title={option.label} caption={option.caption} leading={sheetLeading(option)} selected={picked} className={option.disabled ? "zen-select__sheet-option--disabled" : undefined} aria-disabled={option.disabled || undefined}
-                  trailing={option.meta || picked ? <>{option.meta ? <span className={`zen-select__option-meta ${typographyStyles["Body/Small/Regular"]}`}>{option.meta}</span> : null}{picked ? <Icon name="icon-check-line" size="base" decorative /> : null}</> : undefined}
+                  trailing={option.meta || picked ? <>{option.meta ? <span className={selectOptionMetaClass}>{option.meta}</span> : null}{picked ? <Icon name="icon-check-line" size="base" decorative /> : null}</> : undefined}
                   onClick={option.disabled ? undefined : () => { pick(option.value); setOpen(false); }} />
               );
             })}
@@ -736,7 +662,7 @@ export function SelectField(
             if (!event.shiftKey) triggerRef.current?.focus({ preventScroll: true });
           }
         }}
-        items={options.map((option) => ({ ...optionContent(option), id: option.value, label: option.label, trailing: option.meta ? <span className={`zen-select__option-meta ${typographyStyles["Body/Small/Regular"]}`}>{option.meta}</span> : undefined, value: option.value, disabled: option.disabled, selected: option.value === (controlledValue ?? selectedValue) }))}
+        items={options.map((option) => ({ ...optionContent(option), id: option.value, label: option.label, trailing: option.meta ? <span className={selectOptionMetaClass}>{option.meta}</span> : undefined, value: option.value, disabled: option.disabled, selected: option.value === (controlledValue ?? selectedValue) }))}
         onSelect={(item) => { pick(item.value ?? ""); closeAndRestore(); }}
       />
       )}
@@ -766,32 +692,6 @@ export type DateFieldProps = InputFieldProps & {
    * Default: the device clock. */
   today?: Date;
 };
-function parseDateFieldValue(value: unknown): Date | null {
-  if (value instanceof Date && !Number.isNaN(value.getTime())) return value;
-  if (typeof value !== "string" || !value) return null;
-  const usDate = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(value);
-  if (usDate) {
-    const parsed = new Date(Number(usDate[3]), Number(usDate[1]) - 1, Number(usDate[2]));
-    return Number.isNaN(parsed.getTime()) ? null : parsed;
-  }
-  const parsed = new Date(value);
-  return Number.isNaN(parsed.getTime()) ? null : parsed;
-}
-/** A complete MM/DD/YYYY that names a real day (02/31/2026 is not one), as typed into a DateField. */
-function parseTypedDate(text: string): Date | null {
-  const match = /^\s*(\d{1,2})\/(\d{1,2})\/(\d{4})\s*$/.exec(text);
-  if (!match) return null;
-  const [month, day, year] = [Number(match[1]), Number(match[2]), Number(match[3])];
-  const date = new Date(year, month - 1, day);
-  return date.getFullYear() === year && date.getMonth() === month - 1 && date.getDate() === day ? date : null;
-}
-const calendarDay = (date: Date) => new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
-/** A date outside `minDate` / `maxDate`. Text counts once it holds a 4-digit year: "10/01/202" (half-typed) would
- * otherwise read as the year 202. */
-function isOutOfRange(value: unknown, date: Date | null, minDate?: Date, maxDate?: Date) {
-  if (!date || (typeof value === "string" && !/\d{4}/.test(value))) return false;
-  return Boolean((minDate && calendarDay(date) < calendarDay(minDate)) || (maxDate && calendarDay(date) > calendarDay(maxDate)));
-}
 export function DateField({ trailing, datePicker = true, datePickerActions = false, onDateChange, onValueChange, onFocus, onClick, onChange, onKeyDown, value, defaultValue, minDate, maxDate, today, "aria-invalid": ariaInvalid, ...props }: DateFieldProps) {
   const [open, setOpen] = useState(false);
   const fieldRef = useRef<HTMLDivElement>(null);
@@ -824,12 +724,12 @@ export function DateField({ trailing, datePicker = true, datePickerActions = fal
   const parsedValue = parseDateFieldValue(currentValue);
   // Error-ready: a typed date outside the range is kept and reported (onValueChange) like any text, and marked invalid for
   // assistive tech and Form's blocked-submit focus. The app's `error` gives the reason; an explicit aria-invalid wins.
-  const outOfRange = isOutOfRange(currentValue, parsedValue, minDate, maxDate);
+  const outOfRange = isDateOutOfRange(currentValue, parsedValue, minDate, maxDate);
   // Typing reports the date too: a complete, real MM/DD/YYYY gives that day; emptying the field or breaking a complete
   // date gives null (once, not on every keystroke of a half-typed date).
   const typedDate = useRef<number | null>(parsedValue ? calendarDay(parsedValue) : null);
   const handleDateChange = (date: Date | null) => {
-    const text = date ? `${String(date.getMonth() + 1).padStart(2, "0")}/${String(date.getDate()).padStart(2, "0")}/${date.getFullYear()}` : null;
+    const text = date ? formatDateFieldText(date) : null;
     if (text) setInternalValue(text);
     typedDate.current = date ? calendarDay(date) : null;
     onDateChange?.(date);
@@ -880,10 +780,7 @@ export function DateField({ trailing, datePicker = true, datePickerActions = fal
             event.preventDefault();
             setOpen(true);
             const focusDay = (tries: number) => requestAnimationFrame(() => {
-              const grid = fieldRef.current?.querySelector(".zen-date-picker__panels");
-              const day = grid?.querySelector<HTMLElement>(".zen-date-picker__day:is([data-state^='range-selected'], [data-state='single-selected'])")
-                ?? grid?.querySelector<HTMLElement>(".zen-date-picker__day[aria-current='date']:not(:disabled)")
-                ?? grid?.querySelector<HTMLElement>(".zen-date-picker__day:not(:disabled):not(.is-blank)");
+              const day = dateFieldFocusDay(fieldRef.current);
               if (day) day.focus({ preventScroll: true });
               else if (tries > 0) focusDay(tries - 1);
             });
@@ -1080,11 +977,9 @@ export function AutocompleteField({ id: providedId, label, helpText, helpTheme =
   const addRef = useRef<HTMLDivElement>(null);
   const addButtonRef = useRef<HTMLButtonElement>(null);
   const byId = new Map(options.map((option) => [option.id, option]));
-  const normalizedQuery = query.trim().toLowerCase();
-  const available = options.filter((option) => !selected.includes(option.id) && option.label.toLowerCase().includes(normalizedQuery));
   // A typed value that is already a Tag is not new: it is listed as selected (and disabled, it is in already), so the
   // Manual-Add-New list counts it as existing and shows no Create row for it.
-  const alreadyAdded = normalizedQuery ? options.filter((option) => selected.includes(option.id) && option.label.trim().toLowerCase() === normalizedQuery) : [];
+  const { available, alreadyAdded } = autocompleteLists(options, selected, query);
   const closePopover = () => { setOpen(false); setQuery(""); };
   // Escape in the list (or on the Add button while it is open) closes the list only and returns focus to Add.
   const handlePopoverKeyDown = (event: KeyboardEvent<HTMLElement>) => closePopupOnEscape(event, () => { closePopover(); addButtonRef.current?.focus(); });
@@ -1106,13 +1001,13 @@ export function AutocompleteField({ id: providedId, label, helpText, helpTheme =
     (removes[Math.min(pending.index, removes.length - 1)] ?? addButtonRef.current)?.focus();
   }, [selectedKey]);
   const removeTag = (optionId: string) => {
-    const next = selected.filter((item) => item !== optionId);
-    pendingFocus.current = { key: next.join("\u0000"), index: selected.filter((item) => byId.has(item)).indexOf(optionId) };
+    const { next, pending } = autocompleteRemoval(selected, optionId, (item) => byId.has(item));
+    pendingFocus.current = pending;
     commit(next);
   };
   const messageId = `${id}-message`;
   return (
-    <div {...dataAttributes(rest)} ref={mergedRootRef} className={["zen-autocomplete", className].filter(Boolean).join(" ")} data-state={disabled ? "disabled" : readOnly ? "view-only" : error ? "error" : open ? "focused" : "default"} aria-describedby={error || helpText ? messageId : undefined}>
+    <div {...dataAttributes(rest)} ref={mergedRootRef} className={["zen-autocomplete", className].filter(Boolean).join(" ")} data-state={autocompleteState({ disabled, readOnly, error, open })} aria-describedby={error || helpText ? messageId : undefined}>
       {label ? nest("Label", <InputLabel id={id} disabled={disabled}>{label}</InputLabel>) : null}
       {selected.length ? (
         <div className="zen-autocomplete__tags" role="list" aria-label={typeof label === "string" ? label : undefined}>
@@ -1150,7 +1045,7 @@ export function AutocompleteField({ id: providedId, label, helpText, helpTheme =
               ]}
               onSelect={(item) => { commit([...selected, item.id]); setQuery(""); }}
               onCreate={(label) => {
-                if (options.some((option) => typeof option.label === "string" && option.label.trim().toLowerCase() === label.toLowerCase())) return;
+                if (autocompleteHasLabel(options, label)) return;
                 const createdId = onCreate(label);
                 if (createdId) commit([...selected, createdId]);
                 setQuery("");
@@ -1196,8 +1091,6 @@ export type NumberFieldProps = Omit<InputFieldProps, "value" | "defaultValue" | 
   incrementLabel?: string;
 };
 
-const decimalPlaces = (n: number) => (String(n).split(".")[1] ?? "").length;
-
 /** Figma Input/Number-Align-Left (421:10057) and Number-Align-Center (450:7900): Button/Icon-Main 2XSmall Tertiary
  * steppers (24px) after or around the value. Read-Only hides the steppers; Disabled keeps them, disabled (Figma still
  * draws State=Default steppers in the Disabled variant). Keyboard: ↑/↓ step; Enter/blur clamps. */
@@ -1212,20 +1105,15 @@ export function NumberField(
   const [draft, setDraft] = useState<string | null>(null);
   const isReadOnly = Boolean(readOnly) || state === "read-only";
   const isDisabled = Boolean(disabled) || state === "disabled";
-  const precision = Math.max(decimalPlaces(step), decimalPlaces(min ?? 0));
-  const clamp = (n: number) => Number(Math.min(max ?? Infinity, Math.max(min ?? -Infinity, n)).toFixed(precision));
-  const parse = (text: string) => (text.trim() === "" || text.trim() === "-" ? null : Number(text.replace(",", ".")));
+  const number = numberFieldModel({ current, min, max, step });
+  const { atMin, atMax } = number;
+  const parse = parseNumberFieldText;
   const commit = (next: number | null) => {
-    const resolved = next === null || Number.isNaN(next) ? null : clamp(next);
+    const resolved = number.resolve(next);
     setDraft(null);
     setCurrent(resolved);
   };
-  const bump = (direction: 1 | -1) => {
-    const base = current ?? (min !== undefined && direction > 0 ? min - step : 0);
-    commit(base + direction * step);
-  };
-  const atMin = min !== undefined && current !== null && current <= min;
-  const atMax = max !== undefined && current !== null && current >= max;
+  const bump = (direction: 1 | -1) => commit(number.stepped(direction));
   // Steppers are pointer affordances; keyboard users step with ↑/↓ on the spinbutton itself.
   const stepper = (direction: 1 | -1) => (
     <IconButton
@@ -1242,7 +1130,7 @@ export function NumberField(
       {...props}
       ref={ref}
       type="text"
-      inputMode={precision > 0 ? "decimal" : "numeric"}
+      inputMode={number.inputMode}
       role="spinbutton"
       aria-valuenow={current ?? undefined}
       aria-valuemin={min}
@@ -1274,8 +1162,6 @@ export function NumberField(
   );
 }
 
-export type ControlBarSelectItemTheme = "subtle" | "solid" | "inverse";
-export type ControlBarSelectItemState = "default" | "hover" | "selected";
 export interface ControlBarSelectItemProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   theme?: ControlBarSelectItemTheme;
   state?: ControlBarSelectItemState;
@@ -1288,61 +1174,8 @@ export function ControlBarSelectItem({ theme = "subtle", state = "default", icon
   return <button {...props} type="button" className={["zen-control-bar-item", className].filter(Boolean).join(" ")} data-tone={theme} data-state={state}>{renderIcon(icon, { size: "base" })}</button>;
 }
 
-export type RichTextCommand =
-  | "undo" | "redo"
-  | "bold" | "underline" | "italic" | "strikethrough"
-  | "align-left" | "align-center" | "align-right" | "align-justify"
-  | "bulleted-list" | "numbered-list" | "outdent" | "indent"
-  | "link" | "image" | "video"
-  | "clear-format";
-export type RichTextBlockType = "p" | "h1" | "h2" | "h3";
 /** The Text style options with English names; RichTextEditorBar shows the same block types named in the locale. */
-export const richTextBlockTypes: SelectFieldOption[] = [
-  { label: "Paragraph", value: "p" },
-  { label: "Heading 1", value: "h1" },
-  { label: "Heading 2", value: "h2" },
-  { label: "Heading 3", value: "h3" },
-];
-
-/** `label` is the item's key in the locale's `richText` labels (en "Undo", "Bold", "Insert link"…). */
-type EditorBarItem = { command: RichTextCommand; label: keyof ZenLabels["richText"]; icon: IconName; toggle?: boolean };
-/** Figma `.Primitives/Rich-Text/Editor-Bar` (6385:36476), left to right. `select` marks the Text style field,
- * `divider` a vertical Divider/Default between blocks. */
-const editorBarLayout: (EditorBarItem[] | "select" | "divider")[] = [
-  [
-    { command: "undo", label: "undo", icon: "icon-flip-backward-line" },
-    { command: "redo", label: "redo", icon: "icon-flip-forward-line" },
-  ],
-  "select",
-  [
-    { command: "bold", label: "bold", icon: "icon-bold-02-line", toggle: true },
-    { command: "underline", label: "underline", icon: "icon-underline-02-line", toggle: true },
-    { command: "italic", label: "italic", icon: "icon-italic-02-line", toggle: true },
-    { command: "strikethrough", label: "strikethrough", icon: "icon-strikethrough-line", toggle: true },
-  ],
-  "divider",
-  [
-    { command: "align-left", label: "alignLeft", icon: "icon-align-left-line", toggle: true },
-    { command: "align-center", label: "alignCenter", icon: "icon-align-center-line", toggle: true },
-    { command: "align-right", label: "alignRight", icon: "icon-align-right-line", toggle: true },
-    { command: "align-justify", label: "justify", icon: "icon-align-justify-line", toggle: true },
-  ],
-  "divider",
-  [
-    { command: "bulleted-list", label: "bulletedList", icon: "icon-list-line", toggle: true },
-    { command: "numbered-list", label: "numberedList", icon: "icon-dot-number-line", toggle: true },
-    { command: "outdent", label: "decreaseIndent", icon: "icon-left-indent-01-solid" },
-    { command: "indent", label: "increaseIndent", icon: "icon-right-indent-01-solid" },
-  ],
-  "divider",
-  [
-    { command: "link", label: "insertLink", icon: "icon-link-01-line", toggle: true },
-    { command: "image", label: "insertImage", icon: "icon-image-line" },
-    { command: "video", label: "insertVideo", icon: "icon-film-02-line" },
-  ],
-  "divider",
-  [{ command: "clear-format", label: "clearFormatting", icon: "icon-type-strikethrough-02-line" }],
-];
+export const richTextBlockTypes: SelectFieldOption[] = richTextBlockTypeOptions;
 
 export interface RichTextEditorBarProps {
   /** Figma Control-Bar/Select-Item Theme used by every item. */
@@ -1373,18 +1206,13 @@ export function RichTextEditorBar({ theme = "subtle", active = {}, disabled, blo
   const t = useZenLabels();
   const ariaLabel = ariaLabelProp ?? t.formatting;
   // The block types of `richTextBlockTypes`, named in the locale.
-  const blockTypeOptions: SelectFieldOption[] = [
-    { label: t.richText.paragraph, value: "p" },
-    { label: t.richText.heading1, value: "h1" },
-    { label: t.richText.heading2, value: "h2" },
-    { label: t.richText.heading3, value: "h3" },
-  ];
+  const blockTypeOptions: SelectFieldOption[] = richTextBlockTypeLabels(t.richText);
   const barRef = useRef<HTMLDivElement>(null);
   const mergedBarRef = useMergedRefs(barRef, ref);
   const [focusIndex, setFocusIndex] = useState(0);
   const allDisabled = disabled === true;
   const isDisabled = (command: RichTextCommand) => allDisabled || (typeof disabled === "object" && Boolean(disabled[command]));
-  const focusables = () => [...(barRef.current?.querySelectorAll<HTMLButtonElement>(".zen-control-bar-item, .zen-select__trigger") ?? [])].filter((el) => !el.disabled);
+  const focusables = () => richTextBarFocusables(barRef.current);
   // Roving tabindex: one tab stop for the whole bar.
   useEffect(() => {
     const items = focusables();
@@ -1395,9 +1223,7 @@ export function RichTextEditorBar({ theme = "subtle", active = {}, disabled, blo
     const items = focusables();
     const current = items.indexOf(document.activeElement as HTMLButtonElement);
     if (current < 0) return;
-    const next = event.key === "ArrowRight" ? (current + 1) % items.length
-      : event.key === "ArrowLeft" ? (current - 1 + items.length) % items.length
-      : event.key === "Home" ? 0 : event.key === "End" ? items.length - 1 : -1;
+    const next = richTextBarKeyTarget(event.key, current, items.length);
     if (next < 0) return;
     event.preventDefault();
     setFocusIndex(next);
@@ -1406,7 +1232,7 @@ export function RichTextEditorBar({ theme = "subtle", active = {}, disabled, blo
   return (
     <div {...dataAttributes(rest)} ref={mergedBarRef} className={["zen-rich-text-editor-bar", className].filter(Boolean).join(" ")} role="toolbar" aria-label={ariaLabel} aria-controls={controls} onKeyDown={onKeyDown}
       onFocus={(event) => { const index = focusables().indexOf(event.target as unknown as HTMLButtonElement); if (index >= 0) setFocusIndex(index); }}>
-      {editorBarLayout.map((block, index) => {
+      {richTextEditorBarLayout.map((block, index) => {
         if (block === "divider") return <span key={`divider-${index}`} className="zen-rich-text-editor-bar__divider" aria-hidden="true" />;
         if (block === "select") return (
           <SelectField key="select" className="zen-rich-text-editor-bar__select" size="small" aria-label={t.textStyle} popoverLabel={t.textStyle} options={blockTypeOptions}
@@ -1437,70 +1263,6 @@ export function RichTextEditorBar({ theme = "subtle", active = {}, disabled, blo
   );
 }
 
-const richTextExec: Partial<Record<RichTextCommand, [string, string?]>> = {
-  bold: ["bold"], underline: ["underline"], italic: ["italic"], strikethrough: ["strikeThrough"],
-  "align-left": ["justifyLeft"], "align-center": ["justifyCenter"], "align-right": ["justifyRight"], "align-justify": ["justifyFull"],
-  "bulleted-list": ["insertUnorderedList"], "numbered-list": ["insertOrderedList"], outdent: ["outdent"], indent: ["indent"],
-};
-const richTextStateQueries: [RichTextCommand, string][] = [
-  ["bold", "bold"], ["underline", "underline"], ["italic", "italic"], ["strikethrough", "strikeThrough"],
-  ["align-center", "justifyCenter"], ["align-right", "justifyRight"], ["align-justify", "justifyFull"],
-  ["bulleted-list", "insertUnorderedList"], ["numbered-list", "insertOrderedList"],
-];
-const safeUrl = (raw: string) => {
-  const url = raw.trim();
-  if (!url) return null;
-  const withScheme = /^[a-z][a-z0-9+.-]*:/i.test(url) ? url : `https://${url}`;
-  return /^(https?:|mailto:)/i.test(withScheme) ? withScheme : null;
-};
-const escapeAttribute = (value: string) => value.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
-
-/** A selection boundary as child indexes from the editor root plus an offset. The editor is normalised before a step is
- *  saved, so the indexes still match after the step's HTML is parsed back in. */
-type RichTextPoint = { path: number[]; offset: number };
-type RichTextSelection = { anchor: RichTextPoint; focus: RichTextPoint } | null;
-/** One undo step of a RichTextField: its HTML and the selection to restore with it. */
-type RichTextStep = { html: string; selection: RichTextSelection };
-const richTextPoint = (root: Node, node: Node | null, offset: number): RichTextPoint | null => {
-  if (!node || !root.contains(node)) return null;
-  const path: number[] = [];
-  for (let current = node; current !== root && current.parentNode; current = current.parentNode) path.unshift(Array.prototype.indexOf.call(current.parentNode.childNodes, current));
-  return { path, offset };
-};
-const saveRichTextSelection = (root: Node): RichTextSelection => {
-  const selection = document.getSelection();
-  const anchor = selection?.rangeCount ? richTextPoint(root, selection.anchorNode, selection.anchorOffset) : null;
-  const focus = selection?.rangeCount ? richTextPoint(root, selection.focusNode, selection.focusOffset) : null;
-  return anchor && focus ? { anchor, focus } : null;
-};
-const richTextNodeAt = (root: Node, point: RichTextPoint): [Node, number] | null => {
-  let node: Node = root;
-  for (const index of point.path) {
-    const child = node.childNodes[index];
-    if (!child) return null;
-    node = child;
-  }
-  return [node, Math.min(point.offset, node.nodeType === Node.TEXT_NODE ? (node as Text).length : node.childNodes.length)];
-};
-/** Put a saved selection back; without one (the first step), the caret goes to the end of the last text, or into the
- *  last empty paragraph (before its placeholder <br>). */
-const restoreRichTextSelection = (root: Node, saved: RichTextSelection) => {
-  const selection = document.getSelection();
-  if (!selection) return;
-  const anchor = saved ? richTextNodeAt(root, saved.anchor) : null;
-  const focus = saved ? richTextNodeAt(root, saved.focus) : null;
-  if (anchor && focus) { selection.setBaseAndExtent(anchor[0], anchor[1], focus[0], focus[1]); return; }
-  let end: Node = root;
-  while (end.lastChild && end.lastChild.nodeName !== "BR") end = end.lastChild;
-  const offset = end.nodeType === Node.TEXT_NODE ? (end as Text).length : Math.max(0, end.childNodes.length - (end.lastChild?.nodeName === "BR" ? 1 : 0));
-  selection.setBaseAndExtent(end, offset, end, offset);
-};
-/** An empty editor is "" before it is focused and one empty paragraph after: both are the same (empty) content. */
-const sameRichTextHtml = (a: string, b: string) => a === b || (/^(<p><br><\/p>)?$/.test(a) && /^(<p><br><\/p>)?$/.test(b));
-/** Typing of one kind (inserting or deleting characters) within this many ms of the last keystroke is one undo step. */
-const RICH_TEXT_TYPING_STEP_MS = 1000;
-const richTextTypingKind = (inputType: string | undefined) => (inputType === "insertText" ? "insert" : /^delete(Content|Word|SoftLine|HardLine)/.test(inputType ?? "") ? "delete" : null);
-
 export type RichTextFieldProps = Omit<CommonFieldProps, "size" | "leading" | "trailing" | "layout"> & {
   id?: string;
   /** Short (sm, md…) or Figma (small, medium…) spelling. */
@@ -1523,14 +1285,6 @@ export type RichTextFieldProps = Omit<CommonFieldProps, "size" | "leading" | "tr
   onBlur?: (event: FocusEvent<HTMLDivElement>) => void;
   /** The content-editable editor element. */
   ref?: Ref<HTMLDivElement>;
-};
-
-type RichTextInsert = "link" | "image" | "video";
-/** Insert dialog copy: title and action are the toolbar item's name in the locale; the URL placeholders are examples. */
-const insertCopy: Record<RichTextInsert, { label: "insertLink" | "insertImage" | "insertVideo"; placeholder: string }> = {
-  link: { label: "insertLink", placeholder: "https://example.com" },
-  image: { label: "insertImage", placeholder: "https://…/image.png" },
-  video: { label: "insertVideo", placeholder: "https://…/video.mp4" },
 };
 
 /**
@@ -1565,7 +1319,7 @@ export function RichTextField(
   // This field's own undo history. The browser's undo stack (execCommand "undo") is shared by every field on the page,
   // so the Editor-Bar's Undo could undo typing in another field, and it cannot tell whether this field has anything to
   // undo. `before` is the selection just before the edit being recorded: undo puts the caret back there.
-  const history = useRef<{ steps: RichTextStep[]; index: number; typing: string | null; at: number; before: RichTextSelection; marked: boolean }>({ steps: [], index: -1, typing: null, at: 0, before: null, marked: false });
+  const history = useRef<RichTextHistory>(emptyRichTextHistory());
   const [canUndo, setCanUndo] = useState(false);
   const [canRedo, setCanRedo] = useState(false);
   // execCommand fires input events of its own; the command records one step when it is done.
@@ -1574,16 +1328,7 @@ export function RichTextField(
   const emit = () => {
     const el = editorRef.current;
     if (!el) return;
-    // execCommand copies computed styles onto inline tags when it moves content between blocks
-    // (color: inherit, letter-spacing…). Keep semantic tags only; blocks keep their text-align.
-    el.querySelectorAll<HTMLElement>("[style]").forEach((node) => {
-      const align = /^(p|div|h[1-6]|li|ul|ol|blockquote)$/i.test(node.tagName) ? node.style.textAlign : "";
-      node.removeAttribute("style");
-      if (align) node.style.textAlign = align;
-    });
-    el.querySelectorAll("span:not([class])").forEach((span) => span.replaceWith(...span.childNodes));
-    // Lists made from a paragraph end up nested in it (<p><ul>…</ul></p>), which is invalid HTML.
-    el.querySelectorAll("p").forEach((paragraph) => { if (paragraph.querySelector(":scope > ul, :scope > ol")) paragraph.replaceWith(...paragraph.childNodes); });
+    cleanRichTextEditor(el);
     const nextText = el.textContent ?? "";
     setText(nextText);
     onValueChange?.(el.innerHTML, nextText);
@@ -1597,53 +1342,25 @@ export function RichTextField(
   const resetHistory = () => {
     const el = editorRef.current;
     if (!el) return;
-    el.normalize();
-    history.current = { steps: [{ html: el.innerHTML, selection: null }], index: 0, typing: null, at: 0, before: null, marked: false };
+    history.current = startRichTextHistory(el);
     syncHistory();
   };
   /** Remember the selection just before an edit (typing: every keystroke; a command: its first execCommand). */
   const markBefore = () => {
     const el = editorRef.current;
     if (!el) return;
-    history.current.before = saveRichTextSelection(el);
-    history.current.marked = true;
+    markRichTextBefore(history.current, el);
   };
   /** Record the content as a new step, or grow the current step while the same kind of typing goes on. */
   const record = (typing: string | null) => {
     const el = editorRef.current;
-    const h = history.current;
-    if (!el || h.index < 0) return;
-    el.normalize();
-    const html = el.innerHTML;
-    if (!sameRichTextHtml(html, h.steps[h.index].html)) {
-      const now = Date.now();
-      const step = { html, selection: saveRichTextSelection(el) };
-      if (typing && typing === h.typing && now - h.at < RICH_TEXT_TYPING_STEP_MS && h.index > 0 && h.index === h.steps.length - 1) {
-        h.steps[h.index] = step;
-      } else {
-        if (h.before) h.steps[h.index] = { ...h.steps[h.index], selection: h.before };
-        h.steps = [...h.steps.slice(0, h.index + 1), step];
-        h.index = h.steps.length - 1;
-      }
-      h.typing = typing;
-      h.at = now;
-      syncHistory();
-    }
-    h.before = null;
-    h.marked = false;
+    if (!el) return;
+    if (recordRichTextStep(history.current, el, typing)) syncHistory();
   };
   /** Undo (-1) or redo (+1): put that step's content and selection back and report it. */
   const travel = (delta: -1 | 1) => {
     const el = editorRef.current;
-    const h = history.current;
-    const target = h.index + delta;
-    if (!el || isReadOnly || target < 0 || target >= h.steps.length) return;
-    h.index = target;
-    h.typing = null;
-    // Back to empty: keep the paragraph a focused editor starts with, so typing goes on in a block.
-    el.innerHTML = h.steps[target].html || "<p><br></p>";
-    el.focus({ preventScroll: true });
-    restoreRichTextSelection(el, h.steps[target].selection);
+    if (!el || isReadOnly || !travelRichTextHistory(history.current, el, delta)) return;
     emit();
     refreshActive();
     syncHistory();
@@ -1686,14 +1403,9 @@ export function RichTextField(
     const selection = selectionInEditor();
     if (!selection) return;
     savedRange.current = selection.getRangeAt(0).cloneRange();
-    const next: Partial<Record<RichTextCommand, boolean>> = {};
-    for (const [command, query] of richTextStateQueries) { try { next[command] = document.queryCommandState(query); } catch { next[command] = false; } }
-    next["align-left"] = !next["align-center"] && !next["align-right"] && !next["align-justify"];
-    const anchorElement = selection.anchorNode instanceof Element ? selection.anchorNode : selection.anchorNode?.parentElement;
-    next.link = Boolean(anchorElement?.closest("a") && editorRef.current?.contains(anchorElement.closest("a")));
-    setActive(next);
-    const block = (document.queryCommandValue("formatBlock") || "p").toLowerCase().replace(/[<>]/g, "");
-    setBlockType((["h1", "h2", "h3"].includes(block) ? block : "p") as RichTextBlockType);
+    const state = richTextActiveState(selection, editorRef.current);
+    setActive(state.active);
+    setBlockType(state.blockType);
   };
   useEffect(() => {
     document.addEventListener("selectionchange", refreshActive);
@@ -1738,13 +1450,7 @@ export function RichTextField(
       exec("removeFormat");
       exec("unlink");
       // Headings in the selection become paragraphs (formatBlock would wrap lists into <p>).
-      const range = savedRange.current;
-      editorRef.current?.querySelectorAll("h1, h2, h3").forEach((heading) => {
-        if (range && !range.intersectsNode(heading)) return;
-        const paragraph = document.createElement("p");
-        paragraph.append(...heading.childNodes);
-        heading.replaceWith(paragraph);
-      });
+      richTextHeadingsToParagraphs(editorRef.current, savedRange.current);
       emit();
       record(null);
       return;
@@ -1754,26 +1460,25 @@ export function RichTextField(
   };
   const confirmInsert = () => {
     if (!insert) return;
-    const url = safeUrl(insertUrl);
+    const url = safeRichTextUrl(insertUrl);
     const kind = insert.kind;
     setInsert(null);
     if (!url) { restoreSelection(); return; }
     if (kind === "link") {
       const collapsed = !savedRange.current || savedRange.current.collapsed;
-      if (collapsed) exec("insertHTML", `<a href="${escapeAttribute(url)}">${escapeAttribute(url)}</a>`);
+      if (collapsed) exec("insertHTML", richTextInsertHtml("link", url));
       else exec("createLink", url);
       editorRef.current?.querySelectorAll("a[href]").forEach((a) => { a.setAttribute("target", "_blank"); a.setAttribute("rel", "noopener noreferrer"); });
       emit();
     }
-    if (kind === "image") exec("insertHTML", `<img src="${escapeAttribute(url)}" alt="" />`);
-    if (kind === "video") exec("insertHTML", `<video src="${escapeAttribute(url)}" controls></video><p><br></p>`);
+    if (kind === "image" || kind === "video") exec("insertHTML", richTextInsertHtml(kind, url));
     record(null);
   };
 
-  const count = characterLimit === true ? (maxLength !== undefined ? `${text.length}/${maxLength}` : String(text.length)) : characterLimit;
+  const count = inputCharacterCount(characterLimit, text.length, maxLength);
   const message = error ?? helpText ?? count;
   const empty = text.length === 0 && !editorRef.current?.querySelector("img, video, li");
-  const copy = insert ? { title: t.richText[insertCopy[insert.kind].label], action: t.richText[insertCopy[insert.kind].label], placeholder: insertCopy[insert.kind].placeholder } : null;
+  const copy = insert ? { title: t.richText[richTextInsertCopy[insert.kind].label], action: t.richText[richTextInsertCopy[insert.kind].label], placeholder: richTextInsertCopy[insert.kind].placeholder } : null;
 
   return (
     <div {...dataAttributes(rest)} className={["zen-rich-text-field", className].filter(Boolean).join(" ")} data-size={size}>
@@ -1803,11 +1508,11 @@ export function RichTextField(
               // Not a <form>: the field often sits inside the app's own Form, and forms cannot nest. Enter confirms here and
               // never reaches the outer form (no implicit submit).
               <div className="zen-rich-text-field__insert-form" role="group" aria-label={copy!.title}
-                onKeyDown={(event) => { if (event.key === "Enter" && (event.target as HTMLElement).tagName === "INPUT") { event.preventDefault(); if (safeUrl(insertUrl)) confirmInsert(); } }}>
+                onKeyDown={(event) => { if (event.key === "Enter" && (event.target as HTMLElement).tagName === "INPUT") { event.preventDefault(); if (safeRichTextUrl(insertUrl)) confirmInsert(); } }}>
                 <InputField size="small" aria-label={copy!.title} placeholder={copy!.placeholder} value={insertUrl} onChange={(event) => setInsertUrl(event.target.value)} autoFocus inputMode="url" />
                 <span className="zen-rich-text-field__insert-actions">
                   <Button type="button" appearance="main" level="tertiary" size="sm" onClick={() => { setInsert(null); restoreSelection(); }}>{t.cancel}</Button>
-                  <Button type="button" appearance="main" level="primary" size="sm" disabled={!safeUrl(insertUrl)} onClick={confirmInsert}>{copy!.action}</Button>
+                  <Button type="button" appearance="main" level="primary" size="sm" disabled={!safeRichTextUrl(insertUrl)} onClick={confirmInsert}>{copy!.action}</Button>
                 </span>
               </div>
             ) : null}
@@ -1918,7 +1623,6 @@ export type HeadingFieldProps = HeadingFieldBaseProps & (
 export function HeadingField({ headingSize = "h3", multiline = false, onValueChange, status, className, placeholder: placeholderProp, ref, ...attributes }: HeadingFieldProps) {
   const t = useZenLabels();
   const placeholder = placeholderProp ?? t.heading;
-  const style = headingSize === "h1" ? "Heading/1" : headingSize === "h2" ? "Heading/2" : "Heading/3";
   const nodeRef = useRef<HTMLInputElement | HTMLTextAreaElement | null>(null);
   const setNode = useMergedRefs(nodeRef, ref);
   // multiline: the one-row textarea grows to its wrapped text on every value, size and width change, and once the
@@ -1944,7 +1648,7 @@ export function HeadingField({ headingSize = "h3", multiline = false, onValueCha
     observer.observe(node);
     return () => observer.disconnect();
   }, [multiline, fit]);
-  const shared = { ref: setNode, placeholder, className: `zen-heading-field__native ${typographyStyles[style]}` };
+  const shared = { ref: setNode, placeholder, className: headingFieldClass(headingSize) };
   let field: ReactNode;
   if (multiline) {
     const { onChange, onKeyDown, onPaste, ...textareaProps } = attributes as HeadingFieldTextareaAttributes;
@@ -1965,7 +1669,7 @@ export function HeadingField({ headingSize = "h3", multiline = false, onValueCha
           if (event.defaultPrevented || !/[\r\n]/.test(text)) return;
           // Pasted line breaks become spaces, so the heading stays one paragraph.
           event.preventDefault();
-          const clean = text.replace(/^[\r\n]+|[\r\n]+$/g, "").replace(/\s*[\r\n]+\s*/g, " ");
+          const clean = headingFieldPasteText(text);
           if (!document.execCommand("insertText", false, clean)) {
             const node = event.currentTarget;
             node.setRangeText(clean, node.selectionStart, node.selectionEnd, "end");
@@ -1985,12 +1689,11 @@ export function HeadingField({ headingSize = "h3", multiline = false, onValueCha
   );
 }
 
-export type InputConditionState = "default" | "success" | "wrong";
 /** Figma Primitives/Input/Input-Conditions/Condition-Item: 16px icon (Element-Size/Popular/Small) + Body/Small/Regular,
  * gap 2XSmall. Default: the minus Content/Neutral/Base, the words Neutral/Light; Success Positive/Light (check), Wrong
  * Negative/Light (x-small). */
 export function InputConditionItem({ label, state = "default", ref, ...rest }: { label: ReactNode; state?: InputConditionState; /** The root `<li>` element. */ ref?: Ref<HTMLLIElement> }) {
-  return <li {...dataAttributes(rest)} ref={ref} className="zen-input-condition" data-state={state}><Icon name={state === "success" ? "icon-check-line" : state === "wrong" ? "icon-x-small-line" : "icon-minus-line"} size="sm" decorative /><span className={`zen-input-condition__text ${typographyStyles["Body/Small/Regular"]}`}>{label}</span></li>;
+  return <li {...dataAttributes(rest)} ref={ref} className="zen-input-condition" data-state={state}><Icon name={inputConditionIcon(state)} size="sm" decorative /><span className={`zen-input-condition__text ${typographyStyles["Body/Small/Regular"]}`}>{label}</span></li>;
 }
 /** Figma Input-Conditions: an Item-List slot stacking Condition-Items with gap XSmall. */
 export function InputConditions({ children, state = "default", ref, ...rest }: { children?: ReactNode; state?: "default"; /** The root `<ul>` element. */ ref?: Ref<HTMLUListElement> }) {

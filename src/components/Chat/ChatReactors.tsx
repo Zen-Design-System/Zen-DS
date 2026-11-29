@@ -8,7 +8,7 @@ import { ZenPortal } from "../Portal";
 import { Tabs } from "../Tabs";
 import { useZenLabels } from "../_shared/zen-context";
 import { typographyStyles } from "../../tokens/typography.generated";
-import type { ChatPerson, ChatReaction, ChatReactionKind } from "./Chat";
+import { chatInitials, chatReactorsModel, type ChatReaction, type ChatReactionKind } from "./model";
 import "./chat-reactors.css";
 import { useDismissableLayer } from "../_shared/layers";
 import { useMergedRefs } from "../_shared/merge-refs";
@@ -38,28 +38,21 @@ export interface ChatReactorsPanelProps {
   ref?: Ref<HTMLDivElement>;
 }
 
-type Row = { key: string; person: ChatPerson; kind: ChatReactionKind; you?: boolean };
-
-const initialsOf = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => Array.from(part)[0]).join("").toUpperCase();
-
 /** The emoji tabs + the list of people. */
 function ChatReactorsList({ reactions, mine, onRemoveMine, glyph, onDone }: Pick<ChatReactorsPanelProps, "reactions" | "mine" | "onRemoveMine" | "glyph"> & { onDone: () => void }) {
   // The emoji tabs' and emoji's names stay English on purpose: they are the reaction kind ids ("heart", "lol"…).
   const t = useZenLabels();
   const tabsId = `zen-chat-reactors-${useId().replace(/:/g, "")}`;
   const [tab, setTab] = useState("all");
-  const rows: Row[] = [
-    ...(mine ? [{ key: "you", person: { name: t.you }, kind: mine, you: true }] : []),
-    ...reactions.flatMap((reaction) => (reaction.by ?? []).map((person, index) => ({ key: `${reaction.kind}-${person.name}-${index}`, person, kind: reaction.kind }))),
-  ];
-  const kinds = [...new Set(rows.map((row) => row.kind))];
+  // Your reaction first ("You"), then everyone who reacted; the emoji kinds (a tab each once there are two).
+  const { rows, kinds, count, shown: rowsOf } = chatReactorsModel(reactions, mine, t.you);
   const tabs = [
     { id: "all", label: t.allCount(rows.length) },
     // The emoji sits in its own opaque-coloured span: colour emoji take the alpha of `color`, so an unselected tab's
     // Neutral/Light text colour would fade them. Only the count follows the tab state.
-    ...kinds.map((kind) => ({ id: String(kind), label: <><span className="zen-chat-reactors__tab-emoji" aria-hidden="true">{glyph(kind)}</span> {rows.filter((row) => row.kind === kind).length}</>, "aria-label": `${kind}, ${rows.filter((row) => row.kind === kind).length}` })),
+    ...kinds.map((kind) => ({ id: String(kind), label: <><span className="zen-chat-reactors__tab-emoji" aria-hidden="true">{glyph(kind)}</span> {count(kind)}</>, "aria-label": `${kind}, ${count(kind)}` })),
   ];
-  const shown = tab === "all" ? rows : rows.filter((row) => row.kind === tab);
+  const shown = rowsOf(tab);
   const people = (
     <List aria-label={t.peopleWhoReacted} inset="none">
       {shown.map((row) => (
@@ -67,7 +60,7 @@ function ChatReactorsList({ reactions, mine, onRemoveMine, glyph, onDone }: Pick
           key={row.key}
           title={row.you ? t.you : row.person.name}
           caption={row.you && onRemoveMine ? t.tapToRemove : undefined}
-          leading={<Avatar size="small" theme={row.person.src ? "photo" : row.person.theme ?? "neutral"} background="subtle" src={row.person.src} alt="">{row.person.src ? null : initialsOf(row.person.name)}</Avatar>}
+          leading={<Avatar size="small" theme={row.person.src ? "photo" : row.person.theme ?? "neutral"} background="subtle" src={row.person.src} alt="">{row.person.src ? null : chatInitials(row.person.name)}</Avatar>}
           trailing={<span className="zen-chat-reactors__emoji" role="img" aria-label={String(row.kind)}>{glyph(row.kind)}</span>}
           onClick={row.you && onRemoveMine ? () => { onRemoveMine(); onDone(); } : undefined}
         />

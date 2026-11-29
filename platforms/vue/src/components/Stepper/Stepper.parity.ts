@@ -20,6 +20,10 @@ export default {
       { steps: undefined, current: 1, children: [{ $: "StepperStep", id: "a", title: "Account" }, { $: "StepperStep", id: "b", title: "Team", caption: "2 people" }, { $: "StepperStep", id: "c", title: "Plan", error: true }], $label: "StepperStep children" },
     ],
   },
+  StepperStep: {
+    base: { id: "review", title: "Review" },
+    cases: [{ caption: "Last step", icon: "icon-check-line", error: true }],
+  },
   StepperItem: {
     base: { index: 2 },
     cases: [{ state: "focused", index: 3 }, { icon: { $: "Icon", name: "icon-check-line" } }, { "data-testid": "marker", id: "dropped" }],

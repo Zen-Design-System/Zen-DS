@@ -11,14 +11,13 @@ import { useMergedRefs } from "../_shared/merge-refs";
 import { phoneTrail } from "../_shared/trail-back";
 import { useZenLabels } from "../_shared/zen-context";
 import { AppShellChromeContext } from "./context";
+import {
+  appShellActionModel, appShellCollapseToggle, appShellHeaderAttributes, appShellHeaderRows, appShellShowStacked, observeAppShellHeaderRow,
+  type AppShellActionTone, type AppShellHeaderDensity, type AppShellHeaderRow, type AppShellHeaderTheme,
+} from "./model";
 import "../Icon/core";
 
-/** Figma Header/AppShell Theme (16783:71068). */
-export const appShellHeaderThemes = ["default", "border-divider", "borderless"] as const;
-export type AppShellHeaderTheme = (typeof appShellHeaderThemes)[number];
-/** Figma Header/AppShell Density. */
-export const appShellHeaderDensities = ["medium", "small"] as const;
-export type AppShellHeaderDensity = (typeof appShellHeaderDensities)[number];
+export { appShellHeaderDensities, appShellHeaderThemes, type AppShellActionTone, type AppShellHeaderDensity, type AppShellHeaderTheme } from "./model";
 
 export interface AppShellHeaderProps extends Omit<HTMLAttributes<HTMLElement>, "children"> {
   /** Figma Top-Elements › Leading-Slots: where the user is, usually `<Breadcrumbs size="sm">`, or a Search. It grows. */
@@ -51,91 +50,28 @@ export interface AppShellHeaderProps extends Omit<HTMLAttributes<HTMLElement>, "
   ref?: Ref<HTMLElement>;
 }
 
-/** One header's top row to measure (useStackedRow), and how its answer is shown. */
-type StackedRow = { row: HTMLElement; content: HTMLElement; toggle: HTMLElement | null; actions: HTMLElement | null; show: (stacked: boolean) => void };
-
 /**
- * The top rows waiting to be measured, all in one pass: every `leading` content is set to its one-line width, every
- * width is read, then every style is put back (one layout for a page of headers; measured one at a time, each write
- * then read laid the page out twice per header, ~7 s on the App Shell board, 2026-10-25). After a commit the pass runs
- * before the paint; after a resize, on the next frame (shown inside the observer's callback, the new row height could
- * not be reported that frame).
- */
-const stackedRows = (() => {
-  let waiting = new Set<StackedRow>();
-  let mountQueued = false;
-  let frame = 0;
-  const flush = () => {
-    const rows = [...waiting].filter(({ row, content }) => row.isConnected && content.isConnected);
-    waiting = new Set();
-    const saved = rows.map(({ content }) => {
-      const { flex, width } = content.style;
-      content.style.flex = "none"; content.style.width = "max-content";
-      return { flex, width };
-    });
-    const answers = rows.map(({ row, content, toggle, actions }) => {
-      // The row's own padding is not room (theme="border-divider" or "borderless" pads the top row Margin-Comfortable on both sides).
-      const rowStyle = getComputedStyle(row);
-      const room = row.clientWidth - (parseFloat(rowStyle.paddingLeft) || 0) - (parseFloat(rowStyle.paddingRight) || 0);
-      if (room <= 0) return null;
-      const leading = content.parentElement;
-      const leadingGap = leading ? parseFloat(getComputedStyle(leading).columnGap) || 0 : 0;
-      const rowGap = parseFloat(rowStyle.columnGap) || 0;
-      // Rendered widths ÷ the scale the row is drawn at (a CSS transform around the shell): CSS px, as `room` is.
-      const scale = row.offsetWidth > 0 ? row.getBoundingClientRect().width / row.offsetWidth || 1 : 1;
-      const toggleWidth = (toggle?.getBoundingClientRect().width ?? 0) / scale;
-      const actionsWidth = (actions?.getBoundingClientRect().width ?? 0) / scale;
-      const natural = content.getBoundingClientRect().width / scale;
-      const needed = natural + (toggleWidth ? toggleWidth + rowGap : 0) + (actionsWidth ? actionsWidth + leadingGap : 0);
-      // Fits only with a pixel to spare: a trail that fills the row exactly wraps anyway once its sub-pixel width rounds
-      // (layout page, 390: 158 + 20 + 16 + 92 + 16 = 302 in a 302 row broke "Settings › Workspace" onto two lines).
-      return needed > room - 1;
-    });
-    rows.forEach(({ content }, index) => { content.style.flex = saved[index].flex; content.style.width = saved[index].width; });
-    rows.forEach(({ show }, index) => { const answer = answers[index]; if (answer !== null) show(answer); });
-  };
-  return {
-    afterCommit(row: StackedRow) {
-      waiting.add(row);
-      if (mountQueued) return;
-      mountQueued = true;
-      queueMicrotask(() => { mountQueued = false; flush(); });
-    },
-    nextFrame(row: StackedRow) {
-      waiting.add(row);
-      if (!frame) frame = requestAnimationFrame(() => { frame = 0; flush(); });
-    },
-    cancel(row: StackedRow) { waiting.delete(row); },
-  };
-})();
-
-/**
- * Whether the top row's `leading` content does not fit on one line beside the toggle and the actions. It is measured at
- * its own one-line width, so the answer does not depend on the current layout; then it takes a row of its own. The
- * answer goes on the header at once (`data-stacked`, before the paint) and into the state that renders it.
+ * Whether the top row's `leading` content does not fit on one line beside the toggle and the actions (the core's
+ * appShellHeaderRows measures every header of a commit in one pass). It is measured at its own one-line width, so the
+ * answer does not depend on the current layout; then it takes a row of its own. The answer goes on the header at once
+ * (`data-stacked`, before the paint) and into the state that renders it.
  */
 function useStackedRow(header: HTMLElement | null, row: HTMLElement | null, content: HTMLElement | null, toggle: HTMLElement | null, actions: HTMLElement | null): boolean {
   const [stacked, setStacked] = useState(false);
-  const entry = useMemo<StackedRow | null>(() => (row && content ? {
+  const entry = useMemo<AppShellHeaderRow | null>(() => (row && content ? {
     row, content, toggle, actions,
     show: (next) => {
-      if (header) { if (next) header.setAttribute("data-stacked", "true"); else header.removeAttribute("data-stacked"); }
+      appShellShowStacked(header, next);
       setStacked(next);
     },
   } : null), [header, row, content, toggle, actions]);
   // Every render (the trail's text may have changed): measured with the other headers of this commit.
   useIsomorphicLayoutEffect(() => {
     if (!entry) { setStacked(false); return undefined; }
-    stackedRows.afterCommit(entry);
-    return () => stackedRows.cancel(entry);
+    appShellHeaderRows.afterCommit(entry);
+    return () => appShellHeaderRows.cancel(entry);
   });
-  useIsomorphicLayoutEffect(() => {
-    if (!entry || typeof ResizeObserver === "undefined") return undefined;
-    // The row keeps its width when a density switch grows the trail or the actions: watch them too.
-    const observer = new ResizeObserver(() => stackedRows.nextFrame(entry));
-    for (const element of [entry.row, entry.content, entry.actions]) if (element) observer.observe(element);
-    return () => observer.disconnect();
-  }, [entry]);
+  useIsomorphicLayoutEffect(() => (entry ? observeAppShellHeaderRow(entry) : undefined), [entry]);
   return stacked;
 }
 
@@ -168,21 +104,21 @@ export function AppShellHeader({ leading, center, actions, main, sections, theme
   useIsomorphicLayoutEffect(() => chrome?.registerHeader(headerEl), [chrome, headerEl]);
   const stacked = useStackedRow(headerEl, rowEl, shownLeading ? contentEl : null, toggleEl, actions ? actionsEl : null);
   const toggleKind = chrome?.toggle ?? null;
+  const collapseToggle = appShellCollapseToggle(Boolean(chrome?.sidebarCollapsed), t);
   const toggle = toggleKind ? (
     <span ref={setToggleEl} className="zen-app-shell-header__toggle">
       {toggleKind === "menu" ? (
         // zen-allow-filter-button: this button opens the navigation drawer (a dialog), not a choice list.
         nest("Menu", <IconButton appearance="flat" level="primary" size="sm" icon={<Icon name="icon-menu-01-line" />} aria-label={t.openNavigation} aria-haspopup="dialog" aria-expanded={chrome?.navOpen} onClick={chrome?.openNav} />)
       ) : (
-        nest("Collapse", <IconButton appearance="flat" level="primary" size="sm" icon={<Icon name={chrome?.sidebarCollapsed ? "icon-layout-right-line" : "icon-layout-left-line"} />} aria-label={chrome?.sidebarCollapsed ? t.expandSidebar : t.collapseSidebar} aria-expanded={!chrome?.sidebarCollapsed} aria-controls={chrome?.sidebarId} onClick={chrome?.toggleSidebar} />)
+        nest("Collapse", <IconButton appearance="flat" level="primary" size="sm" icon={<Icon name={collapseToggle.icon} />} aria-label={collapseToggle.label} aria-expanded={!chrome?.sidebarCollapsed} aria-controls={chrome?.sidebarId} onClick={chrome?.toggleSidebar} />)
       )}
     </span>
   ) : null;
   const hasTop = Boolean(toggle || shownLeading || center || actions);
   return (
-    <header {...rest} ref={headerRef} className={["zen-app-shell-header", className].filter(Boolean).join(" ")} data-stacked={stacked || undefined}
-      data-stack-center={chrome?.phone && center ? "true" : undefined} data-phone={chrome?.phone || undefined}
-      data-theme={theme === "default" ? undefined : theme} data-density={density === "medium" ? undefined : density}>
+    <header {...rest} ref={headerRef} className={["zen-app-shell-header", className].filter(Boolean).join(" ")}
+      {...appShellHeaderAttributes({ theme, density, stacked, phone: Boolean(chrome?.phone), center: Boolean(center) })}>
       {hasTop || main ? (
         <div className="zen-app-shell-header__main">
           {hasTop ? (
@@ -207,8 +143,6 @@ export function AppShellHeader({ leading, center, actions, main, sections, theme
 }
 
 /* ───────────── Header parts ───────────── */
-
-export type AppShellActionTone = "default" | "active" | "accent";
 
 export interface AppShellActionProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, "children"> {
   /** Figma Leading-Icon: an icon name (`"icon-bell-01-line"`) or a node. */
@@ -241,13 +175,12 @@ export interface AppShellActionProps extends Omit<ButtonHTMLAttributes<HTMLButto
 export function AppShellAction({ icon, count, dot = false, tone = "default", appearance = "tertiary", tooltip, className, "aria-label": label, overrides, ref, ...buttonProps }: AppShellActionProps) {
   const t = useZenLabels();
   const nest = useNested(overrides);
-  const unread = typeof count === "number" && count > 0 ? Math.floor(count) : 0;
-  const name = unread ? t.withUnread(label, unread) : dot ? t.withUnread(label) : label;
+  const action = appShellActionModel({ count, dot, label, appearance, labels: t });
   return (
     <span className={["zen-app-shell-action", className].filter(Boolean).join(" ")} data-appearance={appearance}>
-      {nest("Button", <IconButton {...buttonProps} ref={ref} appearance={appearance === "flat" ? "flat" : "main"} level={appearance === "flat" ? "primary" : "tertiary"} size="md" icon={icon} aria-label={name} tooltip={tooltip ?? label} />)}
-      {unread ? <NotificationDot className="zen-app-shell-action__number" tone={tone} value={unread > 99 ? "99+" : unread} />
-        : dot ? <NotificationDot className="zen-app-shell-action__dot" tone={tone} /> : null}
+      {nest("Button", <IconButton {...buttonProps} ref={ref} appearance={action.button.appearance} level={action.button.level} size="md" icon={icon} aria-label={action.name} tooltip={tooltip ?? label} />)}
+      {action.badge !== undefined ? <NotificationDot className="zen-app-shell-action__number" tone={tone} value={action.badge} />
+        : action.dot ? <NotificationDot className="zen-app-shell-action__dot" tone={tone} /> : null}
     </span>
   );
 }

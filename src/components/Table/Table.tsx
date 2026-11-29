@@ -1,6 +1,5 @@
 import { Fragment, useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type HTMLAttributes, type KeyboardEvent, type ReactElement, type ReactNode, type Ref, type RefObject } from "react";
 import { usePortalContainer, ZenPortal } from "../Portal";
-import { fixedLayerSpace } from "../_shared/layer-space";
 import { Avatar } from "../Avatar";
 import { Badge, type BadgeTheme } from "../Badge";
 import { Button, IconButton, type ButtonLevel, type ButtonSize } from "../Button";
@@ -18,23 +17,23 @@ import { renderIcon } from "../_shared/icon";
 import { nestedSegment, useNested, type Nest, type NestedOverrides } from "../_shared/nested";
 import { useZenLabels, useZenLocale } from "../_shared/zen-context";
 import { usePhoneSheet } from "../_shared/phone-sheet";
-import { dayOf, dayText, isoOf, ISO_DAY } from "./tableDates";
+import { dayOf, dayText, isoOf } from "./tableDates";
+import {
+  tableAriaSort, tableAutosize, tableBulkMenuItems, tableCalendarDay, tableCellItems, tableCellKey, tableCellModel, tableCellVisual, tableCommittedText, tableDefaultRowId,
+  tableEditedRows, tableEditedValue, tableEditorFirstOption, tableEditorKey, tableEditorOf, tableFittingActions, tableFixedWidth, tableFocusCell, tableGroupActions,
+  tableInEditorLayer, tableLayerOf, tableLayerRect, tableNeighbour, tableNextSort, tableNotANumber, tableOwnsClick, tableProgressValue, tableRowIgnoresClick,
+  tableSelectAllInput, tableSelection, tableSelectKey, tableSelectMatches, tableSelectOptionLook, tableSelectPictured, tableSortedAs, tableSortIcon, tableTagsList,
+  tableTextOf, tableTrendLook, tableTrendOf, tableValueLooks, tableWatchBulkRoom,
+  type TableActiveCell, type TableAlign, type TableCellContent, type TableCellEditorType, type TableSort, type TableTrendDirection, type TableValueLooks,
+} from "./model";
 import { typographyStyles } from "../../tokens/typography.generated";
 import "./table.css";
 import "../Motion/motion.css";
 import "../Icon/core";
 import { dataAttributes } from "../_shared/data-attributes";
 
-export type TableAlign = "left" | "right";
-export type TableSortDirection = "asc" | "desc";
-export interface TableSort { columnId: string; direction: TableSortDirection }
-
-/**
- * Figma Table/Cell/Default › Content (1603:23604): the primitive cell a column draws from its rows when it has no `cell`
- * — Text-Cell, Avatar-Cell, Photo-Cell, Basic-Icon-Cell, Dock-Icon-Cell, Badge-Cell, Tag-Cell, Trend-Cell,
- * Progress-Cell, Control-Cell (Checkbox, Toggle).
- */
-export type TableCellContent = "text" | "avatar" | "photo" | "icon" | "dock-icon" | "badge" | "tag" | "trend" | "progress" | "checkbox" | "toggle" | "actions";
+// Sorting, selection, the editors' choice and keys, how cells read their rows: model.ts (the web core, shared with Vue).
+export { tableEditorTypeFor, type TableAlign, type TableCellContent, type TableCellEditorType, type TableSort, type TableSortDirection, type TableTrendDirection } from "./model";
 
 /**
  * One button of a column's Figma Actions-Cell (`content: "actions"`): a Button/Icon-Flat (IconButton, flat appearance)
@@ -106,10 +105,6 @@ export interface TableColumn<T> {
   /** Label of the Open button (default: the locale's "Open"). */
   openLabel?: ReactNode;
 }
-
-/** The shorthand `edit` of a column: the editor's type alone (`true` on the column means `"text"`). `"date"`: the row's
- *  field holds an ISO day ("2026-10-25"), shown in the locale's short form ("25/10") and picked in a DatePicker. */
-export type TableCellEditorType = "text" | "number" | "select" | "tags" | "date";
 
 type TableEditorBase<T> = {
   placeholder?: string;
@@ -215,13 +210,7 @@ export interface TableProps<T> extends Omit<HTMLAttributes<HTMLDivElement>, "chi
   overrides?: NestedOverrides;
 }
 
-type ActiveCell = { row: string; col: string };
-/** A row's `id` (or `key`) field, else `row-<position>`. */
-function defaultRowId(row: unknown, position: number | undefined): string {
-  const own = row !== null && typeof row === "object" ? ((row as { id?: unknown }).id ?? (row as { key?: unknown }).key) : undefined;
-  return typeof own === "string" || typeof own === "number" ? String(own) : `row-${position ?? -1}`;
-}
-const isPrintable = (event: KeyboardEvent) => event.key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey;
+type ActiveCell = TableActiveCell;
 
 /** Floating layer for the editor's Popover and error bubble, portalled (ZenPortal: <body> or the theme scope) so the table's scroll box
  * (overflow: auto) cannot clip it; the Popover still anchors to the cell through useAnchoredPosition. */
@@ -240,11 +229,7 @@ function useRect(ref: RefObject<HTMLElement | null>, active: boolean) {
     if (!active) { setRect(null); return undefined; }
     const update = () => {
       if (!ref.current) return;
-      const box = ref.current.getBoundingClientRect();
-      const space = fixedLayerSpace(portal);
-      const x = (value: number) => (value - space.left) / space.scale;
-      const y = (value: number) => (value - space.top) / space.scale;
-      setRect({ top: y(box.top), left: x(box.left), bottom: y(box.bottom), right: x(box.right) });
+      setRect(tableLayerRect(ref.current, portal));
     };
     update();
     window.addEventListener("scroll", update, true);
@@ -270,7 +255,7 @@ function TableCellEditorView<T>({ editor, row, initial, align, content, looks, c
   /** What the column's cells draw (none for a column with its own `cell`): a select draws its options alike. */
   content?: TableCellContent;
   /** The column's look per value (pictures, badge overrides). */
-  looks?: ValueLooks;
+  looks?: TableValueLooks;
   /** The column's Content-slot layer per value: a select draws each option with it. */
   cells?: Record<string, ReactNode>;
   onDone: (end: EditEnd) => void;
@@ -292,7 +277,7 @@ function TableCellEditorView<T>({ editor, row, initial, align, content, looks, c
   const rect = useRect(fieldRef, Boolean(error));
   // A date opens Figma's Date-Picker/Mobile sheet on a phone, the calendar popover elsewhere (DateField's rule).
   const phone = usePhoneSheet(fieldRef, open);
-  const autosize = () => { const el = inputRef.current; if (el instanceof HTMLTextAreaElement) { el.style.height = "auto"; el.style.height = `${el.scrollHeight}px`; } };
+  const autosize = () => tableAutosize(inputRef.current);
   // Focus + caret at the end on open; list editors open their Popover after mount (the cell ref must exist first).
   useEffect(() => {
     const input = inputRef.current;
@@ -302,13 +287,7 @@ function TableCellEditorView<T>({ editor, row, initial, align, content, looks, c
   // The calendar takes the focus once open (APG Date Picker Dialog): the picked day, else today, else the first day.
   useEffect(() => {
     if (type !== "date" || !open || phone) return undefined;
-    const frame = requestAnimationFrame(() => {
-      const grid = document.querySelector(".zen-table-editor__layer .zen-date-picker__panels");
-      const day = grid?.querySelector<HTMLElement>(".zen-date-picker__day[data-state='single-selected']:not(:disabled)")
-        ?? grid?.querySelector<HTMLElement>(".zen-date-picker__day[aria-current='date']:not(:disabled)")
-        ?? grid?.querySelector<HTMLElement>(".zen-date-picker__day:not(:disabled):not(.is-blank)");
-      day?.focus({ preventScroll: true });
-    });
+    const frame = requestAnimationFrame(() => tableCalendarDay()?.focus({ preventScroll: true }));
     return () => cancelAnimationFrame(frame);
   }, [type, open, phone]);
 
@@ -317,7 +296,7 @@ function TableCellEditorView<T>({ editor, row, initial, align, content, looks, c
   useEffect(() => { const box = tagsRef.current; if (box) box.scrollLeft = box.scrollWidth; }, [tags.length]);
   const finish = (end: EditEnd) => { done.current = true; onDone(end); };
   const check = (value: string) => {
-    if (type === "number" && value.trim() !== "" && !Number.isFinite(Number(value.replace(/,/g, "")))) return t.enterNumber;
+    if (type === "number" && tableNotANumber(value)) return t.enterNumber;
     return type === "tags" || type === "select" ? null : (editor as TableEditorBase<T>).validate?.(value, row) ?? null;
   };
   /** Saves and ends the edit; returns false (and shows the error) when validation fails. */
@@ -329,7 +308,7 @@ function TableCellEditorView<T>({ editor, row, initial, align, content, looks, c
     } else if (type !== "select") {
       const message = check(text);
       if (message) { setError(message); return false; }
-      if (text !== original) (editor.onCommit as (row: T, value: string) => void)(row, type === "number" ? text.replace(/,/g, "").trim() : text);
+      if (text !== original) (editor.onCommit as (row: T, value: string) => void)(row, tableCommittedText(type, text));
     }
     finish(end); then?.();
     return true;
@@ -362,30 +341,26 @@ function TableCellEditorView<T>({ editor, row, initial, align, content, looks, c
   if (type === "select") {
     const options = (editor as Extract<TableCellEditor<T>, { type: "select" }>).options;
     const current = original;
-    const textOf = (label: ReactNode) => (typeof label === "string" || typeof label === "number" ? String(label) : "");
-    const visible = options.filter((option) => textOf(option.label).toLowerCase().includes(query.trim().toLowerCase()) || option.value.toLowerCase().includes(query.trim().toLowerCase()));
+    const visible = tableSelectMatches(options, query);
     // Each option draws as its cell will: a person with their avatar (initials without a photo), a square photo, or the
     // Badge with the colour and icon the column's cells give that value.
-    const square = content === "photo";
-    const pictured = content === "avatar" || square || options.some((option) => option.photoSrc);
+    const pictured = tableSelectPictured(content, options);
     const items = visible.map((option): PopoverItemData => {
       const item = { id: option.value, label: option.label, selected: option.value === current };
       // A value with its own layer (`cells`, e.g. the project's Status instance) draws as that layer.
-      const layer = layerOf(cells, option.value);
+      const layer = tableLayerOf(cells, option.value);
       if (layer !== undefined) return { ...item, label: layer };
-      const look = looks?.get(option.value);
-      if (content === "badge") return { ...item, theme: "badge", badgeTheme: look?.badge?.theme as BadgeTheme | undefined };
-      if (!pictured) return item;
-      const photoSrc = option.photoSrc ?? look?.photo;
-      const theme = square ? "photo-small" : "avatar-small";
-      return photoSrc ? { ...item, theme, photoSrc }
-        : { ...item, theme, leading: <Avatar size={square ? "2xs" : "sm"} shape={square ? "square" : "circle"} theme="neutral" background="subtle" alt="">{initialsOf(textOf(option.label) || option.value)}</Avatar> };
+      const look = tableSelectOptionLook(option, content, pictured, looks);
+      if (look.kind === "badge") return { ...item, theme: "badge", badgeTheme: look.badgeTheme as BadgeTheme | undefined };
+      if (look.kind === "plain") return item;
+      return look.kind === "photo" ? { ...item, theme: look.theme, photoSrc: look.photoSrc }
+        : { ...item, theme: look.theme, leading: <Avatar size={look.square ? "2xs" : "sm"} shape={look.square ? "square" : "circle"} theme="neutral" background="subtle" alt="">{look.initials}</Avatar> };
     });
     // The option's Badge as the cell draws it (Medium Subtle, no icon) with the value's overrides on top.
     const badgeLooks = content === "badge"
-      ? Object.fromEntries(visible.filter((option) => layerOf(cells, option.value) === undefined).map((option) => [`${nestedSegment("Item", option.value)}/Badge`, { background: "subtle", ...looks?.get(option.value)?.badge }]))
+      ? Object.fromEntries(visible.filter((option) => tableLayerOf(cells, option.value) === undefined).map((option) => [`${nestedSegment("Item", option.value)}/Badge`, { background: "subtle", ...looks?.get(option.value)?.badge }]))
       : undefined;
-    const currentLabel = layerOf(cells, current) ?? options.find((option) => option.value === current)?.label ?? current;
+    const currentLabel = tableLayerOf(cells, current) ?? options.find((option) => option.value === current)?.label ?? current;
     const pick = (value: string) => { if (value !== current) (editor.onCommit as (row: T, value: string) => void)(row, value); finish({ refocus: true }); };
     return (
       <div ref={fieldRef} className="zen-table-editor" data-align={align} data-type="select" onMouseDown={(event) => { event.preventDefault(); setOpen(true); }}>
@@ -396,9 +371,12 @@ function TableCellEditorView<T>({ editor, row, initial, align, content, looks, c
           <Popover className="zen-table-editor__popover" open={open} anchorRef={fieldRef} autoFocus search searchPlaceholder={t.searchOptions} searchValue={query} onSearchChange={setQuery}
             align={align === "right" ? "end" : "start"} style={{ minWidth: fieldRef.current?.offsetWidth }} emptyState={t.noOptionMatches(query)}
             onKeyDown={(event) => {
-              if (event.key === "Escape") { event.preventDefault(); finish({ refocus: true }); return; }
-              if (event.key === "Enter" && (event.target as HTMLElement).tagName === "INPUT") { event.preventDefault(); if (visible[0]) pick(visible[0].value); }
-              if (event.key === "Tab") { event.preventDefault(); const direction = event.shiftKey ? -1 : 1; finish({ refocus: true }); onMove(direction); }
+              const action = tableSelectKey(event, (event.target as HTMLElement).tagName === "INPUT");
+              if (!action) return;
+              event.preventDefault();
+              if (action.kind === "leave") finish({ refocus: true });
+              else if (action.kind === "pick") { if (visible[0]) pick(visible[0].value); }
+              else { finish({ refocus: true }); onMove(action.direction); }
             }}
             onOpenChange={(next) => { if (!next && !done.current) revert({ refocus: false }); setOpen(next); }}
             items={items} overrides={badgeLooks}
@@ -410,28 +388,21 @@ function TableCellEditorView<T>({ editor, row, initial, align, content, looks, c
 
   // ── tags: chips + input in the cell and a suggestion list below it (Notion multi-select).
   const allSuggestions = type === "tags" ? (editor as { suggestions?: string[] }).suggestions ?? [] : [];
-  const needle = text.trim().toLowerCase();
-  const suggestions = allSuggestions.filter((item) => !tags.includes(item) && item.toLowerCase().includes(needle));
-  const canCreate = type === "tags" && needle !== "" && !tags.some((tag) => tag.toLowerCase() === needle) && !allSuggestions.some((item) => item.toLowerCase() === needle);
+  const { needle, suggestions, canCreate } = tableTagsList(allSuggestions, tags, text, type === "tags");
   const addTag = (value: string) => { const next = value.trim(); if (next && !tags.includes(next)) setTags((list) => [...list, next]); setText(""); inputRef.current?.focus(); };
 
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+    const action = tableEditorKey(event, { type, multiline: Boolean((editor as { multiline?: boolean }).multiline), text, needle, tags: tags.length, listed: Boolean(suggestions.length || canCreate) });
+    // Shift+Enter in a multiline text: the browser's new line.
+    if (!action || action.kind === "newline") return;
+    event.preventDefault();
     // Escape leaves the cell and keeps what was typed (Notion); an invalid value is reverted instead of trapping focus.
-    if (event.key === "Escape") { event.preventDefault(); if (!commit({ refocus: true })) revert({ refocus: true }); return; }
-    if (event.key === "Tab") { event.preventDefault(); const direction = event.shiftKey ? -1 : 1; commit({ refocus: true }, () => onMove(direction)); return; }
-    if (type === "tags" && event.key === "ArrowDown" && (suggestions.length || canCreate)) {
-      event.preventDefault();
-      document.querySelector<HTMLElement>(".zen-table-editor__layer .zen-popover__item:not(:disabled)")?.focus();
-      return;
-    }
-    if (event.key === "Enter") {
-      if (type === "text" && event.shiftKey && (editor as { multiline?: boolean }).multiline) return; // new line
-      event.preventDefault();
-      if (type === "tags" && needle) { addTag(suggestions[0] ?? text); return; }
-      commit({ refocus: true });
-      return;
-    }
-    if (type === "tags" && event.key === "Backspace" && !text && tags.length) { event.preventDefault(); setTags((list) => list.slice(0, -1)); }
+    if (action.kind === "leave") { if (!commit({ refocus: true })) revert({ refocus: true }); }
+    else if (action.kind === "move") commit({ refocus: true }, () => onMove(action.direction));
+    else if (action.kind === "list") tableEditorFirstOption()?.focus();
+    else if (action.kind === "add-tag") addTag(suggestions[0] ?? text);
+    else if (action.kind === "save") commit({ refocus: true });
+    else setTags((list) => list.slice(0, -1));
   };
   const inputProps = {
     className: `zen-table-editor__input ${typographyStyles["Body/Base/Medium"]}`,
@@ -444,7 +415,7 @@ function TableCellEditorView<T>({ editor, row, initial, align, content, looks, c
     onKeyDown,
     // Clicking another cell or outside the table saves and leaves focus where the click landed.
     onBlur: (event: { relatedTarget: EventTarget | null }) => {
-      if (event.relatedTarget instanceof Node && document.querySelector(".zen-table-editor__layer")?.contains(event.relatedTarget)) return;
+      if (event.relatedTarget instanceof Node && tableInEditorLayer(event.relatedTarget)) return;
       // Focus moving to a control inside this editor (a tag's remove button) is not leaving the cell.
       if (event.relatedTarget instanceof Node && fieldRef.current?.contains(event.relatedTarget)) return;
       if (!done.current && !commit({ refocus: false })) revert({ refocus: false });
@@ -496,18 +467,15 @@ export function Table<T>({ ref, columns, rows: rowsProp, data, getRowId: getRowI
   // by row id, laid over the rows it is given.
   const [edits, setEdits] = useState<Map<string, Record<string, unknown>>>(() => new Map());
   const given = rowsProp ?? data ?? [];
-  const givenId = (row: T, index: number) => (getRowIdProp ? getRowIdProp(row) : defaultRowId(row, index));
-  const rows = edits.size === 0 ? given : given.map((row, index) => {
-    const patch = edits.get(givenId(row, index));
-    return patch && row !== null && typeof row === "object" ? { ...row, ...patch } : row;
-  });
+  const givenId = (row: T, index: number) => (getRowIdProp ? getRowIdProp(row) : tableDefaultRowId(row, index));
+  const rows = tableEditedRows(given, edits, givenId);
   // What each value of a picture or badge column looks like, from the rows as given: the select lists it, and a value
   // picked here takes it (a row's own Badge override was written for the value the row had).
-  const looks = new Map(columns.map((column) => [column.id, valueLooks(column, given, givenId, overrides)]));
+  const looks = new Map(columns.map((column) => [column.id, tableValueLooks(column, given, givenId, (id) => overrides?.[`${nestedSegment("Row", id)}/${column.id}/Badge`])]));
   const nest = useNested(restyled(overrides, columns, edits, looks));
   // Without getRowId: each row's `id` field, else its position (one lookup table per render, not a search per row).
   const positions = getRowIdProp ? undefined : new Map(rows.map((row, index) => [row, index]));
-  const getRowId = getRowIdProp ?? ((row: T) => defaultRowId(row, positions?.get(row)));
+  const getRowId = getRowIdProp ?? ((row: T) => tableDefaultRowId(row, positions?.get(row)));
   // Selection: controlled by selectedIds, else the Table's own (from defaultSelectedIds).
   const [ownSelected, setOwnSelected] = useState<string[]>(() => defaultSelectedIds ?? []);
   const selectedIds = selectedIdsProp ?? ownSelected;
@@ -523,8 +491,7 @@ export function Table<T>({ ref, columns, rows: rowsProp, data, getRowId: getRowI
   /** The edit a shorthand editor commits: to onCellCommit, else into the Table's own copy of the row (numbers stay numbers). */
   const commitShorthand = (row: T, column: TableColumn<T>, field: string, value: string | string[], also?: Record<string, unknown>) => {
     if (onCellCommit) { onCellCommit(row, column.id, value); return; }
-    const was = (row as Record<string, unknown>)[field];
-    const next = typeof was === "number" && typeof value === "string" && value.trim() !== "" && Number.isFinite(Number(value)) ? Number(value) : value;
+    const next = tableEditedValue((row as Record<string, unknown>)[field], value);
     const id = getRowId(row);
     setEdits((current) => new Map(current).set(id, { ...(current.get(id) ?? {}), [field]: next, ...also }));
   };
@@ -536,47 +503,29 @@ export function Table<T>({ ref, columns, rows: rowsProp, data, getRowId: getRowI
   const canEdit = (row: T, column: TableColumn<T>) => { const editor = editors.get(column.id); return Boolean(editor && !editor.disabled?.(row)); };
   /** `quiet`: focus returns to the cell after an edit (keyboard users continue from it) without the focus ring;
    * the ring comes back as soon as the user navigates on (arrows / Tab land on another cell). */
-  const focusCell = (cell: ActiveCell, quiet = false) => requestAnimationFrame(() => {
-    const target = rootRef.current?.querySelector<HTMLElement>(`[data-cell="${CSS.escape(`${cell.row}::${cell.col}`)}"]`);
-    if (!target) return;
-    if (quiet) target.dataset.quiet = "true"; else delete target.dataset.quiet;
-    target.focus();
-  });
+  const focusCell = (cell: ActiveCell, quiet = false) => requestAnimationFrame(() => tableFocusCell(rootRef.current, cell, quiet));
   /** Next editable cell in reading order (Tab) or along an axis (arrows); skips locked cells. */
-  const neighbour = (from: ActiveCell, dRow: number, dCol: number, wrap = false): ActiveCell | null => {
-    const rowIds = rows.map(getRowId);
-    let r = rowIds.indexOf(from.row), c = editableCols.indexOf(from.col);
-    for (let guard = 0; guard < rowIds.length * Math.max(editableCols.length, 1) + 1; guard += 1) {
-      c += dCol; r += dRow;
-      if (wrap && c >= editableCols.length) { c = 0; r += 1; }
-      if (wrap && c < 0) { c = editableCols.length - 1; r -= 1; }
-      if (r < 0 || r >= rowIds.length || c < 0 || c >= editableCols.length) return null;
-      const row = rows[r], column = columns.find((col) => col.id === editableCols[c])!;
-      if (canEdit(row, column)) return { row: rowIds[r], col: editableCols[c] };
-    }
-    return null;
-  };
+  const neighbour = (from: ActiveCell, dRow: number, dCol: number, wrap = false): ActiveCell | null =>
+    tableNeighbour(rows.map(getRowId), editableCols, (r, columnId) => canEdit(rows[r], columns.find((col) => col.id === columnId)!), from, dRow, dCol, wrap);
   const onCellKeyDown = (event: KeyboardEvent<HTMLTableCellElement>, cell: ActiveCell, column: TableColumn<T>) => {
     if (event.target !== event.currentTarget) return;
-    const type = editors.get(column.id)?.type ?? "text";
-    const arrows: Record<string, [number, number]> = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] };
-    if (arrows[event.key]) { event.preventDefault(); const next = neighbour(cell, ...arrows[event.key]); if (next) focusCell(next); return; }
-    if (event.key === "Enter" || event.key === "F2") { event.preventDefault(); setEditing(cell); return; }
-    if ((event.key === "Backspace" || event.key === "Delete") && (type === "text" || type === "number")) { event.preventDefault(); setEditing({ ...cell, initial: "" }); return; }
-    if (isPrintable(event) && (type === "text" || type === "number")) { event.preventDefault(); setEditing({ ...cell, initial: event.key }); }
+    const action = tableCellKey(event, editors.get(column.id)?.type ?? "text");
+    if (!action) return;
+    event.preventDefault();
+    if ("move" in action) { const next = neighbour(cell, ...action.move); if (next) focusCell(next); return; }
+    setEditing(action.initial === undefined ? cell : { ...cell, initial: action.initial });
   };
   const ids = rows.map(getRowId);
-  const selected = new Set(selectedIds);
-  const allChecked = ids.length > 0 && ids.every((id) => selected.has(id));
-  const someChecked = !allChecked && ids.some((id) => selected.has(id));
-  const toggleAll = () => changeSelection(allChecked ? selectedIds.filter((id) => !ids.includes(id)) : [...new Set([...selectedIds, ...ids])]);
-  const toggle = (id: string) => changeSelection(selected.has(id) ? selectedIds.filter((x) => x !== id) : [...selectedIds, id]);
+  const selection = tableSelection(ids, selectedIds);
+  const { selected, allChecked, someChecked } = selection;
+  const toggleAll = () => changeSelection(selection.toggleAll());
+  const toggle = (id: string) => changeSelection(selection.toggle(id));
   /* Bulk actions: the bar shows while rows are selected. It leaves with the selection, so when it held the focus (Clear,
      Escape, or an action that clears the selection) Select all rows takes it, where the next selection starts. */
   const hasBulk = selectable && Boolean(bulkActions);
   const selectedCount = selectedIds.length;
   const bulkFocus = useRef(false);
-  const focusSelectAll = () => requestAnimationFrame(() => rootRef.current?.querySelector<HTMLInputElement>("thead input[type=checkbox]")?.focus());
+  const focusSelectAll = () => requestAnimationFrame(() => tableSelectAllInput(rootRef.current)?.focus());
   const clearSelection = () => { bulkFocus.current = false; changeSelection([]); focusSelectAll(); };
   useEffect(() => {
     if (selectedCount > 0 || !bulkFocus.current) return;
@@ -584,10 +533,10 @@ export function Table<T>({ ref, columns, rows: rowsProp, data, getRowId: getRowI
     if (!document.activeElement || document.activeElement === document.body) focusSelectAll();
     // focusSelectAll reads the ref only.
   }, [selectedCount]);
-  const nextSort = (columnId: string): TableSort | null => sort?.columnId !== columnId ? { columnId, direction: "asc" } : sort.direction === "asc" ? { columnId, direction: "desc" } : null;
+  const nextSort = (columnId: string): TableSort | null => tableNextSort(sort, columnId);
   const span = columns.length + (selectable ? 1 : 0);
   // Figma FIXED/FILL model: once a column has a fixed width, the others fill and the table scrolls when it runs out of room.
-  const fixedColumns = columns.some((column) => fixedWidth(column.width));
+  const fixedColumns = columns.some((column) => tableFixedWidth(column.width));
   const table = (
     <div {...rest} ref={setRoot} className={["zen-table", className].filter(Boolean).join(" ")} data-fixed-columns={fixedColumns ? "true" : undefined}>
       {editableCols.length ? <VisuallyHidden id={hintId}>{t.editableCellHint}</VisuallyHidden> : null}
@@ -606,16 +555,16 @@ export function Table<T>({ ref, columns, rows: rowsProp, data, getRowId: getRowI
               </th>
             ) : null}
             {columns.map((column) => {
-              const sorted = sort?.columnId === column.id ? sort.direction : undefined;
+              const sorted = tableSortedAs(sort, column.id);
               const label = (
                 <>
                   {column.icon ? renderIcon(column.icon) : null}
                   <span className={`zen-table__label ${typographyStyles["All-Caps/S"]}`}>{column.header}</span>
-                  {column.sortable ? <Icon name={sorted === "asc" ? "icon-arrow-up-line" : sorted === "desc" ? "icon-arrow-down-line" : "icon-chevron-selector-vertical-line"} decorative /> : null}
+                  {column.sortable ? <Icon name={tableSortIcon(sorted)} decorative /> : null}
                 </>
               );
               return (
-                <th key={column.id} scope="col" className="zen-table__header" style={fixedWidth(column.width)} data-fill={fixedColumns && !column.width ? "true" : undefined} data-align={column.align ?? "left"} data-sorted={sorted ? "true" : undefined} aria-sort={sorted ? (sorted === "asc" ? "ascending" : "descending") : column.sortable ? "none" : undefined}>
+                <th key={column.id} scope="col" className="zen-table__header" style={tableFixedWidth(column.width)} data-fill={fixedColumns && !column.width ? "true" : undefined} data-align={column.align ?? "left"} data-sorted={sorted ? "true" : undefined} aria-sort={tableAriaSort(sorted, column.sortable)}>
                   {column.sortable
                     ? <button type="button" className="zen-table__sort" onClick={() => onSortChange?.(nextSort(column.id))}>{label}</button>
                     : <span className="zen-table__head">{label}</span>}
@@ -637,7 +586,7 @@ export function Table<T>({ ref, columns, rows: rowsProp, data, getRowId: getRowI
                 // The row opens its item unless the click belongs to a control inside it, ends a text selection, or comes
                 // from a portal (a Menu, Popover or Dialog opened from the row bubbles through React but is not in the row).
                 onClick={onRowClick ? (event) => {
-                  if (!event.currentTarget.contains(event.target as Node) || ownsClick(event.target as Element, event.currentTarget) || window.getSelection()?.toString()) return;
+                  if (tableRowIgnoresClick(event.target as Element, event.currentTarget)) return;
                   onRowClick(row);
                 } : undefined}
                 onKeyDown={onRowClick ? (event) => {
@@ -671,7 +620,7 @@ export function Table<T>({ ref, columns, rows: rowsProp, data, getRowId: getRowI
                       // cell saving can't swallow the click. The open editor is blurred first so it saves; interactive
                       // content inside the cell (e.g. the Open button) keeps its own click.
                       onMouseDown={editable && !isEditing ? (event) => {
-                        if (event.button !== 0 || ownsClick(event.target as Element, event.currentTarget)) return;
+                        if (event.button !== 0 || tableOwnsClick(event.target as Element, event.currentTarget)) return;
                         event.preventDefault();
                         const active = document.activeElement as HTMLElement | null;
                         if (active && rootRef.current?.contains(active)) active.blur();
@@ -709,35 +658,6 @@ export function Table<T>({ ref, columns, rows: rowsProp, data, getRowId: getRowI
   );
 }
 
-/** Consecutive actions that share a group, in order. */
-function groupActions(actions: TableBulkAction[]) {
-  const groups: { key: string; label?: string; actions: TableBulkAction[] }[] = [];
-  actions.forEach((action) => {
-    const last = groups[groups.length - 1];
-    if (last && last.label === action.group) last.actions.push(action);
-    else groups.push({ key: action.id, label: action.group, actions: [action] });
-  });
-  return groups;
-}
-
-/** How many actions fit in the dock's width, from a render that shows every action (one line, see table.css). */
-function fittingActions(dock: HTMLElement, bar: HTMLElement) {
-  const items = Array.from(bar.querySelectorAll<HTMLElement>("[data-bulk-action]"));
-  const lead = bar.querySelector<HTMLElement>("[data-bulk-lead]");
-  if (!items.length || !lead) return items.length;
-  const left = bar.getBoundingClientRect().left;
-  const right = (element: HTMLElement) => element.getBoundingClientRect().right - left;
-  const padding = Number.parseFloat(getComputedStyle(bar).paddingRight) || 0;
-  const gap = Number.parseFloat(getComputedStyle(bar.firstElementChild as HTMLElement).columnGap) || 0;
-  const available = dock.clientWidth;
-  if (right(items[items.length - 1]) + padding <= available) return items.length;
-  const more = items[0].getBoundingClientRect().width;
-  for (let shown = items.length - 1; shown > 0; shown -= 1) {
-    if (right(items[shown - 1]) + gap + more + padding <= available) return shown;
-  }
-  return 0;
-}
-
 /**
  * The bulk-action bar: Clear selection, the count, then the actions. Actions that don't fit the dock's width move, from
  * the end, into a More menu. It renders every action, measures (before paint) and keeps what fits; a width change of
@@ -754,33 +674,18 @@ function TableBulkBar({ count, actions, onClear, onFocusInside }: { count: numbe
   useLayoutEffect(() => {
     const bar = dockRef.current?.firstElementChild as HTMLElement | null | undefined;
     if (measured || !dockRef.current || !bar) return;
-    setFit({ key, shown: fittingActions(dockRef.current, bar) });
+    setFit({ key, shown: tableFittingActions(dockRef.current, bar) });
   });
   // Measure again when the room changes (the dock's width) or the buttons do (density, size tokens): Clear selection is
   // always there and sized like every action.
   useEffect(() => {
     const dock = dockRef.current;
-    const clear = dock?.querySelector<HTMLElement>("[data-bulk-clear]");
-    if (!dock || !clear) return undefined;
-    const sizes = () => `${dock.clientWidth}:${clear.offsetWidth}`;
-    let last = sizes();
-    const observer = new ResizeObserver(() => {
-      const next = sizes();
-      if (next === last) return;
-      last = next;
-      setFit(null);
-    });
-    observer.observe(dock);
-    // border-box: density changes the button's padding, not its content box (the icon).
-    observer.observe(clear, { box: "border-box" });
-    return () => observer.disconnect();
+    if (!dock) return undefined;
+    return tableWatchBulkRoom(dock, () => setFit(null));
   }, []);
-  const visible = groupActions(actions.slice(0, shown));
+  const visible = tableGroupActions(actions.slice(0, shown));
   const overflow = actions.slice(shown);
-  const menuItems: MenuEntry[] = groupActions(overflow).flatMap((group, index) => [
-    ...(index ? [{ type: "separator" as const, id: `${group.key}-separator` }] : []),
-    ...group.actions.map((action) => ({ id: action.id, label: action.label, icon: action.icon, disabled: action.disabled, onSelect: action.onClick })),
-  ]);
+  const menuItems: MenuEntry[] = tableBulkMenuItems(overflow);
   return (
     <div ref={dockRef} className="zen-table__bulk-dock">
       <PopoverBulkAction className="zen-table__bulk" aria-label={t.selectedRowActions(count)}
@@ -809,20 +714,6 @@ function TableBulkBar({ count, actions, onClear, onFocusInside }: { count: numbe
       </PopoverBulkAction>
     </div>
   );
-}
-
-/** Anything clickable inside a cell (Tag with onClick, links, buttons, inputs, the Open button) keeps its own action;
- *  only a press on the cell itself — its padding or passive content — starts editing. */
-const CELL_ACTION = "button, a[href], input, select, textarea, label, summary, [role=button], [role=link], [role=checkbox], [role=switch], [role=menuitem], [role=tab], [tabindex]:not([tabindex='-1']), [data-cell-action]";
-function ownsClick(target: Element, cell: Element) {
-  const hit = target.closest(CELL_ACTION);
-  return Boolean(hit && hit !== cell && cell.contains(hit));
-}
-
-/** A fixed column width (Figma FIXED cell) is also the header's min-width: auto table layout treats a <col> width only
- *  as a hint and squeezes it in a narrow container, so dates and names would wrap instead of the table scrolling. */
-function fixedWidth(width: string | undefined) {
-  return width && !width.trim().endsWith("%") && width.trim() !== "auto" ? { minWidth: width } : undefined;
 }
 
 /** Figma Primitives/Table/Cell/Text-Cell (1603:3247): Label (Body/Base Regular or Bold, Strongest) + optional Subtext
@@ -869,7 +760,6 @@ export function TableMedia({ ref, media, children, caption, bold = false, ...res
   );
 }
 
-export type TableTrendDirection = "up" | "down" | "neutral";
 /** Figma Trend-Cell (1603:14279): a Medium Subtle Badge — Up green with icon-trend-up-01-line, Down red with
  * icon-trend-down-01-line, Neutral grey with icon-minus-line. */
 export function TableTrend({ ref, trend, children, ...rest }: {
@@ -885,8 +775,7 @@ export function TableTrend({ ref, trend, children, ...rest }: {
 
 /** The Badge of a Trend-Cell (TableTrend, and a column's `content: "trend"`, where it is the cell's own layer). */
 function trendBadge(trend: TableTrendDirection, children: ReactNode, ref?: Ref<HTMLSpanElement>, data?: object) {
-  const theme = trend === "up" ? "green" : trend === "down" ? "red" : "neutral";
-  const icon: IconName = trend === "up" ? "icon-trend-up-01-line" : trend === "down" ? "icon-trend-down-01-line" : "icon-minus-line";
+  const { theme, icon } = tableTrendLook(trend);
   return <Badge {...dataAttributes(data ?? {})} ref={ref} size="medium" theme={theme} background="subtle" leading={<Icon name={icon} decorative />}>{children}</Badge>;
 }
 
@@ -910,95 +799,20 @@ export function TableTags({ ref, children, ...rest }: {
   return <span {...dataAttributes(rest)} ref={ref} className="zen-table-items">{children}</span>;
 }
 
-/** A row field as text: a string or a number, else nothing. */
-const textOf = (value: unknown) => (typeof value === "string" || typeof value === "number" ? String(value) : "");
-
-
-/**
- * The editor type a column takes from the Table's `editable`, by what it draws (Figma Table/Cell/Default State=Edit):
- * null for a column with its own `cell`, a checkbox or a toggle. A list of values edits as tags, a badge as a select
- * among the column's values, a number as a number, anything else as text. Zen Studio writes the same type on a column.
- */
-export function tableEditorTypeFor(column: { cell?: unknown; cells?: unknown; content?: string; field?: string; id: string }, rows: readonly unknown[]): TableCellEditorType | null {
-  if (column.cell) return null;
-  // A layer per value is a closed set, like a component's variants.
-  if (column.cells && typeof column.cells === "object") return "select";
-  const content = column.content ?? "text";
-  if (content === "checkbox" || content === "toggle" || content === "actions") return null;
-  const field = column.field ?? column.id;
-  const sample = rows.map((row) => (row as Record<string, unknown> | null)?.[field]).find((value) => value !== undefined && value !== null);
-  if (content === "badge" || content === "tag") return Array.isArray(sample) ? "tags" : content === "badge" ? "select" : "text";
-  if (content === "progress") return "number";
-  if (typeof sample === "string" && ISO_DAY.test(sample.trim())) return "date";
-  return typeof sample === "number" ? "number" : "text";
-}
-
 /** A column's editor: as written, else built from its shorthand type or the Table's `editable` over the row's field. */
-function editorOf<T>(column: TableColumn<T>, rows: T[], tableEditable: boolean, commit: (row: T, column: TableColumn<T>, field: string, value: string | string[], also?: Record<string, unknown>) => void, looks?: ValueLooks): TableCellEditor<T> | null {
-  const edit = column.edit;
-  if (edit && typeof edit === "object") return edit;
-  const type = edit === true ? "text" : edit ?? (tableEditable ? tableEditorTypeFor(column, rows) : null);
-  if (!type) return null;
-  const field = column.field ?? column.id;
-  const read = (row: T) => (row as Record<string, unknown> | null)?.[field];
-  const list = (row: T) => { const value = read(row); return (Array.isArray(value) ? value : value === undefined || value === null || value === "" ? [] : [value]).map(textOf).filter(Boolean); };
-  const label = typeof column.header === "string" ? column.header : column.id;
-  if (type === "tags") {
-    const suggestions = [...new Set(rows.flatMap(list))];
-    return { type, value: list, suggestions, "aria-label": label, onCommit: (row, value) => commit(row, column, field, value) };
-  }
-  if (type === "select") {
-    // An avatar or photo column: each option shows its value's picture, and a pick brings that picture to the row.
-    const media = (column.content === "avatar" || column.content === "photo") && column.mediaField ? column.mediaField : null;
-    const options = [...new Set([...Object.keys(column.cell ? {} : column.cells ?? {}), ...rows.flatMap(list)])].map((value) => {
-      const photo = media ? looks?.get(value)?.photo : undefined;
-      return photo ? { value, label: value, photoSrc: photo } : { value, label: value };
-    });
-    return { type, value: (row) => textOf(read(row)), options, "aria-label": label,
-      onCommit: (row, value) => commit(row, column, field, value, media ? { [media]: looks?.get(value)?.photo ?? "" } : undefined) };
-  }
-  if (type === "date") return { type, value: (row) => textOf(read(row)), "aria-label": label, onCommit: (row, value) => commit(row, column, field, value) };
-  return { type, value: (row) => textOf(read(row)), "aria-label": label, onCommit: (row, value) => commit(row, column, field, value) };
-}
-/** A column's Content-slot layer for a value (`cells`), or undefined when it has none. */
-function layerOf(cells: Record<string, ReactNode> | undefined, value: unknown): ReactNode | undefined {
-  const key = textOf(value);
-  return cells && key && Object.hasOwn(cells, key) && cells[key] !== null && cells[key] !== undefined ? cells[key] : undefined;
-}
-
-/** Per value of a picture or badge column, how its cells draw it (valueLooks). */
-type ValueLooks = Map<string, { photo?: string; badge?: Readonly<Record<string, unknown>> }>;
-
-/**
- * How each value of an avatar or photo column (with `mediaField`) or a badge column draws: its picture, or the Badge
- * overrides its row was given (`Row[<id>]/<column>/Badge`), from the first row of that value that has one. Undefined for
- * any other column.
- */
-function valueLooks<T>(column: TableColumn<T>, rows: T[], rowId: (row: T, index: number) => string, overrides: NestedOverrides | undefined): ValueLooks | undefined {
-  const picture = (column.content === "avatar" || column.content === "photo") && column.mediaField ? column.mediaField : null;
-  if (column.cell || (!picture && column.content !== "badge")) return undefined;
-  const field = column.field ?? column.id;
-  const looks: ValueLooks = new Map();
-  rows.forEach((row, index) => {
-    const record = (row ?? {}) as Record<string, unknown>;
-    const value = textOf(record[field]);
-    if (!value || looks.has(value)) return;
-    if (picture) { const photo = textOf(record[picture]); if (photo) looks.set(value, { photo }); return; }
-    const badge = overrides?.[`${nestedSegment("Row", rowId(row, index))}/${column.id}/Badge`];
-    if (badge) looks.set(value, { badge });
-  });
-  return looks;
+function editorOf<T>(column: TableColumn<T>, rows: T[], tableEditable: boolean, commit: (row: T, column: TableColumn<T>, field: string, value: string | string[], also?: Record<string, unknown>) => void, looks?: TableValueLooks): TableCellEditor<T> | null {
+  return tableEditorOf<T, TableCellEditor<T>, TableColumn<T>>(column, rows, tableEditable, commit, looks);
 }
 
 /** The Table's overrides with each badge value picked in the Table drawn as that value is elsewhere in its column. */
-function restyled<T>(overrides: NestedOverrides | undefined, columns: TableColumn<T>[], edits: Map<string, Record<string, unknown>>, looks: Map<string, ValueLooks | undefined>): NestedOverrides | undefined {
+function restyled<T>(overrides: NestedOverrides | undefined, columns: TableColumn<T>[], edits: Map<string, Record<string, unknown>>, looks: Map<string, TableValueLooks | undefined>): NestedOverrides | undefined {
   let out: Record<string, Readonly<Record<string, unknown>>> | undefined;
   for (const [id, patch] of edits) {
     for (const column of columns) {
       const field = column.field ?? column.id;
       if (column.content !== "badge" || !looks.get(column.id) || !(field in patch)) continue;
       const layer = `${nestedSegment("Row", id)}/${column.id}/Badge`;
-      const look = looks.get(column.id)?.get(textOf(patch[field]))?.badge;
+      const look = looks.get(column.id)?.get(tableTextOf(patch[field]))?.badge;
       if (!look && !overrides?.[layer]) continue;
       out ??= { ...overrides };
       // A value no row shows with a look draws as the plain cell Badge.
@@ -1008,32 +822,12 @@ function restyled<T>(overrides: NestedOverrides | undefined, columns: TableColum
   return out ?? overrides;
 }
 
-const initialsOf = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((word) => word[0]?.toUpperCase() ?? "").join("");
-
-/**
- * A media cell's visual (Figma Avatar / Photo / Basic-Icon / Dock-Icon cell): Small over a Subtext, XSmall without. An
- * Avatar is Subtle, but Solid in the first column, the row's name (the user 2026-10-24: "cột giá trị đầu tiên trong bảng
- * nếu có dùng avatar thì không dùng subtle"; harness table/first-column-avatar-solid). A Dock Icon in the first column is
- * Small with or without a Subtext (the user 2026-10-25: "mặc định là size Small và khi có thêm caption thì phải luôn là
- * size Small"; harness table/first-column-dock-icon-small).
- */
+/** A media cell's visual (Figma Avatar / Photo / Basic-Icon / Dock-Icon cell), sized and themed by tableCellVisual. */
 function cellVisual(content: "avatar" | "photo" | "icon" | "dock-icon", captioned: boolean, media: string, label: string, nest: Nest, lead = false): ReactNode {
-  if (content === "icon") {
-    // Without a picture field, Figma's Basic-Icon-Cell default (icon-face-smile-line).
-    const name = (media || "icon-face-smile-line") as IconName;
-    return nest("Icon", captioned ? <Icon name={name} size="lg" decorative /> : <Icon name={name} size="base" decorative />);
-  }
-  if (content === "dock-icon") {
-    const icon = (media || undefined) as IconName | undefined;
-    return nest("Dock-Icon", captioned || lead ? <DockIcon icon={icon} size="sm" theme="neutral" background="subtle" /> : <DockIcon icon={icon} size="xs" theme="neutral" background="subtle" />);
-  }
-  const shape = content === "photo" ? "square" : "circle";
-  const picture = { theme: media ? ("photo" as const) : ("neutral" as const), src: media || undefined, children: media ? null : initialsOf(label) };
-  // Solid in the first column, the row's name; a photo stays Subtle there (Figma has no Theme=Photo × Background=Solid).
-  const background = lead && !media ? "solid" : "subtle";
-  return nest("Avatar", captioned
-    ? <Avatar size="sm" shape={shape} background={background} alt="" {...picture} />
-    : <Avatar size="xs" shape={shape} background={background} alt="" {...picture} />);
+  const visual = tableCellVisual(content, captioned, media, label, lead);
+  if (visual.kind === "icon") return nest("Icon", <Icon name={visual.name} size={visual.size} decorative />);
+  if (visual.kind === "dock-icon") return nest("Dock-Icon", <DockIcon icon={visual.icon} size={visual.size} theme="neutral" background="subtle" />);
+  return nest("Avatar", <Avatar size={visual.size} shape={visual.shape} background={visual.background} alt="" theme={visual.theme} src={visual.src}>{visual.initials}</Avatar>);
 }
 
 /**
@@ -1042,18 +836,11 @@ function cellVisual(content: "avatar" | "photo" | "icon" | "dock-icon", captione
  */
 function cellOf<T>(column: TableColumn<T>, row: T, index: number, nest: Nest, dayLocale: string | null = null, lead = false): ReactNode {
   if (column.cell) return nest.slot(column.cell(row, index));
-  const record = (row ?? {}) as Record<string, unknown>;
-  const value = record[column.field ?? column.id];
+  const { value, label, caption, media, bold, name, content } = tableCellModel(column, row, index);
   // The Content slot's layer for this value (the page's own instance, outside the Table's nested scope).
-  const layer = layerOf(column.cells, value);
+  const layer = tableLayerOf(column.cells, value);
   if (layer !== undefined) return nest.slot(layer);
-  const label = textOf(value);
-  const caption = column.captionField ? textOf(record[column.captionField]) || undefined : undefined;
-  const media = column.mediaField ? textOf(record[column.mediaField]) : "";
-  const bold = column.bold ?? false;
-  const name = `${typeof column.header === "string" ? column.header : column.id}, row ${index + 1}`;
   // Figma media cells: the visual is XSmall (24, Icon 20) on one line, Small (32, Icon 28) over a Subtext.
-  const content = column.content ?? "text";
   switch (content) {
     case "avatar":
     case "photo":
@@ -1062,18 +849,17 @@ function cellOf<T>(column: TableColumn<T>, row: T, index: number, nest: Nest, da
       return <TableMedia caption={caption} bold={bold} media={cellVisual(content, Boolean(caption), media, label, nest, lead)}>{label}</TableMedia>;
     case "badge":
     case "tag": {
-      const items = (Array.isArray(value) ? value : [value]).map(textOf).filter(Boolean);
+      const items = tableCellItems(value);
       return content === "badge"
         ? <TableBadges>{items.map((item, at) => nest("Badge", <Badge key={item} size="medium" theme="neutral" background="subtle" leadingIcon={false}>{item}</Badge>, items.length > 1 ? at : undefined))}</TableBadges>
         : <TableTags>{items.map((item, at) => nest("Tag", <Tag key={item}>{item}</Tag>, items.length > 1 ? at : undefined))}</TableTags>;
     }
     case "trend": {
       if (!label) return null;
-      const number = Number.parseFloat(label.replace(/[^\d.+-]/g, ""));
-      return nest("Badge", trendBadge(label.trim().startsWith("-") || number < 0 ? "down" : number > 0 ? "up" : "neutral", label));
+      return nest("Badge", trendBadge(tableTrendOf(label), label));
     }
     case "progress":
-      return nest("Progress-Bar", <ProgressBar value={Math.max(0, Math.min(100, Number(value) || 0))} label aria-label={name} />);
+      return nest("Progress-Bar", <ProgressBar value={tableProgressValue(value)} label aria-label={name} />);
     case "checkbox":
       return nest("Checkbox", <Checkbox defaultChecked={value === true} aria-label={name} />);
     case "toggle":

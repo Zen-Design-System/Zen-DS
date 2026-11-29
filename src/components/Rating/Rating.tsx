@@ -8,7 +8,7 @@ import "./rating.css";
 import "../Icon/core";
 import { useNested, type NestedOverrides } from "../_shared/nested";
 import { dataAttributes } from "../_shared/data-attributes";
-import { opinionScaleOptions, ratingDisplayModel, ratingSizeKey, ratingStars, type OpinionEmotion, type RatingSize, type RatingTheme } from "./model";
+import { npsScaleScores, opinionScaleOptions, ratingDisplayModel, ratingSizeKey, ratingStars, type OpinionEmotion, type RatingSize, type RatingTheme } from "./model";
 
 export { opinionEmotions, ratingSizes, ratingThemes, type OpinionEmotion, type RatingSize, type RatingTheme } from "./model";
 
@@ -180,8 +180,8 @@ export function NpsScale({ scale = 10, value, onValueChange, onChange, lowLabel:
   return (
     <div {...dataAttributes(rest)} ref={ref} className={["zen-nps-scale", className].filter(Boolean).join(" ")} data-scale={scale} style={{ "--zen-nps-count": scale + 1 } as CSSProperties}>
       <div className="zen-nps-scale__numbers" role="group" aria-label={ariaLabel}>
-        {Array.from({ length: scale + 1 }, (_, n) => (
-          nest("Chip", <Chip key={n} variant="number-only" size="small" level="secondary" selected={current === n} aria-pressed={current === n} onClick={() => { setCurrent(n); onValueChange?.(n); onChange?.(n); }}>{n}</Chip>, n)
+        {npsScaleScores(scale, current).map(({ score: n, selected }) => (
+          nest("Chip", <Chip key={n} variant="number-only" size="small" level="secondary" selected={selected} aria-pressed={selected} onClick={() => { setCurrent(n); onValueChange?.(n); onChange?.(n); }}>{n}</Chip>, n)
         ))}
       </div>
       <div className={`zen-nps-scale__labels ${typographyStyles["Caption/Regular"]}`} aria-hidden="true"><span className="zen-nps-scale__label" data-end="low" aria-hidden="true">{lowLabel}</span><span className="zen-nps-scale__label" data-end="high" aria-hidden="true">{highLabel}</span></div>

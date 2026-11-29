@@ -134,7 +134,7 @@ export function PlatformPhone({ children, device = "iphone", canvas = "default",
     ...(header || footer ? {} : { "--zen-app-shell-height": `${spec.height}px` }) } as CSSProperties;
   return (
     <div ref={fitRef} className="platform-phone-fit" data-snippet-unwrap style={{ width: Math.round(spec.width * scale), height: Math.round(spec.height * scale), "--platform-phone-radius": `${spec.radius}px` } as CSSProperties}>
-      {/* The bezel is its own layer, outside the screen's backdrop root (platform.css › PlatformPhone). */}
+      {/* The bezel is its own layer, outside the screen's backdrop root and above the screen (platform.css › PlatformPhone). */}
       <span className="platform-phone-fit__bezel" style={frame} aria-hidden="true" data-snippet-skip />
       <div className={["platform-phone", className].filter(Boolean).join(" ")} data-snippet-unwrap data-device={device} data-canvas={canvas} data-typography={presented.typography ?? typography} data-density={presented.density ?? density} data-breakpoint="mobile" data-footer={footer ? "true" : undefined} data-header-overlay={headerOverlay && header ? "true" : undefined} data-zen-overlay-root="" style={vars} role="group" aria-label={`${label} (${spec.label}, ${spec.width}×${spec.height})`}>
         <ZenContext value={phoneZen}>

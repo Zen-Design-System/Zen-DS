@@ -1,9 +1,7 @@
 import { createContext, useContext } from "react";
+import type { AppShellLayout } from "./model";
 
-/** `desktop`: the pattern's desktop structure (the shell is 1024px or wider) · `drawer`: narrower, without mobile parts:
- *  the header with a menu button, the Sidebar in a modal drawer · `mobile`: narrower, with mobile parts (phones and iPad
- *  portrait): Pattern/AppShell/Mobile. */
-export type AppShellLayout = "desktop" | "drawer" | "mobile";
+export type { AppShellLayout } from "./model";
 
 export interface AppShellContextValue {
   /** Which structure the shell draws now. */

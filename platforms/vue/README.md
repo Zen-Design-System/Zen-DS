@@ -28,7 +28,9 @@ import { Button, Stack } from "@zen-ds/vue";
 </template>
 ```
 
-Vue 3.5+ is a peer dependency. Wave 1 ships today (`waves.json`); the rest of the library follows in later waves.
+Vue 3.5+ is a peer dependency. Waves 1–3 are in the package (`waves.json`): every component of the plan's 61 folders
+but ColorField. Components made after the plan (Calendar, Schedule, Timeline, PropertyField, SheetTable…) are React only
+for now.
 
 ## The package build
 
@@ -67,6 +69,7 @@ request; a `vue-vX.Y.Z` tag publishes (`.github/workflows/release.yml`, job `pub
 | `className`, `style` | `class`, `style` (merged with the component's own) |
 | `ref` to the root element | a template ref's `$el` |
 | `as={RouterLink}` | `:as="RouterLink"` |
+| hooks (`useToast`, `useFormState`, `useAnchoredPosition`, `useExclusivePopover`, `useIconTooltip`) | composables of the same name and arguments, called in `setup` |
 
 Prop names stay the same (`theme`, `level`, `leadingIcon`; templates may write them kebab-case). Deprecated aliases
 (`variant`, `color`, `leftIcon`, `onChange` beside `onCheckedChange`) and Zen Studio's `overrides` are not ported. A
@@ -82,15 +85,21 @@ data object an app keeps in a ref (`UploaderFile`, a tab, a crumb, an action) ta
 - **W1 (P3):** the 23 stateless folders, 41 of 41 with MetricCard and ToggleListItem, which waited for Card and Toggle.
 - **W2 (P4, 2026-11-28):** the 24 light folders, 36 components ready. ZenProvider gives the token modes, labels and
   locale (`useZen`, `useZenLabels`, `useZenLocale`); value controls share `_shared/controllable.ts`; liquid glass
-  (`_shared/liquid-glass.ts`) draws through the core's `attachGlass`, as React's does.
-  - Waiting for wave 3 (`waits`): BottomSheet and SidePanel (Dialog's focus trap and overlay host), Search (InputField),
-    Pagination and PaginationItem (Chip, InputField), NpsScale (Chip).
-  - Props left for wave 3 (`notPorted`; an example that uses one counts as waiting, not as a failure): ZenProvider
-    `toastPlacement`, AiChatBubble `actions` (Tooltip), AiChatBlock `suggestions` (Chip), TopNavigation `titleMenu`
-    and an action's `menu` (Menu), Metric and MetricCard `hint` (Tooltip).
-  - Not yet in Vue: Segmented's switch to chips when a phone cuts its labels (a ChipGroup, after measuring); TabItem
-    children are read from their props, not their slots.
-- **W3 (P4):** the 14 heavy folders, Popover first.
+  (`_shared/liquid-glass.ts`) draws through the core's `attachGlass`, as React's does. What waited for wave 3 came with it
+  (BottomSheet, SidePanel, Search, Pagination, NpsScale, Segmented's chips on a phone, and the props that needed a
+  Tooltip, Chip, Toast or Menu). TabItem children are read from their props, not their slots.
+- **W3 (P4, 2026-11-29):** the 14 heavy folders plus ChipGroup, 97 components ready: Tooltip, Toast, Dialog,
+  BottomSheet, SidePanel, Popover, Menu, Input (the fields), Search, DatePicker, Form, Chip, ChipGroup, Pagination, Chart,
+  Chat, Table, Sidebar, AppShell. ColorField waits for ColorSwatch and ColorPicker, which are in no wave.
+  - Overlays draw nothing until they are mounted, as React's do, so the server HTML matches; `tests/vue-behaviour`
+    proves the open state (focus trap and restore, Escape, scroll lock, `inert`). The modal machinery is
+    `_shared/modal.ts` (`useModal`, `useOverlayHost`); light dismiss `_shared/layers.ts`; phone sheets
+    `_shared/phone-sheet.ts`.
+  - Known differences: an Advanced Chip with a list has a `span` root around its button, so its template ref's `$el`
+    is the span (React's ref is the button; a Menu around it still finds the button). A SidebarMenuItem takes nested
+    rows from child SidebarMenuItems only (React also takes an item array as children). `useFormState`'s bindings fit
+    the Vue fields: `field()` and `selectField()` give `onValueChange`, `dateField()` gives `onInput` (React:
+    `onChange`).
 
 ## In the docs' Code view
 

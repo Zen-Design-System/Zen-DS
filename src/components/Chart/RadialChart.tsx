@@ -2,7 +2,8 @@ import type { CSSProperties, ReactNode, Ref } from "react";
 import { useZenLabels } from "../_shared/zen-context";
 import { typographyStyles } from "../../tokens/typography.generated";
 import "./chart.css";
-import { ChartBlock, ChartLegend, ChartSummary, colourAt, formatOf, ringSize, signatureOf, staggerStyle, useChartId, useChartSelection, type ChartFormat, type ChartLegendPosition, type ChartPaletteName, type ChartRingSize, type ChartSlice } from "./chartCore";
+import { ChartBlock, ChartLegend, ChartSummary, useChartId, useChartSelection, type ChartFormat, type ChartLegendPosition, type ChartPaletteName, type ChartRingSize, type ChartSlice } from "./chartCore";
+import { radialChartModel } from "./charts";
 import { dataAttributes } from "../_shared/data-attributes";
 
 export interface RadialChartProps {
@@ -42,9 +43,6 @@ export interface RadialChartProps {
   palette?: ChartPaletteName;
 }
 
-/** Ring width and the gap between rings, in px (Figma Radial-Chart; Small is thinner so four rings still fit). */
-const RINGS = { small: { ring: 6, gap: 4 }, regular: { ring: 10, gap: 8 } };
-
 /**
  * Radial chart (ring gauges) in the shared chart language (docs/research/chart-family-spec-2026-10-12.md): concentric
  * 10px rings in palette order with round ends, each over a dotted Border/Neutral/Subtle track, and a centre figure
@@ -56,39 +54,30 @@ export function RadialChart({ data, max = 100, format, size = "medium", "aria-la
   const t = useZenLabels();
   const id = useChartId();
   const { active, setActive, onKeyDown } = useChartSelection(data.length, null);
-  const show = format !== undefined || currency ? formatOf(format, currency) : ((v: number) => `${Number.isFinite(v / max) ? Math.round((v / max) * 100) : 0}%`);
-  const { px, step } = ringSize(size);
-  const { ring: RING_PX, gap: GAP_PX } = step === "small" ? RINGS.small : RINGS.regular;
-  const k = 100 / px; // px → viewBox units
-  const rings = data.map((d, i) => ({ d, i, colour: colourAt(d, i, palette), r: 50 - k * (RING_PX / 2 + i * (RING_PX + GAP_PX)), share: Number.isFinite(d.value / max) ? Math.max(0, Math.min(100, (d.value / max) * 100)) : 0 }));
-  const current = active === null ? undefined : rings[active];
-  const lead = rings[0];
-  const summary = !lead ? t.noData : current
-    ? `${current.d.label}: ${show(current.d.value)} (${t.chartPoint(current.i + 1, data.length)})`
-    : rings.map((ring) => `${ring.d.label} ${show(ring.d.value)}`).join(", ");
-  const legend = showLegend ? <ChartLegend items={rings.map((ring) => ({ id: ring.d.id, label: ring.d.label, color: ring.colour }))} /> : undefined;
+  const radial = radialChartModel<ReactNode>({ data, max, format, currency, size, value, label, showLegend, palette }, active, t);
+  const legend = radial.legend ? <ChartLegend items={radial.legend} /> : undefined;
   return (
     <ChartBlock {...dataAttributes(rest)} ref={ref} kind="radial" legend={legend} position={legendPosition} className="zen-chart-round" palette={palette}>
-      <div className={["zen-chart", "zen-chart--round", className].filter(Boolean).join(" ")} data-kind="radial" data-size={step} data-animate={animate ? undefined : "false"} style={{ "--zen-chart-size": `calc(${px}px + var(--zen-chart-grow, 0px))` } as CSSProperties}>
+      <div className={["zen-chart", "zen-chart--round", className].filter(Boolean).join(" ")} data-kind="radial" data-size={radial.step} data-animate={animate ? undefined : "false"} style={radial.style as CSSProperties}>
         <div className="zen-chart__round" role="group" aria-roledescription="chart" aria-label={ariaLabel} aria-describedby={`${id}-summary`} tabIndex={0}
           onKeyDown={onKeyDown} onBlur={() => setActive(null)} onPointerLeave={(event) => { if (!event.currentTarget.contains(document.activeElement)) setActive(null); }}
-          data-picked={current ? "true" : undefined}>
-          <svg className="zen-chart__ring-svg" viewBox="0 0 100 100" aria-hidden="true" key={signatureOf(data.map((d) => d.value))}>
+          data-picked={radial.picked ? "true" : undefined}>
+          <svg className="zen-chart__ring-svg" viewBox="0 0 100 100" aria-hidden="true" key={radial.signature}>
             <g transform="rotate(-90 50 50)">
-              {rings.map((ring) => <circle key={`t-${ring.d.id}`} className="zen-chart__track" cx="50" cy="50" r={ring.r} strokeWidth={k * 2} style={{ strokeDasharray: `0 ${k * 6}` }} />)}
-              {rings.filter((ring) => ring.share > 0).map((ring) => (
-                <circle key={ring.d.id} className="zen-chart__arc" cx="50" cy="50" r={ring.r} strokeWidth={k * RING_PX} pathLength={100}
-                  data-active={ring.i === active ? "true" : undefined}
-                  style={staggerStyle(ring.i, { stroke: ring.colour, strokeDasharray: `${ring.share} ${100 - ring.share + 1}` })}
-                  onPointerEnter={() => setActive(ring.i)} />
+              {radial.tracks.map((track) => <circle key={`t-${track.id}`} className="zen-chart__track" cx="50" cy="50" r={track.r} strokeWidth={track.strokeWidth} style={track.style} />)}
+              {radial.arcs.map((arc) => (
+                <circle key={arc.id} className="zen-chart__arc" cx="50" cy="50" r={arc.r} strokeWidth={arc.strokeWidth} pathLength={100}
+                  data-active={arc.active ? "true" : undefined}
+                  style={arc.style as CSSProperties}
+                  onPointerEnter={() => setActive(arc.index)} />
               ))}
             </g>
           </svg>
           <span className="zen-chart__centre" aria-hidden="true">
-            <span className={`zen-chart__centre-value ${typographyStyles[step === "small" ? "Body/Base/Bold" : step === "xlarge" ? "Display/4" : "Heading/4"]}`}>{current ? show(current.d.value) : value ?? (lead ? show(lead.d.value) : "")}</span>
-            {step !== "small" ? <span className={`zen-chart__centre-label ${typographyStyles["Caption/Regular"]}`}>{current ? current.d.label : label ?? lead?.d.label}</span> : null}
+            <span className={`zen-chart__centre-value ${radial.figureClass}`}>{radial.figure}</span>
+            {radial.step !== "small" ? <span className={`zen-chart__centre-label ${typographyStyles["Caption/Regular"]}`}>{radial.caption}</span> : null}
           </span>
-          <ChartSummary id={`${id}-summary`}>{summary}</ChartSummary>
+          <ChartSummary id={`${id}-summary`}>{radial.summary}</ChartSummary>
         </div>
       </div>
     </ChartBlock>

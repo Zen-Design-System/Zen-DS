@@ -1,10 +1,10 @@
 // Behaviour parity of the Vue port (Code view P4, user 2026-11-28): one scenario renders the same screen with React and
 // with Vue, plays the same clicks and keys on each, and after every step compares the DOM and the events the screen
 // received. The SSR harness (tools/code-languages/vue-parity.mjs) compares first renders; this compares what happens next.
-import { createElement, type ReactElement } from "react";
+import { createElement, useState, type ReactElement } from "react";
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
-import { createApp, h, type VNode } from "vue";
+import { createApp, defineComponent, h, shallowRef, type PropType, type VNode } from "vue";
 import { userEvent } from "vitest/browser";
 import { canonicalIds, serialize, type CanonicalNode } from "../../tools/code-languages/canonical-html.mjs";
 import { ZenProvider as ReactZenProvider } from "../../src/index";
@@ -14,15 +14,40 @@ import { ZenProvider as VueZenProvider } from "../../platforms/vue/src/index";
 export type Record = (event: string, ...args: unknown[]) => void;
 
 /**
- * One user action. `click` and `upload` act on the `nth` element (from 0) that matches the selector inside the screen;
- * `press` sends keys to the focused element (Vitest's keyboard syntax: `{ArrowRight}`, `{Shift>}{Enter}{/Shift}`, text).
- * A scenario focuses with a click or `{Tab}`, never with element.focus(): what `:focus-visible` (and so a tooltip on
- * keyboard focus) sees then depends only on the scenario's own steps.
+ * One user action. `click`, `hover` and `upload` act on the `nth` element (from 0) that matches the selector inside the
+ * screen, or in what the screen portalled into <body>; `press` sends keys to the focused element (Vitest's keyboard
+ * syntax: `{ArrowRight}`, `{Shift>}{Enter}{/Shift}`, text); `wait` lets timers run (a hover tooltip's delay, a toast's
+ * timeout). A scenario focuses with a click or `{Tab}`, never with element.focus(): what `:focus-visible` (and so a
+ * tooltip on keyboard focus) sees then depends only on the scenario's own steps. After a click the pointer moves away;
+ * after a hover it stays.
  */
 export type Step =
   | { click: string; nth?: number }
+  | { hover: string; nth?: number }
   | { press: string }
-  | { upload: string; files: string[]; nth?: number };
+  | { upload: string; files: string[]; nth?: number }
+  | { wait: number };
+
+/** State a scenario's screen keeps (a controlled component's parent), the same in both libraries. */
+function ReactState<T>({ initial, render }: { initial: T; render: (value: T, set: (next: T) => void) => ReactElement }) {
+  const [value, setValue] = useState(initial);
+  return render(value, setValue);
+}
+export const reactState = <T,>(initial: T, render: (value: T, set: (next: T) => void) => ReactElement) =>
+  createElement(ReactState as (props: { initial: T; render: typeof render }) => ReactElement, { initial, render });
+
+const VueState = defineComponent({
+  props: {
+    initial: { type: null as unknown as PropType<unknown> },
+    render: { type: Function as PropType<(value: unknown, set: (next: unknown) => void) => VNode>, required: true },
+  },
+  setup(props) {
+    const value = shallowRef(props.initial);
+    return () => props.render(value.value, (next) => { value.value = next; });
+  },
+});
+export const vueState = <T,>(initial: T, render: (value: T, set: (next: T) => void) => VNode) =>
+  h(VueState, { initial, render: render as (value: unknown, set: (next: unknown) => void) => VNode });
 
 export interface Scenario {
   name: string;
@@ -36,9 +61,12 @@ let parking: HTMLElement | undefined;
 function park() {
   if (!parking?.isConnected) {
     parking = document.createElement("div");
-    parking.setAttribute("style", "position: fixed; right: 0; bottom: 0; width: 8px; height: 8px");
+    // Above the scrim a modal lays over the page.
+    parking.setAttribute("style", "position: fixed; right: 0; bottom: 0; width: 8px; height: 8px; z-index: 2147483647");
     document.body.append(parking);
   }
+  // An open modal makes the rest of the page inert, this spot too: the pointer then stays where the click left it.
+  if (parking.closest("[inert]")) return;
   return userEvent.hover(parking);
 }
 
@@ -61,8 +89,11 @@ export function describeValue(value: unknown): string {
 
 export function describeStep(step: Step) {
   if ("press" in step) return `press ${step.press}`;
-  const at = `${step.nth ? `${step.nth + 1}th ` : ""}${"click" in step ? step.click : step.upload}`;
-  return "click" in step ? `click ${at}` : `upload ${step.files.join(", ")} to ${at}`;
+  if ("wait" in step) return `wait ${step.wait} ms`;
+  const at = (selector: string) => `${step.nth ? `${step.nth + 1}th ` : ""}${selector}`;
+  if ("click" in step) return `click ${at(step.click)}`;
+  if ("hover" in step) return `hover ${at(step.hover)}`;
+  return `upload ${step.files.join(", ")} to ${at(step.upload)}`;
 }
 
 /**
@@ -107,16 +138,20 @@ function snapshot(host: HTMLElement, before: Set<Element>, events: string[]) {
   return [...serialize(tree), `— focus: ${focus}`, `— events: ${events.length ? events.join(" · ") : "none"}`].join("\n");
 }
 
-function find(host: HTMLElement, selector: string, nth = 0) {
-  const element = host.querySelectorAll<HTMLElement>(selector)[nth];
+/** The screen first, then what it portalled (a menu's items, a dialog's buttons). */
+function find(host: HTMLElement, before: Set<Element>, selector: string, nth = 0) {
+  const roots = [host, ...[...document.body.children].filter((element) => element !== host && element !== parking && !before.has(element))];
+  const element = roots.flatMap((root) => [...root.querySelectorAll<HTMLElement>(selector)])[nth];
   if (!element) throw new Error(`No ${nth ? `${nth + 1}th ` : ""}element matches ${selector}`);
   return element;
 }
 
-async function perform(host: HTMLElement, step: Step) {
+async function perform(host: HTMLElement, before: Set<Element>, step: Step) {
   if ("press" in step) return userEvent.keyboard(step.press);
-  if ("upload" in step) return userEvent.upload(find(host, step.upload, step.nth), step.files.map((name) => new File(["Zen"], name, { type: "text/plain" })));
-  await userEvent.click(find(host, step.click, step.nth));
+  if ("wait" in step) return new Promise<void>((resolve) => setTimeout(resolve, step.wait));
+  if ("upload" in step) return userEvent.upload(find(host, before, step.upload, step.nth), step.files.map((name) => new File(["Zen"], name, { type: "text/plain" })));
+  if ("hover" in step) return userEvent.hover(find(host, before, step.hover, step.nth));
+  await userEvent.click(find(host, before, step.click, step.nth));
   await park();
 }
 
@@ -147,7 +182,7 @@ export async function play(scenario: Scenario, side: "react" | "vue") {
     await settle();
     snapshots.push(snapshot(host, before, events.splice(0)));
     for (const step of scenario.steps) {
-      await perform(host, step);
+      await perform(host, before, step);
       await settle();
       snapshots.push(snapshot(host, before, events.splice(0)));
     }

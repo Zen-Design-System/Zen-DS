@@ -19,21 +19,14 @@ import { useIsomorphicLayoutEffect } from "../_shared/use-isomorphic-layout-effe
 import { useStableCallback } from "../_shared/use-stable-callback";
 import { useMergedRefs } from "../_shared/merge-refs";
 import { AppShellChromeContext, AppShellContext, type AppShellChrome, type AppShellContextValue, type AppShellLayout } from "./context";
+import {
+  appShellChromePhone, appShellDrawerNavigates, appShellGridParts, appShellGuessedDesktop, appShellLayoutOf, appShellOnPhone, appShellRootAttributes, appShellSidebarBeside,
+  appShellSidePanelDocked, appShellStartCollapsed, appShellStyleVars, appShellToggle, appShellTopNavigationType, observeElementSize, startHideOnScroll,
+  type AppShellBand, type AppShellCollapse, type AppShellMobileTop, type AppShellPattern,
+} from "./model";
 
 export { useAppShell, type AppShellContextValue, type AppShellLayout } from "./context";
-
-/** Figma Pattern/AppShell/Desktop Layout (16258:1857). */
-export const appShellPatterns = ["sidebar", "list-detail", "top-bar", "workspace", "docs", "focus", "grid"] as const;
-export type AppShellPattern = (typeof appShellPatterns)[number];
-/** Figma Pattern/AppShell/Desktop Collapse: where the Sidebar's collapse toggle sits. */
-export const appShellCollapses = ["header", "sidebar", "none"] as const;
-export type AppShellCollapse = (typeof appShellCollapses)[number];
-/** Figma Pattern/AppShell/Mobile Top (16261:136204). */
-export const appShellMobileTops = ["bar", "band", "band-sheet", "media"] as const;
-export type AppShellMobileTop = (typeof appShellMobileTops)[number];
-/** The band's fill (Top=Band, Band-Sheet): Figma's Stage / Band fill on ◇ Master-Layout · Example (D1, E2, E1, D5). */
-export const appShellBands = ["subtle", "pale", "soft", "accent"] as const;
-export type AppShellBand = (typeof appShellBands)[number];
+export { appShellBands, appShellCollapses, appShellMobileTops, appShellPatterns, type AppShellBand, type AppShellCollapse, type AppShellMobileTop, type AppShellPattern } from "./model";
 
 export interface AppShellProps extends Omit<HTMLAttributes<HTMLDivElement>, "children"> {
   /**
@@ -137,86 +130,35 @@ export interface AppShellProps extends Omit<HTMLAttributes<HTMLDivElement>, "chi
   ref?: Ref<HTMLDivElement>;
 }
 
-/** Below this width the shell leaves the desktop structure (the Tablet and Mobile breakpoints; iPad portrait is 744). */
-const DESKTOP_MIN_WIDTH = 1024;
-/** The Tablet breakpoint: the least room the page keeps beside a docked side panel. */
-const TABLET_MIN_WIDTH = 744;
-/** Figma Side-Panel Size=Small, assumed until the docked panel has been measured once. */
-const SIDE_PANEL_DEFAULT_WIDTH = 360;
 const DRAWER_SHELL = { drawer: true };
-/** The patterns that keep the Sidebar beside the page; the others put the header across the top. */
-const SIDEBAR_PATTERNS = new Set<AppShellPattern>(["sidebar", "list-detail", "grid"]);
-/** Figma's TopNavigation type for each mobile Top, when the screen's own TopNavigation sets none. */
-const TOP_NAV_TYPE: Record<Exclude<AppShellMobileTop, "bar">, TopNavigationProps["type"]> = { band: "transparent", "band-sheet": "transparent", media: "liquid-overlay" };
-/**
- * The Bar's TopNavigation takes the canvas's twin (Figma theme pairing, Theme-01…08; screen-rules §1): Canvas/Default ↔
- * Surface/Alt (Type=Alt), Canvas/Alt ↔ Surface/Default (Type=Default), Canvas/Flat ↔ Surface/Flat, which Top-Navigation
- * has no type for: a Default bar, repainted Surface/Flat in app-shell.css, as Figma screens override it by variable.
- */
-const BAR_TYPE: Record<NonNullable<AppShellProps["canvas"]>, TopNavigationProps["type"]> = { default: "alt", alt: "default", flat: "default" };
 
 /**
  * An element's border-box size on one axis in CSS px, kept current by a ResizeObserver: 0 without the element; a hidden
- * element keeps the last size. The layout size (offsetWidth), not the rendered one: inside a scaled preview (a CSS
- * transform, such as a zoomed design canvas) the shell still lays out at its own width and must pick the same layout.
+ * element keeps the last size (the core's observeElementSize).
  */
 function useElementSize(element: HTMLElement | null, axis: "width" | "height"): number {
   const [size, setSize] = useState(0);
   useIsomorphicLayoutEffect(() => {
     if (!element) { setSize(0); return undefined; }
-    const read = () => { const value = axis === "width" ? element.offsetWidth : element.offsetHeight; if (value > 0) setSize(value); };
-    read();
-    if (typeof ResizeObserver === "undefined") return undefined;
-    // After a resize the observer's own border box: reading offsetWidth there laid the page out again whenever another
-    // callback had written a style first (3.3 s on the App Shell board, 2026-10-25). Rounded as offsetWidth is.
-    const observer = new ResizeObserver((entries) => {
-      const box = entries[entries.length - 1]?.borderBoxSize?.[0];
-      if (!box) { read(); return; }
-      const value = Math.round(axis === "width" ? box.inlineSize : box.blockSize);
-      if (value > 0) setSize(value);
-    });
-    observer.observe(element);
-    return () => observer.disconnect();
+    return observeElementSize(element, axis, setSize);
   }, [element, axis]);
   return size;
 }
 
-/**
- * On phones the floating actions hide while the page scrolls down and come back on a scroll up, so they never cover a
- * row's controls mid-scroll. Whatever scrolls the shell (the window or an ancestor) counts; a scroll inside the shell's
- * own parts (a list, a panel) does not.
- */
+/** On phones the floating actions hide while the page scrolls down and come back on a scroll up (the core's startHideOnScroll). */
 function useHideOnScroll(root: HTMLElement | null, enabled: boolean): boolean {
   const [hidden, setHidden] = useState(false);
   useEffect(() => {
     if (!enabled || !root) { setHidden(false); return undefined; }
-    const last = new WeakMap<object, number>();
-    const onScroll = (event: Event) => {
-      const target = event.target;
-      const scroller = target instanceof Element ? target : document.scrollingElement;
-      if (!scroller || !(scroller === document.scrollingElement || scroller.contains(root))) return;
-      const top = scroller.scrollTop;
-      const before = last.get(scroller) ?? top;
-      last.set(scroller, top);
-      if (top <= 0) setHidden(false);
-      else if (top - before > 4) setHidden(true);
-      else if (before - top > 4) setHidden(false);
-    };
-    document.addEventListener("scroll", onScroll, { capture: true, passive: true });
-    return () => document.removeEventListener("scroll", onScroll, { capture: true });
+    return startHideOnScroll(root, setHidden);
   }, [root, enabled]);
   return hidden;
 }
 
 /** Before the shell has been measured (server render): the provider's breakpoint, then the viewport. */
 function useGuessedDesktop(): boolean {
-  const breakpoint = useZen()?.breakpoint;
-  if (breakpoint) return breakpoint === "desktop";
-  return !(typeof window !== "undefined" && window.matchMedia?.("(max-width: 1023.98px)").matches);
+  return appShellGuessedDesktop(useZen()?.breakpoint);
 }
-
-/** A choice in the drawer that navigates: a link, a Sidebar row or a Sidebar footer row (not a group, a menu trigger, a section title or the workspace rail). */
-const NAVIGATION_TARGET = "a[href], button.zen-sidebar__item, .zen-sidebar__footer-content > button";
 
 /**
  * The frame of an app, built on Figma's AppShell patterns (◇ Master-Layout 16254:1057): Pattern/AppShell/Desktop
@@ -289,15 +231,13 @@ export function AppShell({
   // Layout: from 1024px the pattern's desktop structure; narrower, Pattern/AppShell/Mobile when the screen has a mobile
   // part (phones and iPad portrait, the user's call 2026-10-18), else the header with the Sidebar in a drawer.
   const mobileParts = Boolean(topNavigation || bottomNavigation || actionBar || hero || backdrop);
-  const wide = shellWidth ? shellWidth >= DESKTOP_MIN_WIDTH : guessedDesktop;
-  const autoLayout: AppShellLayout = wide ? "desktop" : mobileParts ? "mobile" : "drawer";
-  const layout: AppShellLayout = layoutProp === "auto" ? autoLayout : layoutProp === "mobile" && !mobileParts ? "drawer" : layoutProp;
+  const layout: AppShellLayout = appShellLayoutOf({ layout: layoutProp, shellWidth, guessedDesktop, mobileParts });
   const desktop = layout === "desktop";
   const mobile = layout === "mobile";
-  const sidebarBeside = desktop && Boolean(sidebar) && SIDEBAR_PATTERNS.has(pattern);
+  const sidebarBeside = desktop && Boolean(sidebar) && appShellSidebarBeside(pattern);
   const bannerHeight = useElementSize(banner ? bannerEl : null, "height");
   const headerHeight = useElementSize(header && !mobile ? headerEl : null, "height");
-  const phone = zenBreakpoint === "mobile" || rootEl?.closest("[data-breakpoint]")?.getAttribute("data-breakpoint") === "mobile";
+  const phone = appShellOnPhone(zenBreakpoint, rootEl);
   const floatingHidden = useHideOnScroll(rootEl, Boolean(floatingActions) && phone);
   const sidebarWidth = useElementSize(sidebarBeside ? sidebarEl : null, "width");
 
@@ -319,7 +259,7 @@ export function AppShell({
   const ownCollapse = Boolean(rail?.owns);
   const canCollapse = rail ? rail.canCollapse : Boolean(sidebar);
   // List-Detail starts on the rail (Figma Sidebar Expand=No) unless told otherwise.
-  const startCollapsed = defaultSidebarCollapsed ?? (pattern === "list-detail" ? true : Boolean(rail?.collapsed));
+  const startCollapsed = appShellStartCollapsed(defaultSidebarCollapsed, pattern, rail?.collapsed);
   const [innerCollapsed, setInnerCollapsed] = useState(startCollapsed);
   // The Sidebar's own `collapsed` is where an uncontrolled shell starts, and a change to it (the code edited, Zen
   // Studio's Collapsed toggle) moves the rail too; the toggle and setSidebarCollapsed still change it in between.
@@ -361,9 +301,7 @@ export function AppShell({
     mainRef.current?.focus({ preventScroll: true });
   }, [open]);
   const onDrawerClick = (event: ReactMouseEvent<HTMLDivElement>) => {
-    const choice = (event.target as HTMLElement).closest<HTMLElement>(NAVIGATION_TARGET);
-    if (!choice || !event.currentTarget.contains(choice) || choice.closest(".zen-sidebar__workspace-rail")) return;
-    if (choice.matches(":disabled, [aria-disabled='true'], [aria-expanded], [aria-haspopup]")) return;
+    if (!appShellDrawerNavigates(event.target, event.currentTarget)) return;
     focusMainAfterClose.current = true;
     setNavOpen(false);
   };
@@ -379,8 +317,8 @@ export function AppShell({
   }), [layout, sidebarCollapsed, setSidebarCollapsed, open, setNavOpen]);
 
   // The header's top row starts with the collapse toggle (desktop, collapse="header") or the drawer's menu button.
-  const shellToggles = sidebarBeside && canCollapse && !ownCollapse;
-  const toggle: AppShellChrome["toggle"] = shellToggles && collapse === "header" ? "collapse" : layout === "drawer" && sidebar ? "menu" : null;
+  const { shellToggles, toggle } = appShellToggle({ sidebarBeside, canCollapse, ownCollapse, collapse, layout, hasSidebar: Boolean(sidebar) });
+  const grid = appShellGridParts(pattern);
   const chrome = useMemo<AppShellChrome>(() => ({
     toggle,
     sidebarCollapsed,
@@ -389,10 +327,10 @@ export function AppShell({
     navOpen: open,
     openNav: () => setNavOpen(true),
     registerHeader: setHeaderEl,
-    phone: layout === "drawer" && shellWidth > 0 && shellWidth < TABLET_MIN_WIDTH,
-    headerTheme: pattern === "grid" ? "border-divider" : undefined,
-    headerDensity: pattern === "grid" ? "small" : undefined,
-  }), [toggle, sidebarCollapsed, setSidebarCollapsed, sidebarId, open, setNavOpen, layout, shellWidth, pattern]);
+    phone: appShellChromePhone(layout, shellWidth),
+    headerTheme: grid.headerTheme,
+    headerDensity: grid.headerDensity,
+  }), [toggle, sidebarCollapsed, setSidebarCollapsed, sidebarId, open, setNavOpen, layout, shellWidth, grid.headerTheme, grid.headerDensity]);
   // Sidebar reads these through SidebarShellContext, so a Sidebar wrapped in an app component follows the rail too. The
   // drawer always shows the whole navigation: never the rail, and no collapse control inside a modal.
   const inlineShell = useMemo<SidebarShellState>(() => ({
@@ -400,9 +338,9 @@ export function AppShell({
     expand: canCollapse && !ownCollapse ? () => setSidebarCollapsed(false) : undefined,
     toggleHere: shellToggles && collapse === "sidebar" ? setSidebarCollapsed : undefined,
     register,
-    theme: pattern === "grid" ? "border" : undefined,
-    density: pattern === "grid" ? "small" : undefined,
-  }), [canCollapse, ownCollapse, sidebarCollapsed, setSidebarCollapsed, shellToggles, collapse, register, pattern]);
+    theme: grid.sidebarTheme,
+    density: grid.sidebarDensity,
+  }), [canCollapse, ownCollapse, sidebarCollapsed, setSidebarCollapsed, shellToggles, collapse, register, grid.sidebarTheme, grid.sidebarDensity]);
 
   // The side panel docks beside the page (Figma Side-Panel Type=Standard) only while the page keeps a Tablet width next
   // to it; otherwise a SidePanel opens as the modal panel (Type=Modal) and anything else stacks under the page.
@@ -411,11 +349,11 @@ export function AppShell({
   const [lastSidePanelWidth, setLastSidePanelWidth] = useState(0);
   if (measuredSidePanel > 0 && measuredSidePanel !== lastSidePanelWidth) setLastSidePanelWidth(measuredSidePanel);
   const sidePanelWidth = measuredSidePanel > 0 ? measuredSidePanel : lastSidePanelWidth;
-  const sidePanelDocked = desktop && (!shellWidth || shellWidth - sidebarWidth - (sidePanelWidth || SIDE_PANEL_DEFAULT_WIDTH) >= TABLET_MIN_WIDTH);
+  const sidePanelDocked = appShellSidePanelDocked({ desktop, shellWidth, sidebarWidth, sidePanelWidth });
 
   // The banner's height offsets the sticky parts under it; on the patterns with the header across the top, the panes
   // stick under the header too.
-  const shellStyle = { ...style, "--zen-app-shell-banner-height": `${bannerHeight}px`, "--zen-app-shell-header-height": `${headerHeight}px` } as CSSProperties;
+  const shellStyle = { ...style, ...appShellStyleVars(bannerHeight, headerHeight) } as CSSProperties;
   const skip = <VisuallyHidden as="a" href={`#${mainId}`} focusable onClick={(event) => { event.preventDefault(); mainRef.current?.focus(); }}>{t.skipToContent}</VisuallyHidden>;
   const bannerPart = banner ? <div ref={setBannerEl} className="zen-app-shell__banner">{banner}</div> : null;
   const sidePanelPart = sidePanel && sidePanelDocked ? <div ref={setSidePanelEl} className="zen-app-shell__side-panel">{sidePanel}</div> : null;
@@ -431,7 +369,7 @@ export function AppShell({
     // Pattern/AppShell/Mobile: Top (Bar · Band · Band-Sheet · Media) over the Body, then the Bottom (Tab-Bar · Floating ·
     // Actions); the TopNavigation takes Figma's type for the Top unless it sets its own.
     const topNav = isValidElement<TopNavigationProps>(topNavigation) && topNavigation.props.type === undefined
-      ? cloneElement(topNavigation as ReactElement<TopNavigationProps>, { type: band === "accent" && (mobileTop === "band" || mobileTop === "band-sheet") ? "transparent-on-color" : mobileTop === "bar" ? BAR_TYPE[canvas] : TOP_NAV_TYPE[mobileTop] })
+      ? cloneElement(topNavigation as ReactElement<TopNavigationProps>, { type: appShellTopNavigationType({ mobileTop, band, canvas }) })
       : topNavigation;
     const top = topNav ? <div className="zen-app-shell__top-nav">{nest.slot(topNav)}</div> : null;
     const body = <main ref={mainRef} id={mainId} className="zen-app-shell__body" tabIndex={-1}>{nest.slot(children)}</main>;
@@ -467,7 +405,7 @@ export function AppShell({
     );
     // Narrow (drawer): the panes stack around the page, in reading order.
     const stackedPanes = !desktop;
-    frame = desktop && SIDEBAR_PATTERNS.has(pattern) ? (
+    frame = desktop && appShellSidebarBeside(pattern) ? (
       <div className="zen-app-shell__frame">
         {sidebarBeside ? <div ref={setSidebarEl} id={sidebarId} className="zen-app-shell__sidebar"><SidebarShellContext value={inlineShell}>{sidebar}</SidebarShellContext></div> : null}
         {pattern === "list-detail" ? pane(leadingPane, "leading") : null}
@@ -499,9 +437,7 @@ export function AppShell({
     <AppShellContext value={context}>
       <AppShellChromeContext value={chrome}>
         <div {...rest} ref={rootRef} className={["zen-app-shell", className].filter(Boolean).join(" ")} style={shellStyle}
-          data-canvas={canvas} data-layout={layout} data-pattern={mobile ? undefined : pattern} data-top={mobile ? mobileTop : undefined}
-          data-band={mobile && (mobileTop === "band" || mobileTop === "band-sheet") && band !== "subtle" ? band : undefined}
-          data-bottom={mobile ? (actionBar ? "actions" : bottomNavigation ? "navigation" : "none") : undefined} inert={open || undefined}>
+          {...appShellRootAttributes({ canvas, layout, pattern, mobileTop, band, actionBar: Boolean(actionBar), bottomNavigation: Boolean(bottomNavigation) })} inert={open || undefined}>
           {skip}
           {bannerPart}
           {phoneSearches(frame)}

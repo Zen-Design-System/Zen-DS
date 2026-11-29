@@ -2,7 +2,8 @@ import type { CSSProperties, ReactNode, Ref } from "react";
 import { useZenLabels } from "../_shared/zen-context";
 import { typographyStyles } from "../../tokens/typography.generated";
 import "./chart.css";
-import { ChartBlock, ChartSummary, formatOf, signatureOf, staggerStyle, useChartId, useChartSelection, type ChartFormat, type ChartPoint } from "./chartCore";
+import { ChartBlock, ChartSummary, formatOf, useChartId, useChartSelection, type ChartFormat, type ChartPoint } from "./chartCore";
+import { barListModel } from "./charts";
 import { dataAttributes } from "../_shared/data-attributes";
 
 export interface BarListProps {
@@ -44,32 +45,29 @@ export function BarList({ data, headers, format: formatProp, currency, "aria-lab
   const t = useZenLabels();
   const id = useChartId();
   const { active, setActive, onKeyDown } = useChartSelection(data.length, initialIndex, "vertical");
-  const leader = Math.max(0, ...data.map((d) => d.value));
-  const share = (value: number) => (leader > 0 ? Math.max(0, Math.min(1, value / leader)) : 0);
-  const current = active === null ? undefined : data[active];
-  const summary = current ? `${current.label}: ${format(current.value)} (${t.chartPoint(active! + 1, data.length)})` : t.noData;
+  const list = barListModel({ data, format }, active, t);
   return (
     <ChartBlock {...dataAttributes(rest)} ref={ref} kind="bar-list">
       <div className={["zen-chart", "zen-chart--list", className].filter(Boolean).join(" ")} data-kind="bar-list" data-animate={animate ? undefined : "false"}>
-        <div className="zen-chart__list" style={{ "--zen-chart-count": data.length } as CSSProperties} role="group" aria-roledescription="chart" aria-label={ariaLabel} aria-describedby={`${id}-summary`} tabIndex={0} onKeyDown={onKeyDown}>
+        <div className="zen-chart__list" style={list.style as CSSProperties} role="group" aria-roledescription="chart" aria-label={ariaLabel} aria-describedby={`${id}-summary`} tabIndex={0} onKeyDown={onKeyDown}>
           {headers ? (
             <div className={`zen-chart__list-head ${typographyStyles["Caption/Medium"]}`} aria-hidden="true">
               <span>{headers.label}</span>
               <span>{headers.value}</span>
             </div>
           ) : null}
-          <div className="zen-chart__list-rows" key={signatureOf(data.map((d) => [d.label, d.value]))}>
-            {data.map((d, i) => (
-              <div key={d.label + i} className="zen-chart__list-row" data-active={i === active ? "true" : undefined} aria-hidden="true" onPointerEnter={() => setActive(i)} onClick={() => setActive(i)}>
+          <div className="zen-chart__list-rows" key={list.signature}>
+            {list.rows.map((row) => (
+              <div key={row.key} className="zen-chart__list-row" data-active={row.active ? "true" : undefined} aria-hidden="true" onPointerEnter={() => setActive(row.index)} onClick={() => setActive(row.index)}>
                 <span className="zen-chart__list-track">
-                  <span className="zen-chart__list-bar" style={staggerStyle(i, { "--zen-chart-share": share(d.value) } as CSSProperties)} />
-                  <span className={`zen-chart__list-name ${typographyStyles["Body/Small/Medium"]}`}>{d.label}</span>
+                  <span className="zen-chart__list-bar" style={row.style as CSSProperties} />
+                  <span className={`zen-chart__list-name ${typographyStyles["Body/Small/Medium"]}`}>{row.label}</span>
                 </span>
-                <span className={`zen-chart__list-value ${typographyStyles["Body/Small/Medium"]}`}>{format(d.value)}</span>
+                <span className={`zen-chart__list-value ${typographyStyles["Body/Small/Medium"]}`}>{row.value}</span>
               </div>
             ))}
           </div>
-          <ChartSummary id={`${id}-summary`}>{summary}</ChartSummary>
+          <ChartSummary id={`${id}-summary`}>{list.summary}</ChartSummary>
         </div>
       </div>
     </ChartBlock>

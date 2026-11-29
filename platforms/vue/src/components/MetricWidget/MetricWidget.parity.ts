@@ -5,9 +5,12 @@ const trend = { direction: "positive", label: "9%", subLabel: "vs. August" };
 export default {
   Metric: {
     base: { label: "Revenue", value: "$1,680.68", trend },
-    notPorted: { hint: "an info icon in a Tooltip: Tooltip comes with wave 3 (P4)" },
     slots: ["action", "custom"],
     cases: [
+      { variant: "title-highlight", hint: "Paid invoices, after refunds", $label: "a hint after the title" },
+      { variant: "title-highlight", size: "sm", metricColor: true, hint: "Paid invoices, after refunds", $label: "a hint after the Caption label" },
+      { variant: "title-highlight", size: "xs", hint: { $: "span", children: "Net of refunds" }, $label: "a node hint: named by the locale" },
+      { hint: "Icon-Highlight draws no hint", $label: "icon-highlight: no hint" },
       { trend: { direction: "negative", label: "-21%", subLabel: "vs. last week" } },
       { trend: { direction: "normal", label: "Same as August" } },
       { trend: { direction: "positive", label: "+9% vs. August" }, $label: "a one-string label split into badge and Sub-Label" },
@@ -26,9 +29,11 @@ export default {
   },
   MetricCard: {
     base: { label: "Revenue", value: "$1,680.68", trend },
-    notPorted: { hint: "an info icon in a Tooltip: Tooltip comes with wave 3 (P4)" },
     slots: ["action", "custom", "footer"],
     cases: [
+      { hint: "Paid invoices, after refunds", $label: "a KPI's hint after its title" },
+      { type: "sparkline", series: [61, 72, 68], hint: { $: "span", children: "Last six months" }, $label: "a typed card's node hint" },
+      { type: "tile", hint: "Tiles draw no hint", $label: "a tile: no hint" },
       { theme: "default", subAction: { label: "Metric actions", icon: "icon-dots-vertical-line" }, $label: "the playground's card" },
       { subAction: { $: "IconButton", icon: "icon-dots-vertical-line", "aria-label": "Open menu", size: "sm" }, $label: "a Sub-Action node" },
       { variant: "icon-highlight", icon: "icon-flag-01-line", iconTheme: "blue", iconBackground: "solid", counter: 3 },

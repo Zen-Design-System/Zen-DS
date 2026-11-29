@@ -132,8 +132,9 @@ for (const [name, def] of Object.entries(CONTENT_SLOTS)) {
     check(`${id}: Figma property names its slot`, !slot.figma?.property || slot.figma.property.startsWith(`${slot.name}#`), true);
   }
 }
-// ModalForm side: the layouts with a side column are modalFormLayouts minus basic and big (hasSide in Dialog.tsx).
-const layouts = JSON.parse(`[${/modalFormLayouts = \[([^\]]*)\]/.exec(read("Dialog/Dialog.tsx"))?.[1] ?? ""}]`);
+// ModalForm side: the layouts with a side column are modalFormLayouts (in the web core's Dialog/model.ts) minus basic
+// and big (hasSide in Dialog.tsx).
+const layouts = JSON.parse(`[${/modalFormLayouts = \[([^\]]*)\]/.exec(read("Dialog/model.ts"))?.[1] ?? ""}]`);
 check("ModalForm side layouts", slotOf("ModalForm", "side")?.activeWhen?.[0]?.is, layouts.filter((layout) => layout !== "basic" && layout !== "big"));
 check("BottomSheet type=action renders items instead of children", read("BottomSheet/BottomSheet.tsx").includes(`{type === "action" && items.length ? (`), true);
 

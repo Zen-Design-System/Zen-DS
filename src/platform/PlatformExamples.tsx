@@ -1465,7 +1465,7 @@ ${actions ? `
         <PlatformCode code={`import { IconButton, Tooltip } from "@zen-ds/react";
 
 <Tooltip content={duplicated ? "Layer duplicated" : "Duplicate layer"}${color !== "default" ? ` color="${color}"` : ""}${size !== "medium" ? ` size="${size}"` : ""}${placement !== "top" ? ` placement="${placement}"` : ""} open={duplicated || undefined}>
-  <IconButton aria-label="Duplicate" icon={<Icon name="icon-copy-line" />} onClick={duplicateLayer} />
+  <IconButton aria-label="Duplicate" icon="icon-copy-line" onClick={duplicateLayer} />
 </Tooltip>`} />
       </ComponentPreview>
     </ExamplePage>;
@@ -2481,7 +2481,7 @@ ${steps.map((step) => `    { id: "${step.id}", title: "${step.title}"${step.capt
       actionsDirection: direction,
     };
     const formSideContent = <PlaygroundSlot name="Side-Content slot" className="platform-slot--fill" />;
-    const actionsCode = `  primaryAction={{ label: "${actionProps.primaryAction.label}"${!isForm && theme === "negative" ? `, level: "danger"` : ""}${isForm ? "" : ", onClick: confirm"} }}${count >= 2 ? `
+    const actionsCode = `  primaryAction={{ label: "${actionProps.primaryAction.label}"${!isForm && theme === "negative" ? `, level: "danger"` : ""}${isForm ? "" : ", onClick: confirmAction"} }}${count >= 2 ? `
   secondaryAction={{ label: "Cancel" }}` : ""}${count === 3 ? `
   tertiaryAction={{ label: "${isForm ? "Save draft" : "Learn more"}", onClick: ${isForm ? "saveDraft" : "openDocs"} }}` : ""}${direction === "vertical" ? `
   actionsDirection="vertical"` : ""}`;

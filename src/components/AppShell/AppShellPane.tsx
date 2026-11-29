@@ -1,12 +1,9 @@
 import { useId, type HTMLAttributes, type ReactNode, type Ref } from "react";
 import { useNested, type NestedOverrides } from "../_shared/nested";
 import { typographyStyles } from "../../tokens/typography.generated";
+import type { AppShellPaneSurface, AppShellPaneTheme } from "./model";
 
-/** Figma Pane Theme, renamed with Card on 2026-10-21: Flat → Default, Border × Surface=Flat → Flat-Border. */
-export const appShellPaneThemes = ["shadow", "default", "border", "flat-border", "pale", "subtle", "on-container", "canvas"] as const;
-export type AppShellPaneTheme = (typeof appShellPaneThemes)[number];
-export const appShellPaneSurfaces = ["default", "alt"] as const;
-export type AppShellPaneSurface = (typeof appShellPaneSurfaces)[number];
+export { appShellPaneSurfaces, appShellPaneThemes, type AppShellPaneSurface, type AppShellPaneTheme } from "./model";
 
 export interface AppShellPaneProps extends Omit<HTMLAttributes<HTMLElement>, "title" | "children"> {
   /** Figma Title (Heading/3, Content/Neutral/Strongest, one line, cut with "…"): the pane's heading and its region name. */
