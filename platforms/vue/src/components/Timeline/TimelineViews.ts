@@ -206,14 +206,18 @@ export const TimelineGantt = defineComponent({
     const device = useCalendarDevice(() => props.device, root);
     const collapsed = ref<ReadonlySet<string>>(new Set(props.defaultCollapsed));
     const width = useMeasuredWidth(() => scroll.value);
-    const today = computed(() => startOfDay(toDateOr(props.today) ?? new Date()));
-    const plan = computed(() => timelineGanttGroups(props.groups, today.value));
+    // Without a `today` prop the clock is read again whenever the plan is worked out (React reads it on each render), so a
+    // chart left open past midnight moves to the new day at its next change.
+    const today = () => startOfDay(toDateOr(props.today) ?? new Date());
+    const plan = computed(() => timelineGanttGroups(props.groups, today()));
     const gantt = computed(() => timelineGanttModel({
-      plan: plan.value, start: props.start, weeks: props.weeks, today: today.value, device: device.value, width: width.value, collapsed: collapsed.value, locale: locale.value,
+      plan: plan.value, start: props.start, weeks: props.weeks, today: today(), device: device.value, width: width.value, collapsed: collapsed.value, locale: locale.value,
     }));
     // A phone opens at today's week (else the plan's start, the scale's first column), once the track is measured and
-    // whenever the device or the week's width changes (React: a layout effect on [mobile, week]).
-    watch(() => [device.value === "mobile", gantt.value.week] as const, ([mobile, week]) => {
+    // whenever the device or the week's width changes (React: a layout effect on [mobile, week]). Two sources, not one
+    // getter returning an array: a new array would count as a change on every recompute (a group's toggle, new groups)
+    // and pull a scrolled track back to today.
+    watch([() => device.value === "mobile", () => gantt.value.week], ([mobile, week]) => {
       const left = timelineGanttScrollLeft({ mobile, todayInside: gantt.value.todayInside, width: width.value, todayAt: gantt.value.todayAt, week });
       if (scroll.value && left !== null) scroll.value.scrollLeft = left;
     }, { flush: "post" });

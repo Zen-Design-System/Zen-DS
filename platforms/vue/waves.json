@@ -83,7 +83,5 @@
     "Timeline": ["TimelineActivity", "TimelineGantt", "TimelineGanttBar", "TimelineGanttLabel", "TimelineItem", "TimelineMarker", "TimelineMilestone", "TimelineMilestones"],
     "Voice": ["AiVoiceConversation", "VoiceRecorder"]
   },
-  "waits": {
-    "ColorField": "ColorSwatch and ColorPicker (wave 4): the closed field draws a ColorSwatch, the open one a ColorPicker"
-  }
+  "waits": {}
 }

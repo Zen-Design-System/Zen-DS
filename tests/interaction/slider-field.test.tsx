@@ -52,6 +52,23 @@ describe("SliderField", () => {
     expect(document.querySelector("output")?.textContent).toBe("400");
   });
 
+  it("applies the typed number on blur and leaves focus where it went", async () => {
+    function Controlled() {
+      const [value, setValue] = useState(239);
+      return <><SliderField label="Offset X" value={value} onValueChange={setValue} min={0} max={400} /><button type="button">Next</button><output>{value}</output></>;
+    }
+    const screen = await render(<ZenProvider><div style={{ width: 320 }}><Controlled /></div></ZenProvider>);
+    (screen.getByRole("slider", { name: "Offset X" }).element() as HTMLElement).focus();
+    await userEvent.keyboard("{Enter}");
+    await nextFrames();
+    await userEvent.keyboard("{Control>}a{/Control}40");
+    await userEvent.click(screen.getByRole("button", { name: "Next" }));
+    await nextFrames();
+    expect(document.querySelector("output")?.textContent).toBe("40");
+    // A blur is the person moving on: the slider does not take focus back (Enter and Escape still hand it back).
+    expect(document.activeElement?.textContent).toBe("Next");
+  });
+
   it("scrubs with a drag and types after a plain click", async () => {
     const onValueChange = vi.fn();
     await render(<ZenProvider><div style={{ width: 320 }}><SliderField label="Duration" defaultValue={0.5} min={0} max={1} step={0.01} onValueChange={onValueChange} /></div></ZenProvider>);

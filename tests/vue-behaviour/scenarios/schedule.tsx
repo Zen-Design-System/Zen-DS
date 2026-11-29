@@ -82,6 +82,23 @@ export const scenarios: Scenario[] = [
     ],
   },
   {
+    // Review finding (W4): a pick the app refuses leaves the radio it had checked, as React's controlled radios do.
+    name: "ScheduleSlotPicker (controlled, the app refuses afternoons): a refused pick leaves the chosen time checked",
+    react: (record) => reactState<string | null>("2026-09-30T09:00", (value, set) => (
+      <R.ScheduleSlotPicker device="desktop" slots={slots} today="2026-09-30" name="review" aria-label="Review times" value={value}
+        onValueChange={(id) => { record("valueChange", id); if (!id.endsWith("T14:00") && !id.endsWith("T15:00")) set(id); }} />
+    )),
+    vue: (record) => vueState<string | null>("2026-09-30T09:00", (value, set) => h(V.ScheduleSlotPicker, {
+      device: "desktop", slots, today: "2026-09-30", name: "review", "aria-label": "Review times", value,
+      onValueChange: (id: string) => { record("valueChange", id); if (!id.endsWith("T14:00") && !id.endsWith("T15:00")) set(id); },
+    })),
+    steps: [
+      { click: 'input[value="2026-09-30T14:00"]' },
+      { click: 'input[value="2026-09-30T11:00"]' },
+      { click: 'input[value="2026-09-30T15:00"]' },
+    ],
+  },
+  {
     name: "ScheduleSlotPicker (mobile, the app keeps the time and the day): the week strip picks the day, a time takes a click and the arrows",
     react: (record) => reactState<Picked>({ value: null, day: "2026-09-30" }, (state, set) => (
       <R.ScheduleSlotPicker device="mobile" slots={slots} today="2026-09-30" name="review" value={state.value} day={state.day}

@@ -5,7 +5,7 @@
   "description": "Template app for tools/code-languages/vue-verify-package.mjs: installs the packed @zen-ds/vue like a real app would.",
   "scripts": { "build": "vue-tsc --noEmit -p . && vite build" },
   "dependencies": {
-    "@zen-ds/vue": "^0.1.0",
+    "@zen-ds/vue": "^0.2.0",
     "vue": "^3.5.0"
   },
   "devDependencies": {

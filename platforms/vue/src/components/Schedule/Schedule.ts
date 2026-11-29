@@ -1,10 +1,11 @@
-import { defineComponent, h, type PropType, type SlotsType, type VNodeChild } from "vue";
+import { defineComponent, h, nextTick, type PropType, type SlotsType, type VNodeChild } from "vue";
 import {
   SCHEDULE_ROOM_ICON, scheduleEventCardModel, scheduleHourLabelModel, scheduleItineraryItemModel, scheduleResourceModel, scheduleSlotModel,
   type AvatarTheme, type CalendarDevice, type IconName, type ScheduleColor, type ScheduleSlotSize, type ScheduleStopStatus,
 } from "@zen-ds/core";
 import { restAttrs } from "../../_shared/attrs";
 import { useZenLabels } from "../../_shared/context";
+import { restoreRadioGroup, useControlledRadio } from "../../_shared/radio-group";
 import { slotContent } from "../../_shared/slots";
 import { AvatarStack, Avatar } from "../Avatar/Avatar";
 import { Badge } from "../Badge/Badge";
@@ -95,10 +96,14 @@ export const ScheduleSlot = defineComponent({
   },
   slots: Object as SlotsType<{ time?: () => VNodeChild }>,
   setup(props, { attrs, slots }) {
+    // Controlled, as React's radio: after a pick the group shows `checked` again, so a pick the parent refuses (or
+    // delays) leaves the slot it had checked (_shared/radio-group.ts).
+    const input = useControlledRadio(() => props.checked);
+    const restore = () => void nextTick(() => { if (input.value) restoreRadioGroup(input.value); });
     return () => {
       const model = scheduleSlotModel({ size: props.size, checked: props.checked, disabled: props.disabled });
       return h("label", { class: [model.className, attrs.class], style: attrs.style, ...model.attributes }, [
-        h("input", { ...restAttrs(attrs), class: "zen-schedule-slot__input", type: "radio", checked: props.checked, disabled: props.disabled }),
+        h("input", { ...restAttrs(attrs), ref: input, onChange: [attrs.onChange, restore].flat().filter(Boolean), class: "zen-schedule-slot__input", type: "radio", checked: props.checked, disabled: props.disabled }),
         h("span", { class: "zen-schedule-slot__time" }, [content(slots.time, props.time)]),
       ]);
     };

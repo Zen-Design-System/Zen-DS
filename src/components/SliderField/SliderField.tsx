@@ -87,12 +87,14 @@ export function SliderField({
     setDraft(format(current));
     requestAnimationFrame(() => { inputRef.current?.focus(); inputRef.current?.select(); });
   };
-  const finishTyping = (apply: boolean) => {
+  // Enter and Escape hand focus back to the slider (the field they were typed in goes away); a blur leaves it where the
+  // person moved it (a click on another field, Tab).
+  const finishTyping = (apply: boolean, refocus = true) => {
     if (draft === null) return;
     const number = sliderFieldParse(draft);
     if (apply && number !== null) set(number);
     setDraft(null);
-    requestAnimationFrame(() => sliderRef.current?.focus({ preventScroll: true }));
+    if (refocus) requestAnimationFrame(() => sliderRef.current?.focus({ preventScroll: true }));
   };
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (disabled) return;
@@ -128,7 +130,7 @@ export function SliderField({
           spellCheck={false}
           autoComplete="off"
           onChange={(event) => setDraft(event.target.value)}
-          onBlur={() => finishTyping(true)}
+          onBlur={() => finishTyping(true, false)}
           onKeyDown={(event) => {
             if (event.key === "Enter") { event.preventDefault(); finishTyping(true); }
             else if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); finishTyping(false); }

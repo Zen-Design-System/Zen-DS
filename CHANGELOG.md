@@ -14,15 +14,17 @@ How to maintain it:
 
 ## [0.4.0] — Unreleased
 
+- SliderField: leaving the typed number for another field (a click, Tab) applies it and leaves focus there; before, the
+  slider took focus back a frame later. Enter and Escape still return focus to the slider.
 - Docs: the phone frame no longer shows square white corners over its bezel under a blurred Top Navigation, and the
   Description List "Load details in a panel" example draws the phone layout under 1024 (Top Navigation, Bottom
   Navigation, one scrolling row of status chips) instead of the stacked desktop header.
 - Usage guard: a comment between a tag's attributes no longer makes it read the code after the tag as attributes.
 - QA gate: `npm run qa` also runs the Zen Studio self-tests when a component source changed, since they read
   `src/components` (slot palette, part props). Before, only Studio files started them.
-- `@zen-ds/vue` 0.1.0 is ready to publish: `npm install @zen-ds/vue` with `import "@zen-ds/vue/styles.css"` (the same
-  stylesheet as React), wave 1's 39 components with their types. It publishes from its own tag (`vue-v0.1.0`); React's
-  release tags stay `vX.Y.Z`.
+- `@zen-ds/vue` 0.1.0 is published (2026-11-29, tag `vue-v0.1.0`): `npm install @zen-ds/vue` with
+  `import "@zen-ds/vue/styles.css"` (the same stylesheet as React), waves 1–3 with their types. It publishes from its own
+  tag; React's release tags stay `vX.Y.Z`.
 - Zen Studio: see who else is on a page of a shared project (collaboration, phase 3). Their avatars show beside your
   role, and a page someone else saves updates on your screen within moments. One person edits a page at a time: while
   someone is editing it, it opens for you to view with "<name> is editing this page", until they leave; Edit anyway lets

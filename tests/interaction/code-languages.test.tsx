@@ -152,14 +152,15 @@ const [count, setCount] = useState(0);
 });
 
 describe("language picker", () => {
-  // SliderField waits for the Vue port's fourth wave.
+  // Every component is in Vue since its fourth wave; Svelte has no package yet, so it shows the not-yet state.
   const code = `import { SliderField } from "@zen-ds/react";\n\n<SliderField label="Volume" />`;
 
   it("finds the snippet's components and their status", () => {
     expect(componentsIn(`<Stack><Button /><IconButton /><div /><NotAComponent /></Stack>`)).toEqual(["Stack", "Button", "IconButton"]);
     expect(componentsIn(`const toast = useToast();\n<Button onClick={() => toast.show("Saved")} />`, { hooks: true })).toEqual(["ToastProvider", "Button"]);
     expect(snippetStatus(code, "react")).toEqual({ status: "ready", missing: [] });
-    expect(snippetStatus(code, "vue")).toEqual({ status: "not-yet", missing: ["SliderField"] });
+    expect(snippetStatus(code, "vue")).toEqual({ status: "ready", missing: [] });
+    expect(snippetStatus(code, "svelte")).toEqual({ status: "not-yet", missing: ["SliderField"] });
     expect(snippetStatus(`<Button level="primary">Save</Button>`, "vue")).toEqual({ status: "ready", missing: [] });
   });
 
@@ -168,14 +169,14 @@ describe("language picker", () => {
     await expect.element(screen.getByRole("button", { name: "Copy code" })).toBeVisible();
     await screen.getByRole("button", { name: /^Code language/ }).click();
     const options = browser.getByRole("option");
-    await expect.poll(async () => (await options.all()).map((option) => option.element().textContent)).toEqual(["React", "HTMLNot yet", "VueNot yet", "SwiftNot yet", "FlutterNot yet", "SvelteNot yet"]);
-    await browser.getByRole("option", { name: /^Vue/ }).click();
-    await expect.element(screen.getByText("Vue isn't available for SliderField yet.")).toBeVisible();
+    await expect.poll(async () => (await options.all()).map((option) => option.element().textContent)).toEqual(["React", "HTMLNot yet", "Vue", "SwiftNot yet", "FlutterNot yet", "SvelteNot yet"]);
+    await browser.getByRole("option", { name: /^Svelte/ }).click();
+    await expect.element(screen.getByText("Svelte isn't available for SliderField yet.")).toBeVisible();
     await expect.element(screen.getByText(/React is available\./)).toBeVisible();
     await expect.element(screen.getByRole("link", { name: "See language status" })).toHaveAttribute("href", expect.stringContaining("page=installation"));
     expect(screen.getByRole("button", { name: "Copy code" }).query()).toBeNull();
-    expect(window.localStorage.getItem("zen-docs:code-language")).toBe("vue");
-    expect(new URLSearchParams(window.location.search).get("code")).toBe("vue");
+    expect(window.localStorage.getItem("zen-docs:code-language")).toBe("svelte");
+    expect(new URLSearchParams(window.location.search).get("code")).toBe("svelte");
     setCodeLanguage("react");
     await expect.element(screen.getByRole("button", { name: "Copy code" })).toBeVisible();
     expect(new URLSearchParams(window.location.search).get("code")).toBeNull();

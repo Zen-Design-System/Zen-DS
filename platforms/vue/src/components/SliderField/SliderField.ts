@@ -67,12 +67,14 @@ export const SliderField = defineComponent({
       draft.value = scale().format(state.current.value);
       requestAnimationFrame(() => { input.value?.focus(); input.value?.select(); });
     };
-    const finishTyping = (apply: boolean) => {
+    // Enter and Escape hand focus back to the slider (the field they were typed in goes away); a blur leaves it where
+    // the person moved it (a click on another field, Tab).
+    const finishTyping = (apply: boolean, refocus = true) => {
       if (draft.value === null) return;
       const number = sliderFieldParse(draft.value);
       if (apply && number !== null) set(number);
       draft.value = null;
-      requestAnimationFrame(() => slider.value?.focus({ preventScroll: true }));
+      if (refocus) requestAnimationFrame(() => slider.value?.focus({ preventScroll: true }));
     };
     const onKeydown = (event: KeyboardEvent) => {
       if (props.disabled) return;
@@ -115,7 +117,7 @@ export const SliderField = defineComponent({
               spellcheck: false,
               autocomplete: "off",
               onInput: (event: Event) => { draft.value = (event.target as HTMLInputElement).value; },
-              onBlur: () => finishTyping(true),
+              onBlur: () => finishTyping(true, false),
               onKeydown: (event: KeyboardEvent) => {
                 if (event.key === "Enter") { event.preventDefault(); finishTyping(true); }
                 else if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); finishTyping(false); }

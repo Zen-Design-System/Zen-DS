@@ -105,7 +105,8 @@ const REFERENCE_ATTRS = new Set(["for", "aria-labelledby", "aria-describedby", "
  * ScheduleSlotPicker) has that part marked generated; a name the caller passes stays as written.
  */
 const GENERATED_ID = /^(_R_\w+_|_r_\w+_|«r\w+»|:r\w+:|v-[\w-]+)$/;
-const EMBEDDED_ID = /_R_\w+?_|_r_\w+?_|«r\w+»|:r\w+:|v-\d+(?:-\d+)*/g;
+// Not after a letter or digit, so a name of the caller's own (`dev-2026`) keeps its `v-2026`.
+const EMBEDDED_ID = /(?<![A-Za-z0-9])(?:_R_\w+?_|_r_\w+?_|«r\w+»|:r\w+:|v-\d+(?:-\d+)*)/g;
 export function canonicalIds(tree) {
   const ids = new Map();
   const collect = (node) => {
