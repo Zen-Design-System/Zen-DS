@@ -6,6 +6,8 @@
  */
 import type { ZenLabels } from "../_shared/labels";
 import type { TopNavigationType } from "../TopNavigation/model";
+// The icons it names draw at once: the core set registers them (npm run icons:check).
+import "../Icon/core";
 
 /** Figma Pattern/AppShell/Desktop Layout (16258:1857). */
 export const appShellPatterns = ["sidebar", "list-detail", "top-bar", "workspace", "docs", "focus", "grid"] as const;

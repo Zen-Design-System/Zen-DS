@@ -9,6 +9,8 @@ import type { AvatarTheme } from "../Avatar/model";
 import type { DockIconTheme } from "../DockIcon/model";
 import type { IconName } from "../../icons/generated/names";
 import { resolveZenLabels, type ZenLabels } from "../_shared/labels";
+// The icons it names draw at once: the core set registers them (npm run icons:check).
+import "../Icon/core";
 
 /** Figma Side: You (right, Bubble-Chat-You) · Others (left, Surface + Neutral/Subtle, with a 24px avatar). */
 export type ChatSide = "you" | "others";

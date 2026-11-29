@@ -6,6 +6,8 @@
  */
 import { fixedLayerSpace } from "../_shared/layer-space";
 import type { ZenLabels } from "../_shared/labels";
+// The icons it names draw at once: the core set registers them (npm run icons:check).
+import "../Icon/core";
 
 export type SidebarVariant = "basic" | "workspace" | "small-density";
 /** Figma Patterns/Sidebar Theme. */
