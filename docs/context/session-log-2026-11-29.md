@@ -207,3 +207,5 @@ button). Branch `zen/fix/unknown-icon-names-20261129`, from main 70d550fb.
   load ~6: PT-07 timed out (30 s), 95 rows not run (budget). PT-07 alone --no-retry timed out again; `qa --failed` had
   nothing to check (edits are per session). The prototype group once (GO 20:42): 66 works · 0 broken, PT-07 included.
   Still to run: library, instance, starters (47 rows, budget only).
+- Rest of the gate (GO 22:19): library, instance and starters once: 58 works · 1 broken (SP-13 timed out at load ~12);
+  SP-13 alone --no-retry works (20 s). Every gate row has now run.
