@@ -4,11 +4,10 @@ import { Badge } from "../Badge";
 import { IconButton } from "../Button";
 import { DockIcon } from "../DockIcon";
 import { Icon, type IconName } from "../Icon";
-import { scaleKey } from "../_shared/scale";
 import { useZenLabels } from "../_shared/zen-context";
 import { useNested, type NestedOverrides } from "../_shared/nested";
-import { typographyStyles } from "../../tokens/typography.generated";
 import type { CalendarDevice } from "../Calendar";
+import { SCHEDULE_ROOM_ICON, scheduleEventCardModel, scheduleHourLabelModel, scheduleItineraryItemModel, scheduleResourceModel, scheduleSlotModel } from "./model";
 import type { ScheduleColor } from "./scheduleData";
 import "./schedule.css";
 import "../Icon/core";
@@ -45,22 +44,22 @@ export interface ScheduleResourceProps extends HTMLAttributes<HTMLDivElement> {
  * (Body/Small/Medium, Strongest) over Meta (Caption/Regular, Light). Mobile: Padding/2XSmall, Gap/2XSmall, the avatar over
  * the name in Caption/Medium, centred.
  */
-export function ScheduleResource({ name, meta, type = "person", avatarSrc, avatarTheme = "violet", icon = "icon-building-02-line", device = "desktop", overrides, className, ref, ...rest }: ScheduleResourceProps) {
+export function ScheduleResource({ name, meta, type = "person", avatarSrc, avatarTheme = "violet", icon = SCHEDULE_ROOM_ICON, device = "desktop", overrides, className, ref, ...rest }: ScheduleResourceProps) {
   const nest = useNested(overrides);
-  const mobile = device === "mobile";
-  const label = typeof name === "string" ? name : "";
+  const model = scheduleResourceModel({ name, type, avatarSrc, avatarTheme, device });
   const visual = type === "room"
-    ? nest("Icon", <DockIcon size="sm" theme="neutral" background="subtle" icon={icon} />)
-    : nest("Avatar", <Avatar size="sm" src={avatarSrc} theme={avatarSrc ? "photo" : avatarTheme} background="subtle" alt={label} />);
+    ? nest("Icon", <DockIcon {...model.dockIcon} icon={icon} />)
+    // `src` passed through by name as well (the model's value), so Studio's part props link it.
+    : nest("Avatar", <Avatar {...model.avatar} src={avatarSrc} alt={model.label} />);
   return (
-    <div {...rest} ref={ref} className={join("zen-schedule-resource", className)} data-device={device} data-type={type}>
+    <div {...rest} ref={ref} className={join("zen-schedule-resource", className)} {...model.attributes}>
       <span className="zen-schedule-resource__visual" aria-hidden="true">{visual}</span>
-      {mobile
-        ? <span className={join("zen-schedule-resource__name", typographyStyles["Caption/Medium"])}>{name}</span>
+      {model.mobile
+        ? <span className={model.nameClass}>{name}</span>
         : (
           <span className="zen-schedule-resource__text">
-            <span className={join("zen-schedule-resource__name", typographyStyles["Body/Small/Medium"])}>{name}</span>
-            {meta ? <span className={join("zen-schedule-resource__meta", typographyStyles["Caption/Regular"])}>{meta}</span> : null}
+            <span className={model.nameClass}>{name}</span>
+            {meta ? <span className={model.metaClass}>{meta}</span> : null}
           </span>
         )}
     </div>
@@ -68,8 +67,6 @@ export function ScheduleResource({ name, meta, type = "person", avatarSrc, avata
 }
 
 /* ── .Primitives/Schedule/Slot (16133:1087) ──────────────────────────────────────────────────────────────────────── */
-
-const slotSizes = ["medium", "small"] as const;
 
 export interface ScheduleSlotProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "size" | "type"> {
   /** Figma Time ("10:30"). */
@@ -91,10 +88,10 @@ export interface ScheduleSlotProps extends Omit<InputHTMLAttributes<HTMLInputEle
  * Border/Disabled outline and Content/Disabled struck through. Corner-Radius/Action/Small, Padding 0 · Small, Medium 32
  * (Body/Small/Medium) or Small 24 (Caption/Medium). A native radio inside a label: the arrow keys move within its group.
  */
-export function ScheduleSlot({ time, size: sizeProp = "md", checked, disabled, className, style, ref, ...rest }: ScheduleSlotProps) {
-  const size = scaleKey(sizeProp, slotSizes);
+export function ScheduleSlot({ time, size = "md", checked, disabled, className, style, ref, ...rest }: ScheduleSlotProps) {
+  const model = scheduleSlotModel({ size, checked, disabled });
   return (
-    <label className={join("zen-schedule-slot", typographyStyles[size === "small" ? "Caption/Medium" : "Body/Small/Medium"], className)} style={style} data-size={size} data-checked={checked || undefined} data-disabled={disabled || undefined}>
+    <label className={join(model.className, className)} style={style} {...model.attributes}>
       <input {...rest} ref={ref} className="zen-schedule-slot__input" type="radio" checked={checked} disabled={disabled} />
       <span className="zen-schedule-slot__time">{time}</span>
     </label>
@@ -134,11 +131,12 @@ export interface ScheduleItineraryItemProps extends Omit<HTMLAttributes<HTMLDivE
 export function ScheduleItineraryItem({ start, duration, title, meta, status = "upcoming", connector = true, overrides, className, ref, ...rest }: ScheduleItineraryItemProps) {
   const t = useZenLabels();
   const nest = useNested(overrides);
+  const model = scheduleItineraryItemModel({ status });
   return (
-    <div {...rest} ref={ref} className={join("zen-schedule-stop", className)} data-status={status} aria-current={status === "now" ? "step" : undefined}>
+    <div {...rest} ref={ref} className={join("zen-schedule-stop", className)} {...model.attributes}>
       <span className="zen-schedule-stop__time">
-        <span className={join("zen-schedule-stop__start", typographyStyles["Body/Small/Bold"])}>{start}</span>
-        {duration ? <span className={join("zen-schedule-stop__duration", typographyStyles["Caption/Regular"])}>{duration}</span> : null}
+        <span className={model.startClass}>{start}</span>
+        {duration ? <span className={model.durationClass}>{duration}</span> : null}
       </span>
       <span className="zen-schedule-stop__rail" aria-hidden="true">
         <i className="zen-schedule-stop__marker" />
@@ -146,10 +144,10 @@ export function ScheduleItineraryItem({ start, duration, title, meta, status = "
       </span>
       <span className="zen-schedule-stop__content">
         <span className="zen-schedule-stop__header">
-          <span className={join("zen-schedule-stop__title", typographyStyles["Body/Base/Medium"])}>{title}</span>
-          {status === "now" ? nest("Badge", <Badge size="sm" theme="accent" background="subtle">{t.now}</Badge>) : null}
+          <span className={model.titleClass}>{title}</span>
+          {model.showBadge ? nest("Badge", <Badge {...model.badge}>{t.now}</Badge>) : null}
         </span>
-        {meta ? <span className={join("zen-schedule-stop__meta", typographyStyles["Caption/Regular"])}>{meta}</span> : null}
+        {meta ? <span className={model.metaClass}>{meta}</span> : null}
       </span>
     </div>
   );
@@ -169,7 +167,8 @@ export interface ScheduleHourLabelProps extends HTMLAttributes<HTMLSpanElement> 
 /** Figma `.Primitives/Schedule/Hour-Label` (16143:488): an hour on the day planner's rail — Padding 3XSmall · XSmall,
  * Corner-Radius/Rounded, Caption/Medium Neutral/Light; Now on `Color/Background/Accent/Flat/Default`. */
 export function ScheduleHourLabel({ hour, now = false, className, ref, ...rest }: ScheduleHourLabelProps) {
-  return <span {...rest} ref={ref} className={join("zen-schedule-hour", typographyStyles[now ? "Caption/Bold" : "Caption/Medium"], className)} data-now={now || undefined}>{hour}</span>;
+  const model = scheduleHourLabelModel({ now });
+  return <span {...rest} ref={ref} className={join(model.className, className)} {...model.attributes}>{hour}</span>;
 }
 
 /* ── .Primitives/Schedule/Event-Card (16143:817) ─────────────────────────────────────────────────────────────────── */
@@ -209,25 +208,25 @@ export interface ScheduleEventCardProps extends Omit<HTMLAttributes<HTMLElement>
 export function ScheduleEventCard({ title, status, time, color = "brand", attendees, note, onMenuClick, menuLabel, overrides, className, ref, ...rest }: ScheduleEventCardProps) {
   const t = useZenLabels();
   const nest = useNested(overrides);
-  const name = menuLabel ?? t.actionsFor(typeof title === "string" ? title : "");
+  const model = scheduleEventCardModel({ title, menuLabel, color, attendees, hasTime: Boolean(time) }, t);
   return (
-    <article {...rest} ref={ref} className={join("zen-schedule-card", className)} data-color={color}>
+    <article {...rest} ref={ref} className={join("zen-schedule-card", className)} {...model.attributes}>
       <span className="zen-schedule-card__rule" aria-hidden="true" />
       <div className="zen-schedule-card__content">
         <div className="zen-schedule-card__header">
           <div className="zen-schedule-card__text">
-            <span className={join("zen-schedule-card__title", typographyStyles["Body/Base/Medium"])}>{title}</span>
-            {status ? <span className={join("zen-schedule-card__status", typographyStyles["Body/Small/Regular"])}>{status}</span> : null}
+            <span className={model.titleClass}>{title}</span>
+            {status ? <span className={model.statusClass}>{status}</span> : null}
           </div>
-          {onMenuClick ? <span className="zen-schedule-card__menu">{nest("Menu", <IconButton appearance="flat" level="secondary" size="sm" icon="icon-dots-vertical-line" aria-label={name} onClick={onMenuClick} />)}</span> : null}
+          {onMenuClick ? <span className="zen-schedule-card__menu">{nest("Menu", <IconButton {...model.menuButton} aria-label={model.menuName} onClick={onMenuClick} />)}</span> : null}
         </div>
-        {attendees?.length || time ? (
+        {model.showMeta ? (
           <div className="zen-schedule-card__meta">
-            {attendees?.length ? nest("Attendees", <AvatarStack size="sm" background="subtle" max={3} showMore items={attendees} />) : <span />}
-            {time ? <span className={join("zen-schedule-card__time", typographyStyles["Caption/Medium"])}><Icon name="icon-clock-line" size="sm" decorative />{time}</span> : null}
+            {model.showAttendees ? nest("Attendees", <AvatarStack {...model.attendees} items={attendees ?? []} />) : <span />}
+            {time ? <span className={model.timeClass}><Icon name={model.timeIcon} size="sm" decorative />{time}</span> : null}
           </div>
         ) : null}
-        {note ? <div className={join("zen-schedule-card__note", typographyStyles["Body/Small/Regular"])}>{note}</div> : null}
+        {note ? <div className={model.noteClass}>{note}</div> : null}
       </div>
     </article>
   );

@@ -1,4 +1,4 @@
-import { defineComponent, h, onMounted, ref, shallowRef, useId, watch, type PropType, type SlotsType, type VNode, type VNodeChild } from "vue";
+import { defineComponent, h, onMounted, onUpdated, ref, shallowRef, useId, watch, type PropType, type SlotsType, type VNode, type VNodeChild } from "vue";
 import {
   closePopupOnEscape, inputDescribedBy, inputFieldTextStyle, inputSizes, normalizeInputState, scaleKey, selectFieldDefaultValue, selectFieldLabelledBy,
   selectFieldSheetOptions, selectOptionMetaClass,
@@ -89,6 +89,12 @@ export const SelectField = defineComponent({
   setup(props, { attrs, slots, emit }) {
     const generated = useId();
     const native = shallowRef<HTMLSelectElement | null>(null);
+    // A controlled native select takes its value as React gives it: the `value` property, once the options are drawn.
+    // Vue's own `selected` / `value` bindings would also write the attribute (Vue #6007), which React leaves off.
+    let controlledNative: string | null = null;
+    const syncNative = () => { if (native.value && controlledNative !== null && native.value.value !== controlledNative) native.value.value = controlledNative; };
+    onMounted(syncNative);
+    onUpdated(syncNative);
     const trigger = shallowRef<HTMLButtonElement | null>(null);
     const open = useControllableState(() => props.popoverOpen, props.defaultPopoverOpen, (next) => {
       emit("popoverOpenChange", next);
@@ -179,12 +185,14 @@ export const SelectField = defineComponent({
       const selectedOption = props.options.find((option) => option.value === selected);
       const showPlaceholder = hasPlaceholder() && !selectedOption && !selected;
       // The native select's own value, as React hands `value` / `defaultValue` to it: the server marks the option
-      // selected; the browser sets `selected` (controlled) or `defaultSelected` (the default, as React's first render).
+      // selected; in the browser a controlled value is set after the render (syncNative above), a default one marks the
+      // option `defaultSelected` (as React's first render).
       const nativeValue = attrs.value != null ? { value: String(attrs.value), controlled: true } : attrOf(attrs, "defaultValue", "default-value") != null ? { value: String(attrOf(attrs, "defaultValue", "default-value")), controlled: false } : null;
+      controlledNative = nativeValue?.controlled ? nativeValue.value : null;
       const selectedMark = (value: string) => {
         if (!nativeValue || nativeValue.value !== value) return {};
-        if (typeof document === "undefined" || nativeValue.controlled) return { selected: true };
-        return { defaultSelected: true };
+        if (typeof document === "undefined") return { selected: true };
+        return nativeValue.controlled ? {} : { defaultSelected: true };
       };
       const { class: className, value: _value, defaultValue: _defaultValue, "default-value": _default, onChange: _onChange, readonly: _readonly, readOnly: _readOnly, "read-only": _readOnly2, ...selectAttrs } = attrs;
       const chevron = h(Icon, { name: "icon-chevron-down-line", size: "2xs", class: "zen-input__picker-icon" });

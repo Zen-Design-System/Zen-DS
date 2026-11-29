@@ -1,30 +1,18 @@
 import { type ButtonHTMLAttributes, type HTMLAttributes, type MouseEventHandler, type ReactNode, type Ref } from "react";
 import { Avatar, type AvatarTheme } from "../Avatar";
-import { DockIcon, type DockIconTheme } from "../DockIcon";
+import { DockIcon } from "../DockIcon";
 import { Icon, type IconName } from "../Icon";
-import { scaleKey } from "../_shared/scale";
 import { useNested, type NestedOverrides } from "../_shared/nested";
-import { typographyStyles } from "../../tokens/typography.generated";
 import type { CalendarColor } from "../Calendar";
+import { timelineGanttBarModel, timelineGanttLabelModel, timelineItemModel, timelineMarkerModel, timelineMilestoneModel, type TimelineTone } from "./model";
 import "./timeline.css";
 import "../Icon/core";
 
+export type { TimelineTone } from "./model";
+
 const join = (...names: Array<string | false | null | undefined>) => names.filter(Boolean).join(" ");
 
-/** A marker's tone is status, never decoration: Accent the current or newest, Positive done / approved, Warning waiting /
- * due, Negative rejected / failed. */
-export type TimelineTone = "neutral" | "accent" | "positive" | "warning" | "negative";
-
 /* ── .Primitives/Timeline/Marker (16130:55) ──────────────────────────────────────────────────────────────────────── */
-
-/** Dock-Icon themes and default icons per tone (Figma Marker Type=Icon). */
-const ICON_TONE: Record<TimelineTone, { theme: DockIconTheme; icon: IconName }> = {
-  neutral: { theme: "neutral", icon: "icon-edit-02-line" },
-  accent: { theme: "accent", icon: "icon-message-chat-circle-line" },
-  positive: { theme: "green", icon: "icon-check-line" },
-  warning: { theme: "orange", icon: "icon-clock-line" },
-  negative: { theme: "red", icon: "icon-flag-01-line" },
-};
 
 export interface TimelineMarkerProps extends HTMLAttributes<HTMLSpanElement> {
   /** Figma Type: `dot` (10px; Neutral is hollow), `icon` (Dock-Icon XSmall, Subtle) or `avatar` (Avatar XSmall, one
@@ -53,18 +41,18 @@ export interface TimelineMarkerProps extends HTMLAttributes<HTMLSpanElement> {
  */
 export function TimelineMarker({ type = "dot", tone = "neutral", icon, avatarName = "", avatarSrc, avatarTheme = "teal", overrides, className, ref, ...rest }: TimelineMarkerProps) {
   const nest = useNested(overrides);
+  const model = timelineMarkerModel({ type, tone, icon, avatarName, avatarSrc, avatarTheme });
   return (
-    <span {...rest} ref={ref} className={join("zen-timeline-marker", className)} data-type={type} data-tone={tone} aria-hidden="true">
-      {type === "icon" ? nest("Icon", <DockIcon size="xs" theme={ICON_TONE[tone].theme} background="subtle" icon={icon ?? ICON_TONE[tone].icon} />)
-        : type === "avatar" ? nest("Avatar", <Avatar size="xs" src={avatarSrc} theme={avatarSrc ? "photo" : avatarTheme} background="subtle" alt={avatarName} />)
+    <span {...rest} ref={ref} className={join("zen-timeline-marker", className)} {...model.attributes}>
+      {/* The props passed through by name as well (the same values), so Studio's part props link them. */}
+      {model.dockIcon ? nest("Icon", <DockIcon {...model.dockIcon} icon={icon ?? model.dockIcon.icon} />)
+        : model.avatar ? nest("Avatar", <Avatar {...model.avatar} src={avatarSrc} alt={avatarName} />)
         : <i className="zen-timeline-marker__dot" />}
     </span>
   );
 }
 
 /* ── Timeline/Item (16131:1090) ──────────────────────────────────────────────────────────────────────────────────── */
-
-const itemSizes = ["medium", "small"] as const;
 
 /**
  * A marker as data (TimelineItem `marker`, TimelineActivity entries): `kind` is the marker's Figma Type. A data object
@@ -108,24 +96,23 @@ export interface TimelineItemProps extends Omit<HTMLAttributes<HTMLDivElement>, 
  */
 export function TimelineItem({ actor, title, time, description, attachment, connector = true, size: sizeProp = "md", marker, overrides, className, ref, ...rest }: TimelineItemProps) {
   const nest = useNested(overrides);
-  const size = scaleKey(sizeProp, itemSizes);
-  const { kind, ...look }: TimelineMarkerData = marker ?? (size === "small" ? { kind: "dot", tone: "neutral" } : { kind: "icon", tone: "accent" });
+  const model = timelineItemModel({ size: sizeProp, marker });
   return (
-    <div {...rest} ref={ref} className={join("zen-timeline-item", className)} data-size={size}>
+    <div {...rest} ref={ref} className={join("zen-timeline-item", className)} data-size={model.size}>
       <span className="zen-timeline-item__rail">
-        {nest("Marker", <TimelineMarker type={kind} {...look} />)}
+        {nest("Marker", <TimelineMarker {...model.marker} />)}
         {connector ? <b className="zen-timeline-item__connector" aria-hidden="true" /> : null}
       </span>
       <span className="zen-timeline-item__body">
         <span className="zen-timeline-item__header">
-          <span className={join("zen-timeline-item__title", typographyStyles["Body/Small/Regular"])}>
-            {actor ? <strong className={typographyStyles["Body/Small/Bold"]}>{actor}</strong> : null}{actor ? " " : null}{title}
+          <span className={model.titleClass}>
+            {actor ? <strong className={model.actorClass}>{actor}</strong> : null}{actor ? " " : null}{title}
           </span>
-          {time ? <span className={join("zen-timeline-item__time", typographyStyles["Caption/Regular"])}>{time}</span> : null}
+          {time ? <span className={model.timeClass}>{time}</span> : null}
         </span>
-        {description ? <span className={join("zen-timeline-item__description", typographyStyles["Body/Small/Regular"])}>{description}</span> : null}
+        {description ? <span className={model.descriptionClass}>{description}</span> : null}
         {attachment ? (typeof attachment === "string"
-          ? <span className={join("zen-timeline-item__comment", typographyStyles["Body/Small/Regular"])}>{attachment}</span>
+          ? <span className={model.commentClass}>{attachment}</span>
           : <span className="zen-timeline-item__attachment">{nest.slot(attachment)}</span>) : null}
       </span>
     </div>
@@ -162,16 +149,17 @@ export interface TimelineMilestoneProps extends Omit<HTMLAttributes<HTMLDivEleme
  * Done, Border/Neutral/Subtle otherwise.
  */
 export function TimelineMilestone({ date, title, description, status = "upcoming", orientation = "horizontal", connector = true, className, ref, ...rest }: TimelineMilestoneProps) {
+  const model = timelineMilestoneModel({ status, orientation });
   return (
-    <div {...rest} ref={ref} className={join("zen-timeline-milestone", className)} data-status={status} data-orientation={orientation} aria-current={status === "current" ? "step" : undefined}>
+    <div {...rest} ref={ref} className={join("zen-timeline-milestone", className)} {...model.attributes}>
       <span className="zen-timeline-milestone__axis" aria-hidden="true">
         <span className="zen-timeline-milestone__marker-box"><i className="zen-timeline-milestone__marker" /></span>
         {connector ? <b className="zen-timeline-milestone__connector" /> : null}
       </span>
       <span className="zen-timeline-milestone__content">
-        <span className={join("zen-timeline-milestone__date", typographyStyles["Caption/Medium"])}>{date}</span>
-        <span className={join("zen-timeline-milestone__title", typographyStyles[status === "current" ? "Body/Small/Bold" : "Body/Small/Medium"])}>{title}</span>
-        {description ? <span className={join("zen-timeline-milestone__description", typographyStyles["Caption/Regular"])}>{description}</span> : null}
+        <span className={model.dateClass}>{date}</span>
+        <span className={model.titleClass}>{title}</span>
+        {description ? <span className={model.descriptionClass}>{description}</span> : null}
       </span>
     </div>
   );
@@ -202,10 +190,11 @@ export interface TimelineGanttBarProps extends Omit<ButtonHTMLAttributes<HTMLBut
  * Milestone: an 11px Accent/Solid square turned 45° in a 16px box, the title (Caption/Bold Strongest) Gap/XSmall after it.
  */
 export function TimelineGanttBar({ title, kind = "task", color = "brand", hideTitle = false, onClick, className, ref, ...rest }: TimelineGanttBarProps) {
+  const model = timelineGanttBarModel({ kind, color });
   const content = kind === "summary" ? <i className="zen-timeline-bar__summary" aria-hidden="true" />
-    : kind === "milestone" ? <><span className="zen-timeline-bar__diamond" aria-hidden="true"><i /></span>{hideTitle ? null : <span className={join("zen-timeline-bar__title", typographyStyles["Caption/Bold"])}>{title}</span>}</>
-    : <span className={join("zen-timeline-bar__title", typographyStyles["Caption/Bold"])}>{title}</span>;
-  const shared = { className: join("zen-timeline-bar", className), "data-kind": kind, "data-color": color };
+    : kind === "milestone" ? <><span className="zen-timeline-bar__diamond" aria-hidden="true"><i /></span>{hideTitle ? null : <span className={model.titleClass}>{title}</span>}</>
+    : <span className={model.titleClass}>{title}</span>;
+  const shared = { className: join("zen-timeline-bar", className), ...model.attributes };
   return onClick
     ? <button {...rest} {...shared} ref={ref as Ref<HTMLButtonElement>} type="button" onClick={onClick}>{content}</button>
     : <div {...(rest as HTMLAttributes<HTMLDivElement>)} {...shared} ref={ref as Ref<HTMLDivElement>}>{content}</div>;
@@ -233,9 +222,10 @@ export interface TimelineGanttLabelProps extends HTMLAttributes<HTMLDivElement> 
  * Group: Padding 0 · Small, Gap/XSmall, icon-chevron-down-line, Body/Small/Bold; Task: 32 from the left, Body/Small/Regular
  * and the assignee's Avatar XSmall. */
 export function TimelineGanttLabel({ name, level = "task", assignee, expanded = true, onToggle, className, ref, ...rest }: TimelineGanttLabelProps) {
-  const text = <span className={join("zen-timeline-label__name", typographyStyles[level === "group" ? "Body/Small/Bold" : "Body/Small/Regular"])}>{name}</span>;
+  const model = timelineGanttLabelModel({ level, expanded });
+  const text = <span className={model.nameClass}>{name}</span>;
   return (
-    <div {...rest} ref={ref} className={join("zen-timeline-label", className)} data-level={level} data-expanded={level === "group" ? expanded : undefined}>
+    <div {...rest} ref={ref} className={join("zen-timeline-label", className)} {...model.attributes}>
       {level === "group"
         ? onToggle
           ? <button type="button" className="zen-timeline-label__toggle" aria-expanded={expanded} onClick={onToggle}><Icon name="icon-chevron-down-line" size="md" decorative className="zen-timeline-label__chevron" />{text}</button>

@@ -51,7 +51,10 @@ function RowCard({ label, rows, heading = false, seeAll }: { label: string; rows
       </Stack>
     ) : undefined}>
       <List aria-label={heading ? undefined : label} aria-labelledby={heading ? headingId : undefined}>
-        {rows.map(({ id, trailing, ...row }) => <ListItem key={id} as="li" titleLines={2} {...row} trailing={narrow ? undefined : trailing} />)}
+        {rows.map((row) => (
+          <ListItem key={row.id} as="li" titleLines={2} title={row.title} caption={row.caption} leading={row.leading}
+            trailing={narrow ? undefined : row.trailing} onClick={row.onClick} />
+        ))}
       </List>
     </ListBox>
   );

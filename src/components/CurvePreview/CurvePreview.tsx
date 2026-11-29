@@ -1,11 +1,11 @@
 import type { CSSProperties, Ref } from "react";
 import { useZenLabels } from "../_shared/zen-context";
-import { curveProgress, type CurveType } from "./curve";
+import { curvePreviewName, curvePreviewPlot, type CurvePreviewType } from "./model";
 import "./curve-preview.css";
 import { dataAttributes } from "../_shared/data-attributes";
 
-export const curvePreviewTypes = ["spring", "bounce", "ease-out", "ease-in-out"] as const;
-export type CurvePreviewType = CurveType;
+// The types, the name and the paths the plot draws live in model.ts (the web core, shared with the Vue port).
+export { curvePreviewTypes, type CurvePreviewType } from "./model";
 
 export interface CurvePreviewProps {
   /**
@@ -26,13 +26,6 @@ export interface CurvePreviewProps {
   ref?: Ref<HTMLDivElement>;
 }
 
-// Figma's frame: 320 × 176, the value starts 28 from the bottom and reaches the target 52 from the top, so an
-// overshoot has room above it. The SVG stretches to the width; strokes keep their width.
-const WIDTH = 320;
-const HEIGHT = 176;
-const START = 148;
-const TARGET = 52;
-
 /**
  * Figma Chart/Curve-Preview (15663:110887): how a motion curve moves a value from its start (bottom left) to its target
  * (the dashed line) over time, left to right. Place it above the motion settings it previews (Type, Duration, Bounce)
@@ -43,24 +36,20 @@ const TARGET = 52;
  */
 export function CurvePreview({ type = "spring", bounce, "aria-label": ariaLabel, className, style, ref, ...rest }: CurvePreviewProps) {
   const t = useZenLabels();
-  const names: Record<CurvePreviewType, string> = { spring: t.curveSpring, bounce: t.curveBounce, "ease-out": t.curveEaseOut, "ease-in-out": t.curveEaseInOut };
-  const progress = curveProgress(type, bounce);
-  const curve = progress.map((value, index) => `${index ? "L" : "M"}${((index / (progress.length - 1)) * WIDTH).toFixed(2)} ${(START - value * (START - TARGET)).toFixed(2)}`).join(" ");
-  // Four columns and four rows; the frame's own border closes the last ones.
-  const grid = [1, 2, 3].map((step) => `M${(step * WIDTH) / 4} 0V${HEIGHT}M0 ${(step * HEIGHT) / 4}H${WIDTH}`).join("");
+  const plot = curvePreviewPlot(type, bounce);
   return (
     <div {...dataAttributes(rest)}
       ref={ref}
       className={["zen-curve-preview", className].filter(Boolean).join(" ")}
       data-type={type}
       role="img"
-      aria-label={ariaLabel ?? t.motionCurve(names[type] ?? type)}
+      aria-label={curvePreviewName(t, type, ariaLabel)}
       style={style}
     >
-      <svg className="zen-curve-preview__plot" viewBox={`0 0 ${WIDTH} ${HEIGHT}`} preserveAspectRatio="none" aria-hidden="true" focusable="false">
-        <path className="zen-curve-preview__grid" d={grid} />
-        <path className="zen-curve-preview__target" d={`M0 ${TARGET}H${WIDTH}`} />
-        <path className="zen-curve-preview__curve" d={curve} />
+      <svg className="zen-curve-preview__plot" viewBox={plot.viewBox} preserveAspectRatio="none" aria-hidden="true" focusable="false">
+        <path className="zen-curve-preview__grid" d={plot.grid} />
+        <path className="zen-curve-preview__target" d={plot.target} />
+        <path className="zen-curve-preview__curve" d={plot.curve} />
       </svg>
     </div>
   );
