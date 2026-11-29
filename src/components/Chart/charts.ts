@@ -432,7 +432,7 @@ export function funnelChartModel({ data, format }: { data: ChartPoint[]; format:
       : data.map((d) => `${d.label} ${format(d.value)} (${shareText(d.value)})`).join(", "),
     style: { "--zen-chart-count": data.length },
     signature: signatureOf(data.map((d) => d.value)),
-    stages: data.map((d, i) => ({ key: d.label + i, index: i, label: d.label, count: format(d.value), share: shareText(d.value), active: i === active, last: i === data.length - 1 && i > 0, bar: d.value > 0 ? staggerStyleOf(i, { width: `${shareOf(d.value)}%` }) : undefined })),
+    stages: data.map((d, i) => ({ key: d.label + i, index: i, label: d.label, value: format(d.value), share: shareText(d.value), active: i === active, last: i === data.length - 1 && i > 0, bar: d.value > 0 ? staggerStyleOf(i, { width: `${shareOf(d.value)}%` }) : undefined })),
   };
 }
 

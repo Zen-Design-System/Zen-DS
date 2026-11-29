@@ -45,7 +45,7 @@ export const FunnelChart = defineComponent({
               }, [
                 h("span", { class: "zen-chart__stage-label" }, [
                   h("span", { class: `zen-chart__stage-name ${typographyStyles["Body/Small/Medium"]}` }, stage.label),
-                  h("span", { class: `zen-chart__stage-count ${typographyStyles["Caption/Regular"]}` }, stage.count),
+                  h("span", { class: `zen-chart__stage-count ${typographyStyles["Caption/Regular"]}` }, stage.value),
                 ]),
                 h("span", { class: "zen-chart__stage-track" }, [stage.bar ? h("span", { class: "zen-chart__stage-bar", style: stage.bar }) : null]),
                 h("span", { class: `zen-chart__stage-share ${typographyStyles["Body/Small/Medium"]}` }, stage.share),

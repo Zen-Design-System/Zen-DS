@@ -61,7 +61,7 @@ export function FunnelChart({ data, format: formatProp, currency, "aria-label": 
                 onPointerEnter={() => setActive(stage.index)} onClick={() => setActive(stage.index)}>
                 <span className="zen-chart__stage-label">
                   <span className={`zen-chart__stage-name ${typographyStyles["Body/Small/Medium"]}`}>{stage.label}</span>
-                  <span className={`zen-chart__stage-count ${typographyStyles["Caption/Regular"]}`}>{stage.count}</span>
+                  <span className={`zen-chart__stage-count ${typographyStyles["Caption/Regular"]}`}>{stage.value}</span>
                 </span>
                 <span className="zen-chart__stage-track">
                   {stage.bar ? <span className="zen-chart__stage-bar" style={stage.bar as CSSProperties} /> : null}

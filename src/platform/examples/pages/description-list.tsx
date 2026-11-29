@@ -78,7 +78,7 @@ export const examples: ExampleDef[] = keepOnHotUpdate(import.meta.hot, "examples
   {
     title: "Load details in a panel",
     screen: true,
-    description: "The studio's Projects page in the AppShell's Top-Bar pattern: project details come from the server into the shell's Side Panel, docked beside the list, with the first project open. The terms are there at once and a Skeleton as tall as each value holds it (a pill for the Status Badge), so nothing moves when the data arrives; a request that fails shows a Negative Inline Message with Try again. When the page would get narrower than a tablet beside it, the AppShell opens the same panel as a Modal.",
+    description: "The studio's Projects page in the AppShell's Top-Bar pattern: project details come from the server into the shell's Side Panel, docked beside the list, with the first project open. The terms are there at once and a Skeleton as tall as each value holds it (a pill for the Status Badge), so nothing moves when the data arrives; a request that fails shows a Negative Inline Message with Try again. When the page would get narrower than a tablet beside it, the AppShell opens the same panel as a Modal; under 1024 it draws its phone parts, a Top Navigation and the places in a Bottom Navigation, and the status chips scroll sideways in one row.",
     render: () => <DockingFrame app={ProjectPanels} />,
     code: exampleCode(loadDetailsInAPanel),
   },

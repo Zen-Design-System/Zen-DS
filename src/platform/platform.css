@@ -953,16 +953,20 @@
 /* The device centres itself in a host whose width does not depend on it (an example stage, a playground, Present):
    auto inline margins; PlatformPhone scales it to leave 16px each side for the bezel ring. A host sized by its content
    (a grid or inline box around the phone) needs a definite width, like the Chat demo below, or the phone loops. */
-.platform-phone-fit { position: relative; flex: 0 0 auto; margin: var(--zen-spacing-gap-medium, 16px) auto; }
+.platform-phone-fit { position: relative; flex: 0 0 auto; margin: var(--zen-spacing-gap-medium, 16px) auto; isolation: isolate; }
 /* overflow-anchor: none keeps the whole phone out of the docs page's scroll-anchor choice: a demo that re-pins its chat
    thread (a call card flipping) made the page jump ~38px at 390 with no input (2026-10-02). The screen inside keeps its own
    scroll anchoring.
    The screen rounds its corners with clip-path, not border-radius, which makes it the backdrop root of the blurs inside
    it: a bar's progressive blur and Liquid Glass sample only the screen (its square background fills the corners), as on
    a device. With the bezel painted by the screen itself (a box-shadow), they also sampled the black in the corners
-   outside the curve and smeared it into the screen's bottom corners (Bottom Navigation Floating, 2026-10-13). */
+   outside the curve and smeared it into the screen's bottom corners (Bottom Navigation Floating, 2026-10-13).
+   The bezel paints above the screen (z-index 1): Chromium leaves a bar's backdrop-filter outside the screen's rounded
+   clip, so a blurred Top Navigation showed square white corners over the bezel (2026-11-29). Its ring lies outside the
+   curve only, so it covers those corners and nothing inside the screen; the fit isolates, so it never rises above the
+   docs page's own bars. */
 .platform-phone { position: absolute; top: 0; left: 0; display: flex; box-sizing: border-box; flex-direction: column; overflow: hidden; overflow-anchor: none; background: var(--zen-color-background-surface-default, #fff); clip-path: inset(0 round var(--platform-phone-radius)); transform-origin: top left; isolation: isolate; }
-.platform-phone-fit__bezel { position: absolute; top: 0; left: 0; border-radius: var(--platform-phone-radius); box-shadow: 0 0 0 12px var(--platform-phone-bezel), 0 0 0 13.5px var(--platform-phone-frame), 0 0 0 14.5px var(--platform-phone-frame-edge); pointer-events: none; transform-origin: top left; }
+.platform-phone-fit__bezel { position: absolute; z-index: 1; top: 0; left: 0; border-radius: var(--platform-phone-radius); box-shadow: 0 0 0 12px var(--platform-phone-bezel), 0 0 0 13.5px var(--platform-phone-frame), 0 0 0 14.5px var(--platform-phone-frame-edge); pointer-events: none; transform-origin: top left; }
 /* Device hardware (not a theme surface): a black glass bezel and a thin titanium frame, identical in every
    token mode, like the real phone. zen-allow-raw-colour: physical device colours are not part of the colour system. */
 .platform-phone-fit { --platform-phone-bezel: #050505; --platform-phone-frame: #2c2c2e; --platform-phone-frame-edge: #8e8e93; }

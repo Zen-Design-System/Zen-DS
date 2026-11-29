@@ -598,6 +598,10 @@ components, 4,140 cases, 100%. Every React move was proven by its group's `--rea
 - **Fixed on the way:** Chat's reactors panel took the first two words for initials ("NV"); it now uses first + last,
   as Chat (React and Vue). Vue EmptyState and SidePanel's exit time read their inputs at render. A Menu trigger whose
   root wraps its button focuses and places on the button. Vue's `characterLimit` takes `false`.
+- **Behaviour parity:** 96 scenarios (71 new: overlays, fields, charts, chat, table, shell; hover and wait steps,
+  portalled layers) are equal in React and Vue at every step. The playgrounds now in Vue (Dialog, Tooltip) had a
+  `confirm` handler (window.confirm in a template) and an un-imported `<Icon>`; both snippets were fixed, and the
+  emitter types `event.target` in a change handler as React's ChangeEvent does.
 - **Review: two bugs SSR parity cannot catch, both fixed.** A component with a fragment root (IconButton: the button,
   then its tooltip) had a text node as `$el`, so a Menu or Popover anchored to it had no place and focus fell to the
   body. An inline sheet mounted open started its modal before its panel existed (no first focus, no Tab trap).

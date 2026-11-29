@@ -57,7 +57,15 @@ W2's head (13119c7e, PR #442). Details are in `docs/research/code-languages-plan
   - The new rules are listed in the plan.
   - Three examples were rewritten. They render the same as before.
   - vue-tsc 3.3 has a bug with `//` in a component's attribute. The copy vue-tsc checks escapes it.
-- **Behaviour parity:** [filled in after the browser run]
+- **Behaviour parity:** `tests/vue-behaviour` has 96 scenarios, 71 of them new in W3, covering overlays, fields,
+  charts, chat, table and shell. Each one hovers, waits, clicks and types, and finds portalled layers. All 96 are equal
+  in React and Vue at every step.
+- **Code view playgrounds:** Dialog and Tooltip now translate to Vue. This exposed two slips in their React snippets:
+  - Dialog's handler was named `confirm`, which in a template is `window.confirm`. It is now `confirmAction`.
+  - Tooltip's snippet drew an `<Icon>` it never imported. It now passes the icon name.
+
+  The emitter now casts `event.target` in onChange and onInput handlers to the element. The language picker test now
+  waits on SliderField (W4) instead of Chip.
 - **Checks:**
   - These pass: `vue:check`, `vue:verify-package` (36.9 KB gz JS, 99.0 KB gz CSS), `tsc`, `examples:check`
     (505/505), `guidelines:check` and `npm run build`.
