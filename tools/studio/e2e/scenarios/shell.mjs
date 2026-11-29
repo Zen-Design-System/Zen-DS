@@ -845,6 +845,52 @@ export const rows = [
     },
   },
   {
+    id: "FW-311", feature: "Project settings › Color shows a swatch in every colour popover (user 2026-11-29: \"các phần popover chọn các màu trong phần project setting đang thiếu watch màu\"): a chart sector's list has a dot per family, and the Primary colour picker has a Saved row (the project's colours, then Zen's ramps) whose Teal sets the Primary",
+    async run(ctx) {
+      const project = "e2e-swatches";
+      const { defaultProjectTheme, RAMPS } = await import("../../project-theme.mjs");
+      const now = Date.now();
+      await ctx.api.writeProject({ id: project, name: "E2E Swatches", theme: defaultProjectTheme(), createdAt: now, updatedAt: now });
+      let stage = "open";
+      let shot = null;
+      try {
+        const { page } = await seededPage(ctx, fontsPage(project), /Quarterly plan/);
+        shot = page;
+        await page.locator(".studio-viewport").focus();
+        await page.keyboard.press("Escape");
+        await page.getByRole("button", { name: "E2E Swatches settings" }).click();
+        const settings = page.getByRole("dialog", { name: "E2E Swatches · Settings" });
+        await settings.waitFor({ state: "visible", timeout: 5000 });
+        await settings.getByRole("tablist", { name: "Settings" }).getByRole("tab", { name: "Color", exact: true }).click();
+        stage = "a sector's list";
+        await settings.getByRole("button", { name: /^Sector 3\b/ }).click();
+        const list = page.getByRole("listbox").last();
+        await list.waitFor({ state: "visible", timeout: 5000 });
+        const options = await list.getByRole("option").count();
+        const dots = await list.locator(".studio-project-setup__dot").count();
+        if (options < 20 || dots < options) throw new Error(`${dots} dots for ${options} options`);
+        await page.keyboard.press("Escape");
+        stage = "the Primary picker's Saved row";
+        const field = settings.locator("section", { has: page.getByRole("heading", { name: "Primary", exact: true }) }).getByRole("combobox").first();
+        await field.click();
+        const saved = page.locator(".zen-color-picker__saved");
+        await saved.waitFor({ state: "visible", timeout: 5000 });
+        const swatches = await saved.getByRole("radio").count();
+        if (swatches < 20) throw new Error(`the Saved row has ${swatches} swatches`);
+        await saved.getByRole("radio", { name: RAMPS.Teal, exact: true }).click();
+        await until(async () => (await field.inputValue()).toUpperCase() === RAMPS.Teal, { message: "Primary set to Teal from the Saved row" })
+          .catch(async (error) => { throw new Error(`${error.message}: ${await field.inputValue()}`); });
+        await page.keyboard.press("Escape");
+        return `Sector 3: ${dots} dots / ${options} options · Primary picker Saved: ${swatches} swatches · Teal → ${RAMPS.Teal}`;
+      } catch (error) {
+        await shot?.screenshot({ path: ".qa/studio-e2e/shell-FW-311-failed.png" }).catch(() => undefined);
+        throw new Error(`${stage}: ${error.message}`);
+      } finally {
+        await ctx.studio({ fresh: true });
+      }
+    },
+  },
+  {
     // §2.7: a panel note is one line, the rest in a tooltip (Changes on Desktop, Photos).
     id: "S-09", feature: "Panel notes run to one line with the rest behind an info button: the selected Screen's Changes on Desktop note and the Assets › Photos hint", wp: "ux review §7.6 2026-10-27", timeout: 60_000,
     async run(ctx) {
