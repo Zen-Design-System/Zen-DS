@@ -127,6 +127,7 @@ export default {
     base: { slots, today: "2026-09-30", name: "review" },
     cases: [
       { "aria-label": "Review times" },
+      { name: undefined, $label: "the radios' own name, made from a generated id" },
       { value: "2026-09-30T11:00", $label: "controlled value" },
       { value: null, $label: "controlled none" },
       { value: "missing", $label: "a value that is not a slot" },

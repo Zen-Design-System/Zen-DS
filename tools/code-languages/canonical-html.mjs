@@ -101,7 +101,8 @@ const REFERENCE_ATTRS = new Set(["for", "aria-labelledby", "aria-describedby", "
 
 /**
  * React's useId («r1», _r_1_) and Vue's (v-0) differ: ids become #1, #2… in document order, references follow. A radio
- * group's `name` made by useId (Rating, OpinionScale) counts as one; a name the caller passes stays as written.
+ * group's `name` made by useId (Rating, OpinionScale) counts as one; a name built around one (`zen-slots-«r1»`,
+ * ScheduleSlotPicker) has that part marked generated; a name the caller passes stays as written.
  */
 const GENERATED_ID = /^(_R_\w+_|_r_\w+_|«r\w+»|:r\w+:|v-[\w-]+)$/;
 const EMBEDDED_ID = /_R_\w+?_|_r_\w+?_|«r\w+»|:r\w+:|v-\d+(?:-\d+)*/g;
@@ -120,7 +121,7 @@ export function canonicalIds(tree) {
     if (typeof node === "string") return;
     node.attrs = node.attrs.map(([name, value]) => {
       if (name === "id") return [name, map(value)];
-      if (name === "name") return [name, GENERATED_ID.test(value) ? map(value) : value];
+      if (name === "name") return [name, GENERATED_ID.test(value) ? map(value) : value.replace(EMBEDDED_ID, "@generated")];
       if (REFERENCE_ATTRS.has(name)) return [name, value.split(/\s+/).filter(Boolean).map(map).join(" ")];
       let out = value.replace(/url\(\s*['"]?#([^)'"]+)['"]?\s*\)/g, (_m, id) => `url(${ids.has(id) ? ids.get(id) : `#${id}`})`);
       if ((name === "href" || name === "xlink:href") && out.startsWith("#") && ids.has(out.slice(1))) out = ids.get(out.slice(1));
