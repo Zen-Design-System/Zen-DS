@@ -18,6 +18,8 @@ How to maintain it:
   Description List "Load details in a panel" example draws the phone layout under 1024 (Top Navigation, Bottom
   Navigation, one scrolling row of status chips) instead of the stacked desktop header.
 - Usage guard: a comment between a tag's attributes no longer makes it read the code after the tag as attributes.
+- QA gate: `npm run qa` also runs the Zen Studio self-tests when a component source changed, since they read
+  `src/components` (slot palette, part props). Before, only Studio files started them.
 - `@zen-ds/vue` 0.1.0 is ready to publish: `npm install @zen-ds/vue` with `import "@zen-ds/vue/styles.css"` (the same
   stylesheet as React), wave 1's 39 components with their types. It publishes from its own tag (`vue-v0.1.0`); React's
   release tags stay `vX.Y.Z`.
