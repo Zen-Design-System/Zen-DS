@@ -162,6 +162,31 @@ User: "các phần popover chọn các màu trong phần project setting đang t
   479 works · 0 broken (DA-08 on retry; B-19, B-42, PT-28, PT-47 loaded twice). Contact sheets color-picker 390/1512:
   six saved colours still spread on one row as Figma.
 
+## Giám sát: the gate runs icons:check (XS)
+
+- Why: #445 (Vue W3) reached CI with eight `model.ts` files that name built-in icons without `import "../Icon/core"`.
+  Only CI ran `icons:check`. The user approved adding it to the gate (2026-11-29).
+- Change: `tools/qa/run.mjs` runs `scripts/check-icons.mjs` as the static step "Icons" on every run (0.9 s).
+- Checked: `node tools/qa/selftest.mjs` 43/43; the check exits 0 on main and 1 with the ✗ line when Table/model.ts loses
+  its core import (restored after).
+
+## Popover searches: no focus ring (tier S, Bug session)
+
+User: "tất cả các search trong popover (update cả library gốc của Zen) đều bỏ focus ring". Branch
+`zen/fix/popover-search-no-ring-20261129`, from main 70d550fb. It reverses 2026-11-02 ("Thêm focus ring cho ô Search
+trong Popover"), which had added Search/Default's 3px Focus/Neutral/Subtle ring.
+
+- **`Search/search.css`.** `Search variant="popover"` Focused/Typing keep Figma's 1px Input/Border/Popover-Search and
+  draw `box-shadow: none` (Figma Search/Popover 1604:27401 has no ring). This covers every Popover `search`
+  (SelectField, Chip and Menu `popoverSearch`, Studio's icon picker), Studio's Quick insert and Sidebar sub-menus.
+- **`edit/quick/QuickActions.tsx`.** Quick actions' search is `variant="popover"`, as Quick insert's.
+- Searches on pages and in panels keep Search/Default's ring.
+- The rule carries `zen-allow-focus-ring: …` (AGENTS §B: a dropped ring needs a replacement or a reason): the user's
+  decision, Figma's caret-only Search/Popover. usage:check and style:check pass.
+- **Gate `npm run qa -- --isolated --files=…` PASS:** Figma contracts Search 2/2, Vitest 97/97, audit 1512/390/320 + dark 0,
+  behaviour 0 (no focus warning: nothing to baseline), Studio E2E 478 works · 0 broken (B-41 on retry). Contact sheets
+  search 390/1512 unchanged (searches at rest).
+
 ## Selection labels only while ⌥ is held (tier S, Bug session)
 
 User: "Bỏ các badge kích thước và tên element khi chọn cho đỡ rối" (a screenshot: the "Button" tag over the frame's

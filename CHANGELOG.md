@@ -14,11 +14,15 @@ How to maintain it:
 
 ## [0.4.0] — Unreleased
 
+- QA gate: `npm run qa` runs `icons:check` on every run (under a second). Before, only CI caught a file that names
+  built-in icons without the core import.
 - Zen Studio project settings: every colour popover shows swatches. A chart sector's list has a dot per family (in the
   sector's tone), and the Primary, Neutral and status colour pickers have a Saved row: the project's own colours, then
   Zen's ramps.
 - ColorPicker: saved colours past six keep Figma's six columns, so a last row lines up with the rows above instead of
   spreading its swatches to both ends.
+- Search: the popover search (`variant="popover"`, the search in a Popover, SelectField, Chip and Menu lists) draws
+  no focus ring, as Figma Search/Popover: the caret shows focus. Studio's Quick actions uses it, as Quick insert does.
 - Zen Studio: a selection shows no name tag or size pill unless ⌥ is held, so the canvas stays calm; a resize still
   shows its live size.
 - Docs: the phone frame no longer shows square white corners over its bezel under a blurred Top Navigation, and the
