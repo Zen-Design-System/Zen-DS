@@ -1,5 +1,5 @@
 {
-  "$comment": "The Vue port's waves (plan docs/research/code-languages-plan-2026-10-03.md §1 and §3.C): per wave, each React component folder and the public components it exports. W1 is the 23 stateless folders, W2 the 24 light ones, W3 the 14 heavy ones plus ChipGroup (Segmented's chips on a phone). tools/code-languages/vue-parity.mjs reports each wave's progress. A component that renders a later wave's component waits for it (`waits`: the component and what it waits for); it is not counted in its wave until then.",
+  "$comment": "The Vue port's waves (plan docs/research/code-languages-plan-2026-10-03.md §1 and §3.C): per wave, each React component folder and the public components it exports. W1 is the 23 stateless folders, W2 the 24 light ones, W3 the 14 heavy ones plus ChipGroup (Segmented's chips on a phone), W4 the 13 folders made after 2026-10-03 (for 0.2.0; user 2026-11-29). tools/code-languages/vue-parity.mjs reports each wave's progress. A component that renders a later wave's component waits for it (`waits`: the component and what it waits for); it is not counted in its wave until then.",
   "W1": {
     "AlertBanner": ["AlertBanner"],
     "Avatar": ["Avatar", "AvatarStack", "AvatarStatus"],
@@ -68,7 +68,22 @@
     "Toast": ["Toast", "ToastProvider", "ToastStack"],
     "Tooltip": ["Tooltip", "TooltipSurface"]
   },
+  "W4": {
+    "BadgeStatus": ["BadgeStatus"],
+    "Calendar": ["CalendarAgenda", "CalendarAgendaItem", "CalendarDate", "CalendarDayCell", "CalendarDayTile", "CalendarEvent", "CalendarEventBlock", "CalendarMonth", "CalendarNowLine", "CalendarTimeGrid", "CalendarToolbar", "CalendarWeekStrip"],
+    "ColorPicker": ["ColorPicker"],
+    "ColorSwatch": ["ColorSwatch"],
+    "CurvePreview": ["CurvePreview"],
+    "DashboardHeader": ["DashboardHeader"],
+    "PropertyField": ["PropertyDate", "PropertyField", "PropertyPeople", "PropertySelect", "PropertyStatus", "PropertyTags", "PropertyText"],
+    "Schedule": ["ScheduleDayPlanner", "ScheduleEventCard", "ScheduleHourLabel", "ScheduleItinerary", "ScheduleItineraryItem", "ScheduleResource", "ScheduleResourceGrid", "ScheduleSlot", "ScheduleSlotPicker"],
+    "Shape": ["Shape"],
+    "SheetTable": ["SheetCode", "SheetKey", "SheetKeys", "SheetTable"],
+    "SliderField": ["SliderField"],
+    "Timeline": ["TimelineActivity", "TimelineGantt", "TimelineGanttBar", "TimelineGanttLabel", "TimelineItem", "TimelineMarker", "TimelineMilestone", "TimelineMilestones"],
+    "Voice": ["AiVoiceConversation", "VoiceRecorder"]
+  },
   "waits": {
-    "ColorField": "ColorSwatch and ColorPicker (in no wave yet): the closed field draws a ColorSwatch, the open one a ColorPicker"
+    "ColorField": "ColorSwatch and ColorPicker (wave 4): the closed field draws a ColorSwatch, the open one a ColorPicker"
   }
 }
