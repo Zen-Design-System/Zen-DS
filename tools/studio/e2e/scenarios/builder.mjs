@@ -2003,7 +2003,7 @@ export const rows = [
       const floated = /<Box position="absolute" insetLeft=\{(\d+)\} insetTop=\{(\d+)\}>\s*<Button\b/;
       const pinned = /<Box position="absolute" insetLeft=\{(\d+)\} insetTop=\{(\d+)\}>\s*<Text>Draft saved/;
       await until(async () => floated.test(await text()) && pinned.test(await text()), { message: "the Button floating and the Text pinned in the Box", timeout: 8000 })
-        .catch(async (error) => { throw new Error(`${error.message} · status: ${await statusText(page)} · ${(await text()).slice((await text()).indexOf("<Box"), (await text()).indexOf("</Box>"))}`); });
+        .catch(async (error) => { const t = await text(); throw new Error(`${error.message} · status: ${await statusText(page)} · ${t.slice(t.indexOf("<Screen"), t.indexOf("</Screen>")).replace(/\n\s*/g, " ⏎ ")}`); });
       const now = await text();
       const [, bx, by2] = floated.exec(now).map(Number);
       const [, nx, ny] = pinned.exec(now).map(Number);

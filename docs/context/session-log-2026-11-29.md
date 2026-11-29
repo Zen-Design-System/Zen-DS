@@ -244,3 +244,6 @@ holding a Box with a Button in it). Branch `zen/fix/studio-free-frame-drag-20261
     other layers); the drop calls `pinAndPlace`. Stack and Grid layers reorder as before.
 - **Tests.** relayout selftest (11): a Box's Button at the drop, its fill Stack pinned with its width, its floating Shape
   unchanged. Studio E2E FW-312 (builder group).
+- Met on FW-312's first run (GO 22:19): the pinned Text took `width={1440}`, ⌥⇧A's "stretched across the content box ="
+  fill" test (right in a Stack) read a block in flow as filled. Pinning keeps a size only when written `"fill"`; a Text
+  floats at its own size. FW-312 then works: Button X 180 Y 50, Text pinned at 0, 40, one ⌘Z, the Stack reorders.

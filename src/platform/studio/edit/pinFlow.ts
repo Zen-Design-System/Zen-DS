@@ -47,14 +47,17 @@ export function pinFrameOf(host: HTMLElement): PinFrame | null {
 
 const fail = (message: string) => { announceEditStatus({ kind: "error", message, at: Date.now() }); return false; };
 
-/** Its width / height sized by the flow: written "fill", or as wide / tall as the block's content box. */
-function filled(element: SourceElement, size: number, content: number, axis: "width" | "height") {
-  return element.attributes.some((attr) => attr.kind === "string" && attr.name === axis && attr.value === "fill") || Math.abs(size - content) < 0.5;
+/**
+ * Its width / height written "fill": it keeps the size it shows once it floats (Figma: Fill becomes Fixed). A block that
+ * only spans the frame because it sits in flow (a Text) floats at its own size, so the frame keeps its own width.
+ */
+function filled(element: SourceElement, axis: "width" | "height") {
+  return element.attributes.some((attr) => attr.kind === "string" && attr.name === axis && attr.value === "fill");
 }
 
 /**
  * Pins `frame`'s flow layers where they show and puts `layer` at `place` (px in the frame's block), one write. A layer
- * the flow sized keeps the size it shows (Figma: Fill becomes Fixed once it floats). False when nothing was written.
+ * written "fill" keeps the size it shows (Figma: Fill becomes Fixed once it floats). False when nothing was written.
  */
 export async function pinAndPlace(frame: PinFrame, layer: NodeSelection, place: { x: number; y: number }): Promise<boolean> {
   const at = parseSrc(frame.src);
@@ -65,8 +68,6 @@ export async function pinAndPlace(frame: PinFrame, layer: NodeSelection, place: 
   const { zoom } = getViewport();
   const { block } = frame;
   const origin = block.getBoundingClientRect();
-  const style = getComputedStyle(block);
-  const content = { width: block.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight), height: block.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom) };
   const layers: Array<Parameters<typeof pinPlan>[0][number]> = [];
   let dragged = -1;
   for (const child of element.children) {
@@ -84,7 +85,7 @@ export async function pinAndPlace(frame: PinFrame, layer: NodeSelection, place: 
       name: childElement.name,
       floatWrapper: false,
       floating: host.dataset.position === "absolute",
-      fill: { width: filled(childElement, box.w, content.width, "width"), height: filled(childElement, box.h, content.height, "height") },
+      fill: { width: filled(childElement, "width"), height: filled(childElement, "height") },
     });
   }
   if (dragged < 0) return fail(`${layer.name} is not a layer of its frame any more`);
