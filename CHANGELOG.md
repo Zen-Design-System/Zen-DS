@@ -14,6 +14,8 @@ How to maintain it:
 
 ## [0.4.0] — Unreleased
 
+- QA gate: `npm run qa` also runs the Zen Studio self-tests when a component source changed, since they read
+  `src/components` (slot palette, part props). Before, only Studio files started them.
 - `@zen-ds/vue` 0.1.0 is ready to publish: `npm install @zen-ds/vue` with `import "@zen-ds/vue/styles.css"` (the same
   stylesheet as React), wave 1's 39 components with their types. It publishes from its own tag (`vue-v0.1.0`); React's
   release tags stay `vX.Y.Z`.

@@ -308,9 +308,10 @@ for (const [name, script, dir] of [["Usage-guard self-test", "tools/usage-guard/
   }
 }
 // Zen Studio self-tests (npm run studio:selftest: source ops, drafts, slots, arrange, items, the E2E fixtures): only when
-// Studio files are in scope (src/platform/studio, its E2E fixture, tools/studio).
-const studioInScope = ALL || [...files, ...aux].some((f) => uiKind(f) === "studio" || auxKind(f) === "studio");
-if (!studioInScope) step("static", "Studio self-tests", "skip", "no Zen Studio edits since the last pass");
+// Studio files are in scope (src/platform/studio, its E2E fixture, tools/studio) or a component source is. The
+// self-tests read src/components too (slot palette, part props, Figma props): #442 broke them from component files alone.
+const studioInScope = ALL || [...files, ...aux].some((f) => uiKind(f) === "studio" || uiKind(f) === "component" || auxKind(f) === "studio");
+if (!studioInScope) step("static", "Studio self-tests", "skip", "no Zen Studio or component edits since the last pass");
 else {
   const r = run("npm", ["run", "-s", "studio:selftest"]);
   step("static", "Studio self-tests", r.code === 0 ? "pass" : "fail", r.code === 0 ? "" : "npm run studio:selftest fails", r.code === 0 ? [] : tail(r.out, /✗|fail/i).slice(0, 20));
