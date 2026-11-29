@@ -105,6 +105,10 @@ const FIXED_WIDTHS: Readonly<Record<string, number | ((variant: Readonly<Record<
   "Bottom-Navigation/Mobile/Default": 390,
   "Bottom-Navigation/Mobile/Floating": 390,
   "Bottom-Navigation/Mobile/Floating-Glass": 390,
+  // ChatComposer's Chat-Control (6182:56819) is FIXED 390 on a phone and 596 on a desktop. Its icon buttons keep the
+  // cell wider than 2px, so the collapse check never fired and the field shrank to a sliver under them (user
+  // 2026-11-29, a screenshot of the set: "lỗi").
+  "Chat-Control": (variant) => (variant.device === "desktop" ? 596 : 390),
   // Every Chart/Donut-Chart (15324:80365) and Chart/Radial-Chart (15325:1135) variant is FIXED (chart-donut.json,
   // chart-radial.json): a ring beside its legend or total needs that width, not a max-content cell's. 352 unless listed.
   "Chart/Donut-Chart": (variant) => (variant.totalPosition === "start" ? RING_WIDTHS.donutTotal : variant.legendPosition === "bottom" ? RING_WIDTHS.below : RING_WIDTHS.donutBeside)[variant.size] ?? 352,

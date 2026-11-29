@@ -14,6 +14,8 @@ How to maintain it:
 
 ## [0.4.0] — Unreleased
 
+- Zen Studio: ChatComposer's Chat-Control set on its component page draws each variant at its Figma width (Mobile
+  390, Desktop 596), not squeezed to a sliver with its icons on top of each other.
 - QA gate: `npm run qa` runs `icons:check` on every run (under a second). Before, only CI caught a file that names
   built-in icons without the core import.
 - Zen Studio project settings: every colour popover shows swatches. A chart sector's list has a dot per family (in the

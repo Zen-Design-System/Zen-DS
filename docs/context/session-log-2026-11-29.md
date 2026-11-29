@@ -247,3 +247,15 @@ button). Branch `zen/fix/unknown-icon-names-20261129`, from main 70d550fb.
   Still to run: library, instance, starters (47 rows, budget only).
 - Rest of the gate (GO 22:19): library, instance and starters once: 58 works · 1 broken (SP-13 timed out at load ~12);
   SP-13 alone --no-retry works (20 s). Every gate row has now run.
+
+## Component page: ChatComposer's Chat-Control at its Figma width (tier XS, Bug session)
+
+User: a screenshot of ChatComposer's component page, set Chat-Control (Desktop · Mobile): the field a thin grey sliver,
+the emoji and like icons on top of each other, "lỗi". Branch `zen/fix/studio-chat-control-board-width-20261129`, from
+main 0128ceb1.
+
+- **Cause.** `mainComponent/MainComponentFrame.tsx` Stage gives a set that fills its container a width only when its
+  root collapses under 2px (`FILL_FALLBACK` 360) or the set is listed (`FIXED_WIDTHS`). ChatComposer fills its container,
+  but its icon buttons keep its root wider than 2px, so its max-content cell squeezed the field.
+- **Fix.** `FIXED_WIDTHS["Chat-Control"]`: 390 on Mobile, 596 on Desktop, read from Figma 6182:56819 (Device=Mobile 390,
+  Device=Desktop 596; component-widths.json lists the Mobile 390).
