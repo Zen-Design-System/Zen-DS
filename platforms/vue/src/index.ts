@@ -107,3 +107,14 @@ export * from "./components/Calendar/CalendarWeekStrip";
 export * from "./components/Calendar/CalendarMonth";
 export * from "./components/Calendar/CalendarTimeGrid";
 export * from "./components/Calendar/CalendarAgenda";
+// Wave 4, group 7: the Timeline primitives (Marker, Item, Milestone, Gantt-Bar, Gantt-Label; TimelineTone,
+// TimelineMarkerData) and the views (Activity, Milestones, Gantt) with their data types.
+export * from "./components/Timeline/Timeline";
+export * from "./components/Timeline/TimelineViews";
+// Wave 4, group 6: the Schedule primitives (Resource, Slot, Itinerary-Item, Hour-Label, Event-Card) with the folder's
+// data types in Schedule.ts, then one file per React view (Resource-Grid, Itinerary, Slot-Picker, Day-Planner).
+export * from "./components/Schedule/Schedule";
+export * from "./components/Schedule/ScheduleResourceGrid";
+export * from "./components/Schedule/ScheduleItinerary";
+export * from "./components/Schedule/ScheduleSlotPicker";
+export * from "./components/Schedule/ScheduleDayPlanner";

@@ -157,3 +157,13 @@ export { shapeFills, shapeStrokes, shapeFillTokens, shapeStrokeTokens, shapeSupp
 export { coverCrop, imagePattern } from "../components/_shared/image-fill";
 export { gradientLayers, gradientTypes, svgGradient, type GradientFillProps, type GradientStop, type GradientType } from "../components/_shared/gradient";
 export * from "../components/SliderField/model";
+// Wave 4, group 7: the Timeline's tones and what its Marker, Item, Milestone, Gantt-Bar and Gantt-Label render; the
+// Activity's days and kickers, the Milestones' statuses and layout, the Gantt's plan, scale, rows, bar places and where a
+// phone's track opens (on Calendar's date maths).
+export * from "../components/Timeline/model";
+// Wave 4, group 6: Schedule's data types and what its Resource, Slot, Itinerary-Item, Hour-Label and Event-Card render;
+// the Resource-Grid's scale, column width, rows, bars and now line, the Itinerary's stops, the Slot-Picker's days,
+// groups and slot names, the Day-Planner's rail and cards and the hour height that keeps them apart (DOM only); the
+// scale maths (scheduleData) under schedule-prefixed names, as Calendar's are generic.
+export * from "../components/Schedule/model";
+export { columnsAt as scheduleColumnsAt, minutesBetween as scheduleMinutesBetween, scaleColumns as scheduleScaleColumns, stopStatus as scheduleStopStatus } from "../components/Schedule/scheduleData";
