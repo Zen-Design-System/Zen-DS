@@ -22,6 +22,7 @@ import { cases as InputPartsSearch } from "./cases/input-parts-search";
 import { cases as TableCells } from "./cases/table-cells";
 import { cases as DatePickerSidebar } from "./cases/date-picker-sidebar";
 import { cases as Chat } from "./cases/chat";
+import { cases as Timeline } from "./cases/timeline";
 
 type Props = Record<string, any>;
 // Chart suites pass data as JSON, so a formatter travels by name: the Figma axis labels ("$25K", "$0", "45%", "1,000 h").
@@ -145,6 +146,7 @@ export const cases: Record<string, (props: Props) => ReactNode> = {
   ...TableCells,
   ...DatePickerSidebar,
   ...Chat,
+  ...Timeline,
   // Stateful demos used by interactions.mjs (behaviour, not visuals).
   interactive: () => <InteractiveDemo />,
 };

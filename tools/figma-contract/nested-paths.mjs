@@ -26,6 +26,7 @@ const ALLOWED = {
   TextAreaField: { Leading: "Figma's Input/Text-Area has no Leading or Trailing (nested-layers.json); the code's text area takes them as the other fields do", Trailing: "Figma's Input/Text-Area has no Leading or Trailing (nested-layers.json); the code's text area takes them as the other fields do" },
   Search: { Filter: "Figma draws it as Search/Filter-Icon or Search/Filter-Dropdown by Theme: one code layer for both" },
   Sidebar: { "Badge-Counter": "inside Item (Primitives/Side-Bar/Menu-Item), whose layers the contract does not capture" },
+  TimelineItem: { Avatar: "TimelineMarker's Type=Avatar layer (.Primitives/Timeline/Marker 16130:55); Timeline/Item's own variants show only the Icon and Dot markers" },
   // Read 2026-10-12 (nested-layers.json), after the Figma layers were renamed to Zen's names (layer-renames in
   // docs/figma-contracts): what is left is structure Figma draws differently, items it leaves unnamed, or layers it
   // does not draw. Zen's names win (user, 2026-10-12): Icon-Wrapper holds one icon, Leading any visual.

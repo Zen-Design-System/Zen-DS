@@ -151,7 +151,7 @@ export interface TimelineTaskData {
   kind?: "task" | "milestone";
   /** The workstream's colour (default brand). */
   color?: CalendarColor;
-  /** The assignee (an Avatar XSmall in the task column). */
+  /** The assignee (an Avatar XSmall in the task column; desktop only, the phone's column is too narrow). */
   assignee?: { src?: string; alt?: string };
 }
 
@@ -192,7 +192,7 @@ export interface TimelineGanttProps extends HTMLAttributes<HTMLDivElement> {
  * outside the layout. `.Primitives/Timeline/Gantt-Bar` bars sit by date — x = days from the first column × day width + 2,
  * width = days × day width − 4, centred in the row — and keep their real dates past the edge (the track scrolls; never
  * squeezed). A group's Summary spans its tasks; the vertical `.Primitives/Calendar/Now-Line` marks today. On a phone,
- * milestone titles live in the task column only.
+ * milestone titles live in the task column only, and the 128px column drops the assignees (Figma Assignee off).
  *
  * Semantics: a `role="table"` — the week headers, then per row a row header (the label; a group's is a disclosure that
  * hides its tasks) and one cell with its bar (a button with `onTaskClick`).
@@ -241,7 +241,7 @@ export function TimelineGantt({ groups, start: startProp, weeks = 9, today: toda
     </div>
   ) : (
     <div key={row.key} className="zen-timeline-gantt__row" role="row">
-      <div className="zen-timeline-gantt__label" role="rowheader">{nest("Label", <TimelineGanttLabel level="task" name={row.task.name} assignee={row.task.assignee} />, row.task.id)}</div>
+      <div className="zen-timeline-gantt__label" role="rowheader">{nest("Label", <TimelineGanttLabel level="task" name={row.task.name} assignee={mobile ? undefined : row.task.assignee} />, row.task.id)}</div>
       <div className="zen-timeline-gantt__track" role="cell">
         {cells}
         {nest("Bar", (

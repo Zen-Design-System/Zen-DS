@@ -53,7 +53,7 @@ export interface TimelineTaskData {
   kind?: "task" | "milestone";
   /** The workstream's colour (default brand). */
   color?: CalendarColor;
-  /** The assignee (an Avatar XSmall in the task column). */
+  /** The assignee (an Avatar XSmall in the task column; desktop only, the phone's column is too narrow). */
   assignee?: { src?: string; alt?: string };
 }
 
@@ -237,7 +237,7 @@ export const TimelineGantt = defineComponent({
           ]),
         ])
         : h("div", { key: row.key, class: "zen-timeline-gantt__row", role: "row" }, [
-          h("div", { class: "zen-timeline-gantt__label", role: "rowheader" }, [h(TimelineGanttLabel, { level: "task", name: row.task.name, assignee: row.task.assignee })]),
+          h("div", { class: "zen-timeline-gantt__label", role: "rowheader" }, [h(TimelineGanttLabel, { level: "task", name: row.task.name, assignee: mobile ? undefined : row.task.assignee })]),
           h("div", { class: "zen-timeline-gantt__track", role: "cell" }, [
             ...cells(),
             h(TimelineGanttBar, {

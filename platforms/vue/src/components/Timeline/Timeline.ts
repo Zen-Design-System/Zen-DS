@@ -236,7 +236,7 @@ export const TimelineGanttLabel = defineComponent({
     return () => {
       const model = timelineGanttLabelModel(props);
       const text = h("span", { class: model.nameClass }, [content(slots.name, props.name)]);
-      const chevron = () => h(Icon, { name: "icon-chevron-down-line", size: "md", decorative: true, class: "zen-timeline-label__chevron" });
+      const chevron = () => h(Icon, { name: "icon-chevron-down-line", size: "base", decorative: true, class: "zen-timeline-label__chevron" });
       const assignee = props.assignee;
       return h("div", { ...restAttrs(attrs), class: ["zen-timeline-label", attrs.class], style: attrs.style, ...model.attributes }, props.level === "group"
         ? props.onToggle
