@@ -74,3 +74,8 @@ half its Figma FIXED width (component-widths.json).
 - **Left as is:** Metric-Card (a width per variant: 345, 560, 169; its cells read fine); Chip/Number-Only (capped on
   purpose); Date-Picker 4px and Input/Heading 5px content past the root (the native input runs a few px past its field
   at every width: a component detail, not a squeeze).
+
+## Small-fixes gate (Giám sát's GO 01:29)
+
+- FW-314, FW-300, FW-299, S-13 alone: 4 works. Board scan as above. Gate `npm run qa -- --isolated --files=…` PASS: static
+  ✓ (style, usage, Studio selftests, Icons, TS), Studio E2E 482 works · 0 broken (B-27 on retry).
