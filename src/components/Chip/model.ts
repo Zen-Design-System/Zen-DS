@@ -98,8 +98,9 @@ export function chipChoice<Item extends ChipChoiceItem, Leading>({
   const leadingIcon: Leading | string | undefined = used ? (picked?.photoSrc ? undefined : pickedIcon ?? (fromStart(leading) ? undefined : leading)) : leading;
   return {
     key, ownsChoice, picksSelect, select, ownsToggle, ownsClear, ids, usedItems, selectionCount: count, picked, labelFrom,
-    /** The photo shown (undefined: none). */
-    photo: showsPhoto ? (usedPhoto ?? photoSrc) : undefined,
+    /** The picked item's photo, shown instead of `photoSrc` (`src={usedPhoto ?? photoSrc}`, the form Studio's part
+     *  props read as passed through); undefined: the chip's own. */
+    usedPhoto: usedPhoto ?? undefined,
     showsPhoto,
     leadingIcon,
   };

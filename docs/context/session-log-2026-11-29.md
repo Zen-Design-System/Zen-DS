@@ -44,6 +44,9 @@ W2's head (13119c7e, PR #442). Details are in `docs/research/code-languages-plan
     its close X. A new `Tooltip/bubble.ts` brings it back to 36.9 KB gz.
   - **React and Vue:** Chat's reactors panel took the first two words for initials. It now uses the first and last
     name, as Chat does.
+  - **Studio selftest:** after merging main and #443, it found two more breaks caused by W3's moves to `model.ts`:
+    - The palette check now reads `modalFormLayouts` from `Dialog/model.ts`.
+    - Chip passes `usedPhoto ?? photoSrc` to its Avatar, so Studio's part props keep Chip → Avatar.src.
 - **Review:** the reviewer found two bugs that SSR parity cannot catch. Both are fixed and each has a scenario in
   `scenarios/review.tsx`:
   - A component with a fragment root (IconButton) had a text node as `$el`, so Menu and Popover had no anchor.

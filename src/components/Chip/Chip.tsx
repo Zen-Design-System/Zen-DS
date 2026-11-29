@@ -181,7 +181,7 @@ export function Chip({
     variant, selected: controlledSelect, defaultSelected, popoverItems, hasCreate: Boolean(onPopoverCreate), hasSelectListener: Boolean(onPopoverSelect),
     own, selectionCount: selectionCountProp, children, popoverLabel, photoSrc, leading: leadingProp,
   });
-  const { ownsChoice, picksSelect, select, ownsToggle, ownsClear, ids, usedItems, selectionCount, picked, showsPhoto, leadingIcon } = choice;
+  const { ownsChoice, picksSelect, select, ownsToggle, ownsClear, ids, usedItems, selectionCount, picked, showsPhoto, usedPhoto, leadingIcon } = choice;
   const setOwnChoice = (selected: boolean, ids: string[]) => setOwn({ key: choice.key, selected, ids });
   const clearSelection = ownsClear ? () => { setOwnChoice(false, []); onClearSelection?.(); } : onClearSelection;
   const label = choice.labelFrom === "picked" ? picked?.label : choice.labelFrom === "popoverLabel" ? popoverLabel : children;
@@ -195,7 +195,7 @@ export function Chip({
   // The portalled layer (popoverPortal): outside the chip in the DOM, so light dismiss checks it as well.
   const layerRef = useRef<HTMLDivElement>(null);
   const photoSize: AvatarSize = chipPhotoSize(sizeProp);
-  const leading = showsPhoto ? nest("Avatar", <Avatar size={photoSize} theme="photo" background="subtle" src={choice.photo} alt={photoAlt} />) : nest("Leading", renderIcon(leadingIcon, { size: "sm" }));
+  const leading = showsPhoto ? nest("Avatar", <Avatar size={photoSize} theme="photo" background="subtle" src={usedPhoto ?? photoSrc} alt={photoAlt} />) : nest("Leading", renderIcon(leadingIcon, { size: "sm" }));
   const isDisabled = disabled || state === "disabled";
   // Anything that makes pressing the chip do something (model.ts chipPressable).
   const pressable = chipPressable({

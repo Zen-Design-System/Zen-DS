@@ -39,11 +39,6 @@ unchanged from `BACKLOG.md` unless a line says otherwise. Questions for the desi
   an OPFS folder, which the browser always grants; a folder the person picks is usually "prompt" after a reload, so the
   Reconnect button path (`mirrors.ts` reconnectFolder → requestPermission) needs one check by hand in Chromium.
   (2026-10-25: about 2 minutes, optional; close the line if the user skips it.)
-- **P2 · Vue: 13 folders in no wave (2026-11-29, asked through the supervisor):** the plan's waves cover the 61 folders
-  of 2026-10-03 (W3 adds ChipGroup). Folders made since have no Vue wave, about 50 components: Calendar (12), Schedule
-  (9), Timeline (8), PropertyField (7), SheetTable (4), Voice (2), BadgeStatus, ColorPicker, ColorSwatch, CurvePreview,
-  DashboardHeader, Shape, SliderField. A W4 before publishing `@zen-ds/vue`, or publish after W3 without them? Until
-  then the Code view shows their snippets as React only.
 
 ## Later phase (Giai đoạn sau)
 - **Studio collaboration with other accounts — started (user 2026-11-22 approved GĐ 1–3; 2026-11-28 "làm đi"):** plan

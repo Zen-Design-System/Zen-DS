@@ -219,7 +219,7 @@ export const Chip = defineComponent({
       const label: VNodeChild = choice.labelFrom === "picked" ? picked?.label : choice.labelFrom === "popoverLabel" ? popoverLabel : children;
       const labelText = choice.labelFrom === "picked" ? chipText(picked?.label) : choice.labelFrom === "popoverLabel" ? popoverLabelText : childrenText;
       const leading: VNodeChild = choice.showsPhoto
-        ? h(Avatar, { size: chipPhotoSize(props.size), theme: "photo", background: "subtle", src: choice.photo, alt: props.photoAlt })
+        ? h(Avatar, { size: chipPhotoSize(props.size), theme: "photo", background: "subtle", src: choice.usedPhoto ?? props.photoSrc, alt: props.photoAlt })
         : typeof choice.leadingIcon === "string" ? iconPart(undefined, choice.leadingIcon, { size: "sm" }) : choice.leadingIcon;
       // Icon names render at the slot's size (leading Small 16, trailing 2XSmall); the slot CSS sizes the glyph.
       const trailing = iconPart(slots.trailing, props.trailing, { size: "2xs" });

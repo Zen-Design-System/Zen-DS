@@ -570,9 +570,7 @@ unchanged) and `guidelines:check`.
 Menu, Input, Search, Chart, Chat, Chip/ChipGroup, Pagination, DatePicker, Form, Table, Sidebar, AppShell), by ten agents
 (one group each) and this session, then one reviewer. **W3 97/97 components ready, W2 42/42, W1 41/41:** 181
 components, 4,140 cases, 100%. Every React move was proven by its group's `--react-compare` (all cases unchanged).
-- **Waits:** ColorField (it draws ColorSwatch and ColorPicker, in no wave). Thirteen folders are in no wave
-  (Calendar, Schedule, Timeline, PropertyField, SheetTable, Voice, BadgeStatus, ColorPicker, ColorSwatch, CurvePreview,
-  DashboardHeader, Shape, SliderField): whether a W4 comes before publishing is the user's question (BACKLOG).
+- **Waits:** ColorField (it draws ColorSwatch and ColorPicker, in no wave).
 - **W2's notPorted props are ported:** ZenProvider `toastPlacement`, AiChatBubble `actions`, AiChatBlock `suggestions`,
   TopNavigation `titleMenu` and an action's `menu`, MetricCard and Metric `hint`; Segmented switches to chips.
 - **Shared machinery (`platforms/vue/src/_shared`):** `modal.ts` (useModal, useOverlayHost: the core's `startModal`
@@ -606,3 +604,8 @@ components, 4,140 cases, 100%. Every React move was proven by its group's `--rea
 - **Not in Vue yet:** DatePicker's day grid has no arrow keys in React either (an APG grid would be a new feature).
   Known differences: an Advanced Chip with items has a span root, so its `$el` is the span; SidebarMenuItem reads
   nested rows from child components only; useFormState's Vue bindings are `onValueChange` (`onInput` for dateField).
+
+**W4 (user 11-29 through the supervisor: "Phát hành sau W3, W4 cho 0.2.0"):** `@zen-ds/vue` 0.1.0 is W1–W3 (the tag
+waits for the user once W3 is merged). W4 ports the 13 folders made after 2026-10-03 (Calendar, Schedule, Timeline,
+PropertyField, SheetTable, Voice, BadgeStatus, ColorPicker, ColorSwatch, CurvePreview, DashboardHeader, Shape,
+SliderField), and ColorField with them, for 0.2.0. Its PR is merged on the user's own approval.
