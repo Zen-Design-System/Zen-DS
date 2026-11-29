@@ -14,6 +14,8 @@ How to maintain it:
 
 ## [0.4.0] — Unreleased
 
+- Zen Studio project settings: the preview's frame view has the editor's frame corner (Corner-Radius/Large of the Studio
+  chrome), whatever radius mode the project picks.
 - Zen Studio project settings › Typography: the Text styles table, the theme preview and the letter-spacing nudge include
   the Button labels (XL, L, M, S, XS), as the Figma plugin's type scale writes them; the nudge has a Button group.
 - Zen Studio: ChatComposer's Chat-Control set on its component page draws each variant at its Figma width (Mobile

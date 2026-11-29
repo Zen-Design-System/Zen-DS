@@ -16,3 +16,14 @@ Subheading). Same branch as the Chat-Control width (`zen/fix/studio-chat-control
   - theme.css writes `--zen-typography-*-button-label-*` (tokens.css has them; the selftest checks every name).
 - **Tests.** project-theme selftest 2137 (22 sizes × 3 + 3 fonts, every one a Zen token; Popular's Button-Label-XL
   20 / 32 / -0.4; base 14's Button-Label-M 14 / 20 / 0). studio:selftest, icons:check, style:check ✓.
+
+## Theme preview: the frame view's corner as the editor's frames (tier XS, Bug session)
+
+User: "phần frame view không bo góc đồng bộ như trong editor" (a screenshot of the Typography gallery's frame).
+Same branch (one gate).
+
+- **Cause.** `.studio-theme-preview__column` is the project's ZenProvider root and took `--zen-corner-radius-2-xlarge`
+  (24px) in the project's radius mode, while the editor's frames (board.css `.studio-frame`) take Corner-Radius/Large
+  of the Studio chrome (16px).
+- **Fix (`project/project.css`).** `--studio-preview-frame-radius` is set on `.studio-theme-preview__columns` (outside the
+  ZenProvider, so it resolves in the chrome) to `--zen-corner-radius-large`; the column's corner reads it.
