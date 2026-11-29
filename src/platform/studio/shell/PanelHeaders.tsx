@@ -11,6 +11,7 @@ import { openExport } from "../builder/export/exportState";
 import { playStartOf, startPlay } from "../builder/proto/playStart";
 import { OpenOnPhone } from "../device/OpenOnPhone";
 import { useActiveProjectId, useCanvasPreview } from "../project/activeProject";
+import { SHARING } from "../collab/collabStore";
 import { openShare } from "../collab/shareState";
 import { PagePeople } from "../collab/PagePeople";
 import { useStudioDrafts } from "../sourceDrafts";
@@ -234,7 +235,8 @@ export function TopBar({ layout, docPage }: { layout: PanelLayout; docPage: bool
         {phone ? null : <RoleMenu />}
         {docPage ? null : <PresentButton />}
         {localPage && !phone ? <PhoneShare id={localPage} /> : null}
-        {localPage && !phone ? <ShareButton /> : null}
+        {/* A build without sharing (collab/collabStore.ts SHARING: the Pages trial) has no Share. */}
+        {localPage && !phone && SHARING ? <ShareButton /> : null}
         <PrimaryAction phone={phone} />
         {rightDocked || docPage ? null : <IconButton appearance="flat" level="primary" size="sm" aria-label="Inspector" aria-expanded={drawer === "right"} aria-controls="studio-right" icon={<Icon name="icon-layout-right-line" />} onClick={() => studioStore.setState({ drawer: drawer === "right" ? null : "right" })} />}
       </div>

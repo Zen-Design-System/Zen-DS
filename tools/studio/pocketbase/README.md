@@ -73,5 +73,10 @@ npm run studio:collab-test
 5. **Google sign-in.** The popup flow redirects through the PocketBase instance (`/api/oauth2-redirect`), which Google
    already allows; no new redirect URL is needed for the new domain.
 
+6. **The GitHub Pages trial** (`.github/workflows/pages.yml`, https://zen-design-system.github.io/Zen-DS/studio/) is
+   built without sharing (`VITE_STUDIO_SHARING=off` in `tools/pages/build.mjs`): no Share, no request to the `studio_*`
+   collections. Once step 1 is done, remove that variable there and the next merge to main deploys a trial that shares.
+   The trial has no seat door (`VITE_STUDIO_HOSTED` stays off): any Google account signs in, as on the docs.
+
 What the hosted Studio cannot do (plan §2): edit the repo's source, the `/__zen-studio` dev endpoints, the zen-studio MCP,
 Open on phone over the LAN. It edits pages and projects in the browser; GĐ 2 saves them to the cloud.
