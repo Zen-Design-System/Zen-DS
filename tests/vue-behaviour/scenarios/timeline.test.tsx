@@ -17,6 +17,7 @@ import { h } from "vue";
 import * as R from "../../../src/index";
 import * as V from "../../../platforms/vue/src/index";
 import { reactState, vueState, type Scenario } from "../harness";
+import { describeBehaviour } from "../suite";
 
 const today = "2026-09-30";
 const groups: R.TimelineGroupData[] = [
@@ -144,3 +145,5 @@ export const scenarios: Scenario[] = [
     ],
   },
 ];
+
+describeBehaviour("timeline", scenarios);

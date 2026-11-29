@@ -10,6 +10,7 @@ import { h } from "vue";
 import * as R from "../../../src/index";
 import * as V from "../../../platforms/vue/src/index";
 import { reactState, vueState, type Scenario } from "../harness";
+import { describeBehaviour } from "../suite";
 
 const status = [{ id: "active", label: "Active" }, { id: "paused", label: "Paused" }, { id: "archived", label: "Archived" }];
 const marked = (chosen: string | null) => status.map((item) => ({ ...item, selected: item.id === chosen }));
@@ -86,3 +87,5 @@ export const scenarios: Scenario[] = [
     steps: [{ press: "{Tab}" }, { press: "{ArrowRight}" }],
   },
 ];
+
+describeBehaviour("chip", scenarios);

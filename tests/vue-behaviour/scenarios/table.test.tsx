@@ -12,6 +12,7 @@ import * as R from "../../../src/index";
 import * as V from "../../../platforms/vue/src/index";
 import type { TableSort } from "../../../src/index";
 import { reactState, vueState, type Scenario } from "../harness";
+import { describeBehaviour } from "../suite";
 
 type Project = { id: string; name: string; owner: string; budget: number };
 const projects: Project[] = [
@@ -99,3 +100,5 @@ export const scenarios: Scenario[] = [
     steps: [{ click: "td[data-cell='zen-web::name']" }, { press: " v2" }, { press: "{Enter}" }, { press: "{ArrowRight}" }, { press: "x" }, { press: "{Escape}" }],
   },
 ];
+
+describeBehaviour("table", scenarios);

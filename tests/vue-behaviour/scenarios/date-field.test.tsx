@@ -10,6 +10,7 @@ import { h } from "vue";
 import * as R from "../../../src/index";
 import * as V from "../../../platforms/vue/src/index";
 import { reactState, vueState, type Scenario } from "../harness";
+import { describeBehaviour } from "../suite";
 
 const today = new Date(2026, 8, 30);
 /** Longer than the tooltip warm window (600 ms) a previous scenario may have opened. */
@@ -45,3 +46,5 @@ export const scenarios: Scenario[] = [
     steps: [{ click: "input" }, { press: "10/02/202" }, { press: "6" }, { press: "{Backspace}" }],
   },
 ];
+
+describeBehaviour("date-field", scenarios);

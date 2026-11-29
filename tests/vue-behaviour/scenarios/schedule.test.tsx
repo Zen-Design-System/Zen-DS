@@ -21,6 +21,7 @@ import { h } from "vue";
 import * as R from "../../../src/index";
 import * as V from "../../../platforms/vue/src/index";
 import { reactState, vueState, type Scenario } from "../harness";
+import { describeBehaviour } from "../suite";
 
 const now = "2026-09-30T13:15";
 /** Longer than the tooltip warm window (600 ms). */
@@ -192,3 +193,5 @@ export const scenarios: Scenario[] = [
     ],
   },
 ];
+
+describeBehaviour("schedule", scenarios);

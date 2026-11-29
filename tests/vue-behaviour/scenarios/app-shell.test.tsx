@@ -12,6 +12,7 @@ import { h } from "vue";
 import * as R from "../../../src/index";
 import * as V from "../../../platforms/vue/src/index";
 import { reactState, vueState, type Record, type Scenario } from "../harness";
+import { describeBehaviour } from "../suite";
 
 const sections = [
   { items: [
@@ -144,3 +145,5 @@ export const scenarios: Scenario[] = [
     steps: [{ click: ".zen-top-nav__title-button" }, { press: "{ArrowDown}" }, { press: "{Enter}" }],
   },
 ];
+
+describeBehaviour("app-shell", scenarios);
