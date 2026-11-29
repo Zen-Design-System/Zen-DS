@@ -58,3 +58,19 @@ User: "Padding 2 bên lỗi" (a screenshot of the Fonts list's one row, "Ag Inte
   uploaded fonts' rows; alone in the list, that read as 32px before "Ag" and 36px after its kind.
 - **Fix.** The slots render only when the list has an uploaded font; alone, the row (`data-plain` on its head) takes
   Spacing/Padding/Small on both sides (`project.css`).
+
+## Component boards: every squeezed set at its Figma width (tier S, Bug session)
+
+Every mistake fixed everywhere (after Chat-Control): a scan of every component page's board (Giám sát's GO 01:29,
+private server) flagged a cell when a field was under 40px, its content overflowed its root, or the root was under
+half its Figma FIXED width (component-widths.json).
+
+- **Found:** Slider/Field 113 of 320, Uploader/File-Upload 103 of 320, Accordion/Text 278 of 643, Input/Text-Area 174
+  of 400, Input/Autocomplete-Field 107 of 451, Calendar/Month · Toolbar · Time-Grid · Agenda, Schedule/Resource-Grid ·
+  Itinerary · Slot-Picker (72 of 720) · Day-Planner, Timeline/Activity · Milestones · Gantt, and Input/Heading (H1 at
+  216, its text cut; Figma 389 for every variant, 694:13062).
+- **Fix.** `FIXED_WIDTHS` (mainComponent/MainComponentFrame.tsx) takes each one's Figma width. A rescan of those pages:
+  0 squeezed cells (chat too).
+- **Left as is:** Metric-Card (a width per variant: 345, 560, 169; its cells read fine); Chip/Number-Only (capped on
+  purpose); Date-Picker 4px and Input/Heading 5px content past the root (the native input runs a few px past its field
+  at every width: a component detail, not a squeeze).

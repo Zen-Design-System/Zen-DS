@@ -24,6 +24,9 @@ How to maintain it:
   the Button labels (XL, L, M, S, XS), as the Figma plugin's type scale writes them; the nudge has a Button group.
 - Zen Studio: ChatComposer's Chat-Control set on its component page draws each variant at its Figma width (Mobile
   390, Desktop 596), not squeezed to a sliver with its icons on top of each other.
+- Zen Studio component pages: 17 more sets draw at their Figma width instead of squeezed (Slider Field, File Upload,
+  Accordion, Text Area, Autocomplete, Heading field, Calendar, Schedule and Timeline sets), found by a scan of every
+  board.
 - QA gate: `npm run qa` runs `icons:check` on every run (under a second). Before, only CI caught a file that names
   built-in icons without the core import.
 - Zen Studio project settings: every colour popover shows swatches. A chart sector's list has a dot per family (in the

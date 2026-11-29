@@ -109,6 +109,27 @@ const FIXED_WIDTHS: Readonly<Record<string, number | ((variant: Readonly<Record<
   // cell wider than 2px, so the collapse check never fired and the field shrank to a sliver under them (user
   // 2026-11-29, a screenshot of the set: "lỗi").
   "Chat-Control": (variant) => (variant.device === "desktop" ? 596 : 390),
+  // The same squeeze, found by a scan of every board (user 2026-11-29, Chat-Control): fields, calendars, schedules and
+  // timelines that fill their container drew narrower than half their Figma FIXED width (component-widths.json): Slot-Picker
+  // at 72 of 720, Autocomplete at 107 of 451. Metric-Card keeps its cells (a width per variant: 345, 560, 169).
+  "Slider/Field": 320,
+  "Uploader/File-Upload": 320,
+  "Accordion/Text": 643,
+  "Input/Text-Area": 400,
+  "Input/Autocomplete-Field": 451,
+  // Every Input/Heading variant is 389 wide in Figma (694:13062); an H1 field drew at 216, its text cut.
+  "Input/Heading": 389,
+  "Calendar/Month": 1120,
+  "Calendar/Toolbar": 1120,
+  "Calendar/Time-Grid": 1120,
+  "Calendar/Agenda": 800,
+  "Schedule/Resource-Grid": 1120,
+  "Schedule/Itinerary": 640,
+  "Schedule/Slot-Picker": 720,
+  "Schedule/Day-Planner": 420,
+  "Timeline/Activity": 640,
+  "Timeline/Milestones": 1120,
+  "Timeline/Gantt": 1120,
   // Every Chart/Donut-Chart (15324:80365) and Chart/Radial-Chart (15325:1135) variant is FIXED (chart-donut.json,
   // chart-radial.json): a ring beside its legend or total needs that width, not a max-content cell's. 352 unless listed.
   "Chart/Donut-Chart": (variant) => (variant.totalPosition === "start" ? RING_WIDTHS.donutTotal : variant.legendPosition === "bottom" ? RING_WIDTHS.below : RING_WIDTHS.donutBeside)[variant.size] ?? 352,
