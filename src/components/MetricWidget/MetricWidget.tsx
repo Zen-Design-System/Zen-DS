@@ -9,17 +9,16 @@ import { ProgressBar } from "../Progress";
 import { Tooltip } from "../Tooltip";
 import { renderIcon } from "../_shared/icon";
 import { useZenLabels } from "../_shared/zen-context";
-import { typographyStyles } from "../../tokens/typography.generated";
 import "./metric-widget.css";
 import "../Icon/core";
 import { useNested, type NestedOverrides } from "../_shared/nested";
 import { formatOf, type ChartFormat } from "../Chart/chartCore";
 import { CategoryBar, SparkBars, Sparkline, useSeriesName, type MetricCategory } from "./MetricMarks";
 import { dataAttributes } from "../_shared/data-attributes";
-import { metricCaptionLabelClass, metricDockSize, metricModel, metricTitleClass, metricTrendModel, metricTrendSubLabelClass, metricTrendText, type MetricSize, type MetricTrendContent, type MetricTrendDirection } from "./model";
+import { metricCaptionLabelClass, metricCardColumnValueClass, metricCardHeroValueClass, metricCardModel, metricCardTitleClass, metricDockSize, metricGoalModel, metricModel, metricTileModel, metricTitleClass, metricTrendModel, metricTrendSubLabelClass, metricTrendText, type MetricCardType, type MetricSize, type MetricTrendContent, type MetricTrendDirection } from "./model";
 
 export type { MetricCategory } from "./MetricMarks";
-export { metricSizes, type MetricSize, type MetricTrendContent, type MetricTrendDirection } from "./model";
+export { metricCardTypes, metricSizes, type MetricCardType, type MetricSize, type MetricTrendContent, type MetricTrendDirection } from "./model";
 
 /** A Metric's trend (Figma Trend → .Primitives/Metrics/Metric-Trend, 595:55134): the change, then what it is measured
  *  against. */
@@ -225,10 +224,6 @@ export function Metric({ label, value, trend, icon = "icon-home-02-solid", iconT
   );
 }
 
-/** Figma Metric-Card Type (6643:64008): what the card draws under its title and number. */
-export const metricCardTypes = ["kpi", "sparkline", "spark-bars", "goal-progress", "comparison", "category-bar", "hero", "tile"] as const;
-export type MetricCardType = (typeof metricCardTypes)[number];
-
 /** Goal-Progress: how far the metric has come toward its goal (Figma Progress-Bar Theme=Accent, Layout=Stacked). */
 export interface MetricGoal {
   /** The amount reached so far, a number in the goal's unit (108400). The bar fills value / target. */
@@ -327,12 +322,6 @@ export type MetricCardProps = Omit<MetricProps, "value" | "variant"> & {
   /* `span` / `rowSpan` (LayoutCellProps): the card's columns and rows in its Grid, KPIs over 3 of 12 columns. */
 } & LayoutCellProps;
 
-/** The Metric size each Figma Metric-Card type draws. */
-const typeSize: Record<Exclude<MetricCardType, "kpi" | "comparison" | "tile">, MetricSize> = { sparkline: "lg", "spark-bars": "lg", "goal-progress": "lg", "category-bar": "lg", hero: "xl" };
-
-/** Figma Metric-Tile Size: Medium (two-up) or Small (three-up); the Metric spellings below Medium draw Small. */
-const tileSmall = (size: MetricSize | undefined) => size === "sm" || size === "small" || size === "xs" || size === "xsmall";
-
 /**
  * Figma Primitives/Metric/Metric-Tile (16104:4826): Value (Metric-Title Neutral/Light, as every metric label: the user
  * 2026-10-26; Metric-Number Neutral/Strongest, the trend; Spacing/Gap/2XSmall) over the Dock-Icon, Spacing/Gap/Small apart. Medium: Body/Small/Medium, Display/4,
@@ -343,16 +332,13 @@ const tileSmall = (size: MetricSize | undefined) => size === "sm" || size === "s
  */
 function MetricTile({ label, value, trend, icon = "icon-activity-line", iconTheme, iconBackground = "solid", iconEmoji, size }: Pick<MetricProps, "label" | "value" | "trend" | "icon" | "iconTheme" | "iconBackground" | "iconEmoji" | "size">) {
   const nest = useNested();
-  const on = useCardContent();
-  const small = tileSmall(size);
-  const theme = iconTheme ?? (on === "inverse" ? "inverse" : on ? "on-color" : "neutral");
-  const dock = small ? "small" : "medium";
-  const mark = iconEmoji ? <DockIcon theme="emoji" emoji={iconEmoji} background={iconBackground} size={dock} /> : icon ? <DockIcon icon={icon} theme={theme} background={iconBackground} size={dock} /> : null;
+  const tile = metricTileModel(size, iconTheme, useCardContent());
+  const mark = iconEmoji ? <DockIcon theme="emoji" emoji={iconEmoji} background={iconBackground} size={tile.size} /> : icon ? <DockIcon icon={icon} theme={tile.iconTheme} background={iconBackground} size={tile.size} /> : null;
   return (
-    <div className="zen-metric-tile" data-size={small ? "small" : "medium"}>
+    <div className="zen-metric-tile" data-size={tile.size}>
       <div className="zen-metric-tile__value">
-        <span className={`zen-metric-tile__label ${typographyStyles[small ? "Caption/Medium" : "Body/Small/Medium"]}`}>{label}</span>
-        <span className={`zen-metric-tile__number ${typographyStyles[small ? "Heading/3" : "Display/4"]}`}>{value}</span>
+        <span className={tile.labelClass}>{label}</span>
+        <span className={tile.numberClass}>{value}</span>
         {/* Figma Metric-Tile Size=Small (77px) hides the Sub-Label: the pill alone in sight (metric-widget.css). */}
         {trend ? nest("Trend", <MetricTrend trend={trend.direction} subLabel={trend.subLabel}>{trend.label}</MetricTrend>) : null}
       </div>
@@ -371,22 +357,20 @@ export function MetricCard({ theme: themeProp, color: colorProp, surface, subAct
   // Figma Type=Hero: a Card whose fill is Support/Brand/Pale (its Solid Brand card, fill overridden) and a Metric-Trend
   // Content=Default whose Badge is overridden to On-Color Solid (a white pill), its Sub-Label Content/Neutral/Light on that
   // fill; on a Solid card the trend follows the card (Solid Neutral, 15487:89034, is Inverse). Written overrides still win.
-  const hero = type === "hero";
-  const theme = themeProp ?? (hero ? "pale" : "shadow");
-  const nest = useNested(hero && theme !== "solid" ? { "Metric/Trend/Badge": { theme: "on-color", background: "solid" }, ...overrides } : overrides);
-  const color = colorProp ?? (hero && theme === "pale" ? "brand" : undefined);
+  const { hero, theme, color, spacing: cardSpacing, dataType, heroBadge, kpiSize, typedSize } = metricCardModel({ type, theme: themeProp, color: colorProp, spacing, variant, size: metric.size });
+  const nest = useNested(heroBadge ? { "Metric/Trend/Badge": heroBadge, ...overrides } : overrides);
   const values = (series ?? []).filter((value) => Number.isFinite(value));
   const seriesName = useSeriesName(values, format, seriesLabel);
   const card = (content: ReactNode) => (
     // zen-allow-overrides: MetricCard passes its own overrides on, so the Card's Sub-Action and the Metric's layers
     // (`Metric/Icon`) read the same table.
-    <Card ref={ref} span={metric.span} rowSpan={metric.rowSpan} theme={theme} color={color} surface={surface} subAction={subAction} spacing={spacing ?? (type === "tile" ? "sm" : undefined)} className={["zen-metric-card", className].filter(Boolean).join(" ")} data-type={type === "kpi" ? undefined : type} overrides={overrides}>
+    <Card ref={ref} span={metric.span} rowSpan={metric.rowSpan} theme={theme} color={color} surface={surface} subAction={subAction} spacing={cardSpacing} className={["zen-metric-card", className].filter(Boolean).join(" ")} data-type={dataType} overrides={overrides}>
       {content}
     </Card>
   );
   const foot = footer ? <div className="zen-metric-card__footer">{nest.slot(footer)}</div> : null;
   if (type === "kpi") {
-    const kpi = { ...metric, variant, size: metric.size ?? (variant === "title-highlight" ? "lg" : "xl") } as const;
+    const kpi = { ...metric, variant, size: kpiSize } as const;
     return card(foot ? <div className="zen-metric-card__body">{nest("Metric", <Metric {...kpi} value={metric.value} />)}{foot}</div> : nest("Metric", <Metric {...kpi} value={metric.value} />));
   }
   if (type === "tile") {
@@ -399,11 +383,11 @@ export function MetricCard({ theme: themeProp, color: colorProp, surface, subAct
     const Title = `h${headingLevel}` as const;
     return card(
       <div className="zen-metric-card__body">
-        <Title className={`zen-metric-card__title ${typographyStyles["Body/Extra/Medium"]}`}>{metric.label}</Title>
+        <Title className={metricCardTitleClass}>{metric.label}</Title>
         <div className="zen-metric-card__columns">
           {(comparison ?? []).map((item) => (
             <div key={item.id} className="zen-metric-card__column">
-              {nest.at("Column", item.id)("Metric", <Metric variant="title-highlight" size="sm" icon={false} label={item.label} value={<span className={`zen-metric-card__column-value ${typographyStyles["Heading/1"]}`}>{item.value}</span>} trend={item.trend} />)}
+              {nest.at("Column", item.id)("Metric", <Metric variant="title-highlight" size="sm" icon={false} label={item.label} value={<span className={metricCardColumnValueClass}>{item.value}</span>} trend={item.trend} />)}
             </div>
           ))}
         </div>
@@ -411,17 +395,17 @@ export function MetricCard({ theme: themeProp, color: colorProp, surface, subAct
       </div>,
     );
   }
-  const percent = goal && goal.target > 0 ? (goal.value / goal.target) * 100 : 0;
+  const target = goal ? metricGoalModel(goal, format, t) : null;
   const body = type === "sparkline" || hero ? <Sparkline values={values} tone={hero ? "neutral" : "accent"} name={seriesName} animate={animate} />
     : type === "spark-bars" ? <SparkBars values={values} name={seriesName} animate={animate} />
     : type === "category-bar" ? <CategoryBar categories={categories} format={format} animate={animate} />
-    : goal ? nest("Progress-Bar", <ProgressBar layout="stacked" theme="accent" value={percent} label={goal.label ?? t.metricGoalOf(format(goal.target))} valueLabel={goal.valueLabel ?? `${Math.round(percent)}%`} />)
+    : target ? nest("Progress-Bar", <ProgressBar layout="stacked" theme="accent" value={target.percent} label={target.label} valueLabel={target.valueLabel} />)
     : null;
   return card(
     <div className="zen-metric-card__body">
       {/* Figma Metric-Card Type=Hero draws its number in Display/1 (2026-10-21); a size set on the card keeps its own step. */}
-      {nest("Metric", <Metric icon={false} size={typeSize[type]} {...metric} variant="title-highlight"
-        value={hero && metric.size === undefined ? <span className={`zen-metric-card__hero-value ${typographyStyles["Display/1"]}`}>{metric.value}</span> : metric.value} />)}
+      {nest("Metric", <Metric icon={false} size={typedSize} {...metric} variant="title-highlight"
+        value={hero && metric.size === undefined ? <span className={metricCardHeroValueClass}>{metric.value}</span> : metric.value} />)}
       {body}
       {foot}
     </div>,

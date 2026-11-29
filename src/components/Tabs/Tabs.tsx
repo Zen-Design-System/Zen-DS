@@ -4,22 +4,14 @@ import type { IconName } from "../Icon";
 import { renderIcon } from "../_shared/icon";
 import { slotItems } from "../_shared/slots";
 import { scaleKey } from "../_shared/scale";
-import { typographyStyles } from "../../tokens/typography.generated";
 import "./tabs.css";
 import { useNested, type NestedOverrides } from "../_shared/nested";
 import { useControllableState } from "../_shared/use-controllable-state";
 import { useMergedRefs } from "../_shared/merge-refs";
 import { dataAttributes } from "../_shared/data-attributes";
+import { tabAriaLabel, tabId, tabItemModel, tabPanelId, tabsDefaultValue, tabsKeyTarget, tabSizes, type TabSize, type TabState, type TabVariant } from "./model";
 
-export const tabSizes = ["medium", "small", "large"] as const;
-export const tabVariants = ["indicator", "subtle"] as const;
-export const tabStates = ["default", "hover", "disabled"] as const;
-/** CSS / Figma key (the `data-size` value). */
-type TabSizeKey = (typeof tabSizes)[number];
-/** Short (canonical) or long Figma spelling — both render the same. */
-export type TabSize = "md" | "sm" | "lg" | "medium" | "small" | "large";
-export type TabVariant = (typeof tabVariants)[number];
-export type TabState = (typeof tabStates)[number];
+export { tabSizes, tabStates, tabVariants, type TabSize, type TabState, type TabVariant } from "./model";
 
 export interface TabItemProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, "children" | "value"> {
   ref?: Ref<HTMLButtonElement>;
@@ -44,26 +36,24 @@ export interface TabItemProps extends Omit<ButtonHTMLAttributes<HTMLButtonElemen
 /** Figma Primitives/Tab-Item (1576:2090): Size × Style × State × Select × Label × Icon (+ Badge). */
 export function TabItem({ label, icon, badge, selected = false, size: sizeProp = "md", variant = "indicator", state = "default", disabled, className, type = "button", value: _value, ...props }: TabItemProps) {
   const nest = useNested();
-  const size = scaleKey(sizeProp, tabSizes);
-  const isDisabled = disabled || state === "disabled";
-  const iconOnly = !label && Boolean(icon);
+  const tab = tabItemModel({ size: sizeProp, state, disabled, selected, hasLabel: Boolean(label), hasIcon: Boolean(icon) });
   return (
     <button
       {...props}
       type={type}
       role="tab"
       aria-selected={selected}
-      disabled={isDisabled}
+      disabled={tab.disabled}
       className={["zen-tab", className].filter(Boolean).join(" ")}
-      data-size={size}
+      data-size={tab.size}
       data-variant={variant}
       data-selected={selected ? "true" : "false"}
-      data-state={isDisabled ? "disabled" : state}
-      data-icon-only={iconOnly ? "true" : undefined}
+      data-state={tab.state}
+      data-icon-only={tab.iconOnly ? "true" : undefined}
     >
       <span className="zen-tab__container">
         {icon ? <span className="zen-tab__icon" aria-hidden="true">{nest("Icon", renderIcon(icon))}</span> : null}
-        {label ? <span className={`zen-tab__label ${typographyStyles[selected ? "Body/Base/Bold" : "Body/Base/Medium"]}`} data-text={typeof label === "string" ? label : undefined}>{label}{typeof label === "string" ? <span className="zen-tab__label-reserve" aria-hidden="true">{label}</span> : null}</span> : null}
+        {label ? <span className={tab.labelClass} data-text={typeof label === "string" ? label : undefined}>{label}{typeof label === "string" ? <span className="zen-tab__label-reserve" aria-hidden="true">{label}</span> : null}</span> : null}
         {badge !== undefined && badge !== null && badge !== "" ? nest("Badge-Counter", <BadgeCounter size="xsmall" theme="neutral" background="subtle" value={badge} />) : null}
       </span>
     </button>
@@ -124,34 +114,29 @@ export function Tabs({ ref, items: itemsProp, children, value, defaultValue, onV
   const prefix = idPrefix ?? `zen-tabs-${generated}`;
   const [current, select] = useControllableState<string | undefined>({
     value,
-    defaultValue: () => defaultValue ?? items.find((item) => !item.disabled)?.id,
+    defaultValue: () => defaultValue ?? tabsDefaultValue(items),
     onChange: (id) => { if (id === undefined) return; onValueChange?.(id); onChange?.(id); },
     name: "Tabs value",
   });
   const listRef = useRef<HTMLDivElement>(null);
   const rootRef = useMergedRefs(ref, listRef);
-  const enabled = items.filter((item) => !item.disabled);
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    const index = enabled.findIndex((item) => item.id === current);
-    const next = event.key === "ArrowRight" ? enabled[(index + 1) % enabled.length]
-      : event.key === "ArrowLeft" ? enabled[(index - 1 + enabled.length) % enabled.length]
-        : event.key === "Home" ? enabled[0]
-          : event.key === "End" ? enabled[enabled.length - 1] : undefined;
+    const next = tabsKeyTarget(items, current, event.key);
     if (!next) return;
     event.preventDefault();
     select(next.id);
     // By id, not by position (a tab wrapped by Studio's nest() is not a direct child), and within this tablist (two
     // copies of the same tabs may share an idPrefix).
-    listRef.current?.querySelector<HTMLElement>(`[id="${CSS.escape(`${prefix}-tab-${next.id}`)}"]`)?.focus();
+    listRef.current?.querySelector<HTMLElement>(`[id="${CSS.escape(tabId(prefix, next.id))}"]`)?.focus();
   };
   return (
     <div {...dataAttributes(rest)} ref={rootRef} role="tablist" aria-label={ariaLabel} aria-orientation="horizontal" className={["zen-tabs", className].filter(Boolean).join(" ")} data-variant={variant} data-size={size} data-full-width={fullWidth ? "true" : undefined} onKeyDown={onKeyDown}>
       {items.map((item) => nest("Tab-Item", (
         <TabItem
           key={item.id}
-          id={`${prefix}-tab-${item.id}`}
-          aria-controls={idPrefix ? `${prefix}-panel-${item.id}` : undefined}
-          aria-label={item["aria-label"] ?? (!item.label && typeof item.id === "string" ? item.id : undefined)}
+          id={tabId(prefix, item.id)}
+          aria-controls={idPrefix ? tabPanelId(prefix, item.id) : undefined}
+          aria-label={tabAriaLabel(item)}
           tabIndex={item.id === current ? 0 : -1}
           label={item.label}
           icon={item.icon}
@@ -177,5 +162,5 @@ export function TabPanel({ idPrefix, id, children, hidden, className, ref, ...re
   /** Ref to the panel's root `<div>`. */
   ref?: Ref<HTMLDivElement>;
 }) {
-  return <div {...dataAttributes(rest)} ref={ref} role="tabpanel" id={`${idPrefix}-panel-${id}`} aria-labelledby={`${idPrefix}-tab-${id}`} hidden={hidden} tabIndex={0} className={["zen-tab-panel", className].filter(Boolean).join(" ")}>{children}</div>;
+  return <div {...dataAttributes(rest)} ref={ref} role="tabpanel" id={tabPanelId(idPrefix, id)} aria-labelledby={tabId(idPrefix, id)} hidden={hidden} tabIndex={0} className={["zen-tab-panel", className].filter(Boolean).join(" ")}>{children}</div>;
 }

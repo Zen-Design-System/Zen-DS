@@ -3,8 +3,9 @@
 Status: **P1 and P2 approved (user, 2026-11-12: "Code view: HTML/CSS"); §8 answered the same day.** P1 (the Code view
 base) and P2 (HTML + CSS) are built: see §9–§10. **P2b is done** (started 2026-11-13 with the user's three choices,
 seven slices #400–#410 merged by 2026-11-19: 505/505 examples are files, the gate is closed; §11). **P3 (Vue: web core,
-W1, parity harness, emitter) approved 2026-11-22 (user: "Làm codeview")**, built (§12: three PRs). P4–P9 still need their
-own approval (Scope lock).
+W1, parity harness, emitter) approved 2026-11-22 (user: "Làm codeview")**, built (§12: three PRs). **P4 (Vue W2, W3)
+approved 2026-11-28 (user, through the supervisor: "Làm luôn")**: W2 built (§13), W3 next. P5–P9 still need their own
+approval (Scope lock).
 
 ## 1. Where we are
 
@@ -523,4 +524,44 @@ Gates: `vue:check` step 4 (`vue-snippets.mjs`): 10/10 examples whose components 
 type-check with vue-tsc beside demo.ts; `tests/interaction/code-languages.test.tsx` does the same for every such
 playground (vue-tsc runs in Node through a vitest browser command). Three examples spread `{ …, children }` onto an
 Avatar; they now call a JSX helper (same render), and the emitter refuses that spread.
+
+## 13. P4 as built (started 2026-11-28)
+
+**W2 (one PR):** 21 of the 24 light folders, by seven agents (at most three folders each) and this session, then one
+reviewer. **W2 36/36 components ready, W1 41/41** (MetricCard and ToggleListItem no longer wait): 77 components,
+2,217 cases, 100%. Each React move was proven by its group's `--react-snapshot` / `--react-compare` (every case
+unchanged) and `guidelines:check`.
+- **Waits for W3:** BottomSheet, SidePanel (Dialog's `useModal` / `useOverlayHost`), Search (InputField), Pagination,
+  PaginationItem (Chip, InputField), NpsScale (Chip). **notPorted:** ZenProvider `toastPlacement` (ToastProvider renders
+  nothing until the first toast), AiChatBubble `actions` (Tooltip), AiChatBlock `suggestions` (Chip), TopNavigation
+  `titleMenu` (Menu; an action's `menu` is not in the Vue type), MetricCard `hint` (Tooltip).
+- **Value controls:** React's `value` / `defaultValue` / `onValueChange` (and `checked`, `expanded`, `selected`) are
+  props plus the emits `update:value` and `valueChange`, so `v-model:value` works. Unset means the component keeps
+  its own state (`_shared/controllable.ts`), so Boolean ones default to `undefined`, not Vue's `false`.
+- **Shared parts moved to the core:** each folder's `model.ts` (keyboard targets, state models, ids). Chart's palette
+  and formats (`Chart/model.ts`, for MetricCard's marks). ZenProvider's modes (`Provider/model.ts`). The liquid glass
+  drawing (`_shared/glass-filter.ts`: `attachGlass`, `canRefract`; React's `useLiquidGlass` and Vue's attach it).
+- **Harness:** a radio group's `name` made by useId counts as a generated id, and attribute names ignore case
+  (`srcSet` / `srcset`). `--write` lists only documented components as ready (BottomNavigationItem renders nothing; its
+  API still goes to the emitter).
+- **Examples:** 37/37 whose components are all ported translate and type-check. An example that uses a `notPorted` prop
+  counts as waiting (vue-snippets and the playground test), as a missing component does. The emitter now draws a
+  component's own JSX helpers and consts in place (`const panel = (id, content) => <TabPanel …/>`, markup arguments
+  included), types a DOM handler's parameter (`(event: MouseEvent) => …`), turns React's event types into the DOM's and
+  imports `useId` used inside an expression, and a playground's `{/* … */}` above its markup (an empty block to the
+  parser) becomes an HTML comment. Four examples were rewritten to render the same in a form a template can
+  hold: a ref array (moodboard-strip: the radios are found from the group), `let view` set in if/else
+  (links-in-running-text: one conditional), a second component in the file (clamp-long-comments: one component, the
+  open comments in a list), a flag that did not narrow the file (upload-over-a-photo: `uploading` is the file).
+- **Fixed on the way:** FileUpload's Browse Button pointed `aria-describedby` at a caption only the drop zone draws.
+  Vue's `UploaderFile` caption and error took `VNodeChild`, which made `ref<UploaderFile[]>()` fail with TS2589.
+- **Behaviour parity (user 11-28):** `tests/vue-behaviour` (part of `npm test`, no new library) renders one short
+  scenario per interactive component with React and with Vue in Chromium, plays the same clicks, keys and uploads on
+  each, and after every step compares the DOM (live values, checked states, focus) and the events the screen
+  received. 25 scenarios, all equal at every step; it found no port difference. The canonical HTML (ids, styles,
+  serializer) moved from `vue-parity.mjs` to `canonical-html.mjs` so both harnesses share it. Not compared: a
+  textarea's text child, which React keeps in step with the value (so a form reset restores the last text in React
+  and clears it in Vue).
+- **Not in Vue yet:** Segmented's switch to chips when a phone cuts its labels (ChipGroup, W3); TabItem children are
+  read from their props, not their slots.
 

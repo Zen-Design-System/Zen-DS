@@ -87,7 +87,9 @@ describe("snippet parser", () => {
     const ready = [...new Set(captured.codes)].filter((code) => snippetStatus(code, "vue").status === "ready");
     const api = { exports: vueStatus.exports, components: vueStatus.components };
     const emitted = ready.map((code) => ({ code, result: emitVue(parse, code, api) }));
-    expect(emitted.filter(({ result }) => !result.ok).map(({ code, result }) => `${result.ok ? "" : result.reason}\n${code.slice(0, 160)}`)).toEqual([]);
+    // A prop left for a later wave (AiChatBubble's actions wait for Tooltip) waits, as in vue-snippets.mjs.
+    const later = (reason: string) => /^Vue's \w+ has no \w+( slot)? yet$/.test(reason);
+    expect(emitted.filter(({ result }) => !result.ok && !later(result.reason)).map(({ code, result }) => `${result.ok ? "" : result.reason}\n${code.slice(0, 160)}`)).toEqual([]);
     // A playground's code is an excerpt (`onClick={share}`), in React too: the check declares what it leaves out, so
     // vue-tsc reads every Zen component, prop, slot and event as written.
     const declared = (code: string, free: string[]) => code.replace('<script setup lang="ts">\n', `<script setup lang="ts">\n${free.map((name) => `declare const ${name}: any;\n`).join("")}`);
@@ -150,14 +152,14 @@ const [count, setCount] = useState(0);
 });
 
 describe("language picker", () => {
-  // Checkbox waits for the Vue port's second wave.
-  const code = `import { Checkbox } from "@zen-ds/react";\n\n<Checkbox label="Remember me" />`;
+  // Chip waits for the Vue port's third wave.
+  const code = `import { Chip } from "@zen-ds/react";\n\n<Chip>Design</Chip>`;
 
   it("finds the snippet's components and their status", () => {
     expect(componentsIn(`<Stack><Button /><IconButton /><div /><NotAComponent /></Stack>`)).toEqual(["Stack", "Button", "IconButton"]);
     expect(componentsIn(`const toast = useToast();\n<Button onClick={() => toast.show("Saved")} />`, { hooks: true })).toEqual(["ToastProvider", "Button"]);
     expect(snippetStatus(code, "react")).toEqual({ status: "ready", missing: [] });
-    expect(snippetStatus(code, "vue")).toEqual({ status: "not-yet", missing: ["Checkbox"] });
+    expect(snippetStatus(code, "vue")).toEqual({ status: "not-yet", missing: ["Chip"] });
     expect(snippetStatus(`<Button level="primary">Save</Button>`, "vue")).toEqual({ status: "ready", missing: [] });
   });
 
@@ -168,7 +170,7 @@ describe("language picker", () => {
     const options = browser.getByRole("option");
     await expect.poll(async () => (await options.all()).map((option) => option.element().textContent)).toEqual(["React", "HTMLNot yet", "VueNot yet", "SwiftNot yet", "FlutterNot yet", "SvelteNot yet"]);
     await browser.getByRole("option", { name: /^Vue/ }).click();
-    await expect.element(screen.getByText("Vue isn't available for Checkbox yet.")).toBeVisible();
+    await expect.element(screen.getByText("Vue isn't available for Chip yet.")).toBeVisible();
     await expect.element(screen.getByText(/React is available\./)).toBeVisible();
     await expect.element(screen.getByRole("link", { name: "See language status" })).toHaveAttribute("href", expect.stringContaining("page=installation"));
     expect(screen.getByRole("button", { name: "Copy code" }).query()).toBeNull();

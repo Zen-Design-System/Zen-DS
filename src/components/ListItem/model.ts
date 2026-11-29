@@ -43,3 +43,15 @@ export function listItemValueStyle(tone: ContentTone): Record<string, string> | 
   const color = contentToneVar(tone);
   return color ? { "--zen-list-item-value-color": `var(${color})` } : { color: "inherit" };
 }
+
+/**
+ * ToggleListItem: the row is one target (interactive unless disabled); the title names its switch and the caption, when
+ * there is one, describes it (ids from the component's own id).
+ */
+export function toggleListItemModel(id: string, { disabled, hasCaption }: { disabled: boolean; hasCaption: boolean }) {
+  return {
+    titleId: `${id}-title`,
+    captionId: hasCaption ? `${id}-caption` : undefined,
+    attributes: { "data-interactive": disabled ? undefined : "true", "data-disabled": disabled ? "true" : undefined },
+  };
+}

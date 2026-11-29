@@ -54,7 +54,8 @@ export default function ProjectCover() {
   const [cover, setCover] = useState<{ src: string; alt: string; upload?: DemoFile }>({ src: oldCover.src, alt: oldCover.alt, upload: coverSeed });
   const [error, setError] = useState<string | null>(null);
   const upload = cover.upload;
-  const uploading = upload?.state === "uploading";
+  // The upload in flight, if any: it floats on the photo.
+  const uploading = upload?.state === "uploading" ? upload : undefined;
   // Focus follows the file, never falling to <body>: Retry → the upload on the photo; when the photo's item goes away
   // (cancelled, failed or finished) → the photo, one Tab before Change cover or the failed file's Retry.
   const photoRef = useRef<HTMLDivElement>(null);
@@ -73,7 +74,7 @@ export default function ProjectCover() {
   const run = () => {
     if (running) return;
     setRunning(true);
-    if (upload && uploading) track(upload);
+    if (uploading) track(uploading);
   };
   const retry = () => {
     if (!upload) return;
@@ -99,14 +100,14 @@ export default function ProjectCover() {
   return (
     <Stack gap="md" onPointerEnter={run} onFocus={run}>
       <Stack ref={photoRef} tabIndex={-1}>
-        <Image src={uploading ? upload.previewUrl ?? cover.src : cover.src} alt={uploading ? altOf(upload) : cover.alt} ratio="16:9" radius="3xl" />
+        <Image src={uploading ? uploading.previewUrl ?? cover.src : cover.src} alt={uploading ? altOf(uploading) : cover.alt} ratio="16:9" radius="3xl" />
         {uploading ? (
           // Neutral progress floats on the photo (Left & right / Bottom, Padding/Small in from three edges); the photo's
           // radius (3XLarge, 28) is the item's (Large, 16) plus that inset, so the corners stay concentric. The X cancels
           // and the old cover stays.
           <Stack as="ul" ref={overlayRef} tabIndex={-1} position="absolute" constraintX="left-right" constraintY="bottom" insetLeft="sm" insetRight="sm" insetBottom="sm"
             aria-label="Cover upload">
-            <UploaderFileItem theme="overlay" thumbnail="none" file={upload} onRemove={cancelOnPhoto} />
+            <UploaderFileItem theme="overlay" thumbnail="none" file={uploading} onRemove={cancelOnPhoto} />
           </Stack>
         ) : null}
       </Stack>

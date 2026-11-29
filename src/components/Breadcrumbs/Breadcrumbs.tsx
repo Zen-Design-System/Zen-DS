@@ -3,14 +3,13 @@ import { Icon, type IconName } from "../Icon";
 import { renderIcon } from "../_shared/icon";
 import { slotItems } from "../_shared/slots";
 import { useZenLabels } from "../_shared/zen-context";
-import { typographyStyles } from "../../tokens/typography.generated";
 import "./breadcrumbs.css";
 import "../Icon/core";
 import { useNested, type NestedOverrides } from "../_shared/nested";
 import { dataAttributes } from "../_shared/data-attributes";
+import { breadcrumbDash, breadcrumbEllipsisLabelClass, breadcrumbItemModel, breadcrumbLevel, breadcrumbMasterIcon, breadcrumbSeparatorIcon, breadcrumbsVisible, type BreadcrumbEmphasis, type BreadcrumbLevel } from "./model";
 
-export type BreadcrumbEmphasis = "default" | "medium";
-export type BreadcrumbLevel = "master" | "sub";
+export type { BreadcrumbEmphasis, BreadcrumbLevel } from "./model";
 /**
  * One crumb. Its look follows Figma's instance in the Item-List slot, each crumb on its own: Primitives/Breadcrumbs/Item/Slot
  * (4031:20158) › Dash, and the .Primitives/Breadcrumbs/Item (292:43787) inside it › Level, State, Emphasis. A field left
@@ -48,13 +47,11 @@ export interface BreadcrumbItemProps {
 /** Figma .Primitives/Breadcrumbs/Item (292:43787): Level × State × Emphasis. */
 export function BreadcrumbItem({ item, level: levelProp, emphasis: emphasisProp, current = false, state: stateProp, onNavigate, ...rest }: BreadcrumbItemProps) {
   const nest = useNested();
-  const level = levelProp ?? item.level ?? "sub";
-  const emphasis = emphasisProp ?? item.emphasis ?? "default";
-  const state = stateProp ?? item.state ?? "default";
+  const { level, state, labelClass } = breadcrumbItemModel(item, { level: levelProp, emphasis: emphasisProp, state: stateProp });
   const content = (
     <>
-      {level === "master" ? <span className="zen-breadcrumb__icon" aria-hidden="true">{nest("Icon", renderIcon(item.icon ?? "icon-home-03-line"))}</span> : null}
-      <span className={`zen-breadcrumb__label ${typographyStyles[emphasis === "medium" ? "Body/Base/Medium" : "Body/Base/Regular"]}`}>{item.label}</span>
+      {level === "master" ? <span className="zen-breadcrumb__icon" aria-hidden="true">{nest("Icon", renderIcon(item.icon ?? breadcrumbMasterIcon))}</span> : null}
+      <span className={labelClass}>{item.label}</span>
     </>
   );
   const common = { className: "zen-breadcrumb", "data-level": level, "data-state": state, "data-current": current ? "true" : undefined };
@@ -111,21 +108,20 @@ export function Breadcrumbs({ items: itemsProp, children, emphasis = "default", 
     focusRevealed.current = false;
     listRef.current?.children[1]?.querySelector<HTMLElement>(".zen-breadcrumb")?.focus();
   }, [expanded]);
-  const collapse = !expanded && maxItems !== undefined && maxItems >= 2 && items.length > maxItems;
-  const visible: Array<BreadcrumbItemData | "ellipsis"> = collapse ? [items[0], "ellipsis", ...items.slice(items.length - (maxItems - 1))] : items;
+  const visible = breadcrumbsVisible(items, maxItems, expanded);
   return (
     <nav {...dataAttributes(rest)} ref={ref} aria-label={ariaLabel} className={["zen-breadcrumbs", className].filter(Boolean).join(" ")}>
       <ol ref={listRef} className="zen-breadcrumbs__list">
         {visible.map((entry, index) => {
           const last = index === visible.length - 1;
           // Figma Item/Slot › Dash: the crumb's own, else after every crumb but the last.
-          const dash = entry === "ellipsis" ? !last : entry.dash ?? !last;
+          const dash = breadcrumbDash(entry, last);
           return (
               <li key={entry === "ellipsis" ? "ellipsis" : entry.id} className="zen-breadcrumbs__item">
                 {entry === "ellipsis"
-                  ? <button type="button" className="zen-breadcrumb" data-level="sub" aria-label={t.showMore(items.length - maxItems!)} onClick={() => { focusRevealed.current = true; setExpanded(true); }}><span className={`zen-breadcrumb__label ${typographyStyles["Body/Base/Regular"]}`}>…</span></button>
-                  : nest("Crumb", <BreadcrumbItem item={entry} level={entry.level ?? (master && index === 0 ? "master" : "sub")} emphasis={entry.emphasis ?? emphasis} current={last} onNavigate={onNavigate} />, entry.id)}
-                {dash ? <span className="zen-breadcrumbs__separator" aria-hidden="true">{nest("Separator", <Icon name="icon-chevron-right-line-small" />, entry === "ellipsis" ? "ellipsis" : entry.id)}</span> : null}
+                  ? <button type="button" className="zen-breadcrumb" data-level="sub" aria-label={t.showMore(items.length - maxItems!)} onClick={() => { focusRevealed.current = true; setExpanded(true); }}><span className={breadcrumbEllipsisLabelClass}>…</span></button>
+                  : nest("Crumb", <BreadcrumbItem item={entry} level={breadcrumbLevel(entry, master, index)} emphasis={entry.emphasis ?? emphasis} current={last} onNavigate={onNavigate} />, entry.id)}
+                {dash ? <span className="zen-breadcrumbs__separator" aria-hidden="true">{nest("Separator", <Icon name={breadcrumbSeparatorIcon} />, entry === "ellipsis" ? "ellipsis" : entry.id)}</span> : null}
               </li>
           );
         })}

@@ -10,7 +10,8 @@ import { jsxText, parseShapes, type Parse } from "./snippet";
  *   (`.current` → `.value`, a Zen component's root through `$el`) · a plain useRef → `{ current }`
  *   `cond && <X/>`, `a ? <X/> : <Y/>` → v-if / v-else · `.map(…)`, `Array.from(…, …)` → v-for
  *   a node prop (`leading={<DockIcon/>}`) → a slot of the same name · `onX` → `@x` · `setX(v)` → `x = v`
- *   a module-level helper that returns JSX (`const line = (w) => <SkeletonText …/>`) → drawn where it is called
+ *   a helper that returns JSX (`const line = (w) => <SkeletonText …/>`), at module level or in the component, or a const
+ *   holding JSX → drawn where it is used
  *
  * Anything outside that (an effect, a component of its own, JSX kept in a variable) makes the snippet "not
  * translatable": the Code view says so in words; it never shows half a translation. What the package exports, and each
@@ -67,6 +68,12 @@ function childNodes(node: AnyNode): Array<[string, AnyNode]> {
   }
   return out;
 }
+
+/** React's event types as the DOM names them: a Vue handler gets the DOM event (the element type argument goes). */
+const DOM_EVENT_TYPES: Record<string, string> = {
+  MouseEvent: "MouseEvent", KeyboardEvent: "KeyboardEvent", FocusEvent: "FocusEvent", PointerEvent: "PointerEvent", DragEvent: "DragEvent",
+  WheelEvent: "WheelEvent", TouchEvent: "TouchEvent", ClipboardEvent: "ClipboardEvent", UIEvent: "UIEvent", ChangeEvent: "Event", FormEvent: "Event", SyntheticEvent: "Event",
+};
 
 const isJsx = (node: AnyNode | null | undefined): boolean => !!node && (node.type === "JSXElement" || node.type === "JSXFragment");
 /** True when JSX appears anywhere under `node`. */
@@ -154,6 +161,11 @@ const DOM_ATTRIBUTES: Record<string, string> = {
 };
 /** React event props whose DOM event is not their lowercase name. */
 const DOM_EVENTS: Record<string, string> = { onDoubleClick: "dblclick" };
+/** The DOM event type a React event prop's handler receives (`onKeyDown` → KeyboardEvent). */
+const domEventType = (name: string) =>
+  /^onKey/.test(name) ? "KeyboardEvent" : /^on(Focus|Blur)/.test(name) ? "FocusEvent" : /^onPointer/.test(name) ? "PointerEvent"
+    : /^on(Drag|Drop)/.test(name) ? "DragEvent" : /^onTouch/.test(name) ? "TouchEvent" : /^onWheel/.test(name) ? "WheelEvent"
+      : /^on(Click|DoubleClick|ContextMenu|Mouse)/.test(name) ? "MouseEvent" : "Event";
 
 /** JavaScript's and the browser's own names: never a snippet's free name. */
 const GLOBALS = new Set([
@@ -214,8 +226,12 @@ function printTemplate(nodes: TNode[], depth: number, lines: string[]) {
 
 type Edit = { start: number; end: number; text: string };
 type Mode = "script" | "template";
-/** Names the template reads as another expression: a list item's local const, a helper's parameter. */
-type Context = { subst: Map<string, string> };
+/**
+ * Names the template reads as another expression: a list item's local const, a helper's parameter (`subst`); and a
+ * helper's parameter given markup (`panel("files", <List …/>)`), drawn where the helper draws it (`nodes`); the names
+ * the lists around this point give their items (`aliases`: `v-for="p in people"` makes `p` the item there).
+ */
+type Context = { subst: Map<string, string>; nodes?: Map<string, { node: AnyNode; context: Context }>; aliases?: Set<string> };
 /** A module-level helper drawn where it is used: its parameters (`rest`: the last gathers the remaining arguments), its
  *  local consts and the markup it returns. */
 type Macro = { params: string[]; rest: boolean; locals: AnyNode[]; body: AnyNode };
@@ -230,6 +246,7 @@ class Emitter {
   private readonly refs = new Map<string, "element" | "component" | "value">();
   private readonly library = new Set<string>();
   private readonly macros = new Map<string, Macro>();
+  private readonly reactTypes = new Map<string, string>(); // local name → the type React exports
   private readonly vueImports = new Set<string>();
   private readonly vueTypeImports = new Set<string>();
   /** React's Fragment as the snippet imports it (`<Fragment key>` in a list → `<template :key>`). */
@@ -293,6 +310,7 @@ class Emitter {
     let componentComments = "";
     let props = "";
     let root: AnyNode | null = null;
+    const markupComments: string[] = [];
     for (const statement of parsed.ast.program.body as AnyNode[]) {
       if (statement.type === "ImportDeclaration") {
         const line = this.importLine(statement);
@@ -310,6 +328,9 @@ class Emitter {
         }
       } else if (statement.type === "ExpressionStatement" && isJsx(statement.expression as AnyNode)) {
         root = statement.expression as AnyNode;
+      } else if (!component && statement.type === "BlockStatement" && !(statement.body as AnyNode[]).length) {
+        // `{/* … */}` above a playground's markup is a JSX comment, which reads as an empty block outside the markup.
+        for (const comment of (statement.innerComments as AnyNode[] | undefined) ?? []) markupComments.push(commentText(comment.value as string));
       } else if (statement.type === "ExportNamedDeclaration" || statement.type === "ExportDefaultDeclaration") {
         fail("the file exports more than its example");
       } else {
@@ -333,7 +354,7 @@ class Emitter {
     if (!root) return fail("the snippet has no markup");
     this.collectBindings(body, root);
     const script = body.map((statement) => this.componentStatement(statement));
-    const template: TNode[] = this.commentTexts(root).map((text) => ({ kind: "comment" as const, text }));
+    const template: TNode[] = [...markupComments, ...this.commentTexts(root)].map((text) => ({ kind: "comment" as const, text }));
     template.push(...this.jsxValue(root, NONE));
 
     const head = [
@@ -356,7 +377,7 @@ class Emitter {
     if (from === "react") {
       for (const specifier of specifiers) {
         const name = nameOf((specifier.imported ?? specifier.local) as AnyNode);
-        if (allType || specifier.importKind === "type") continue;
+        if (allType || specifier.importKind === "type") { this.reactTypes.set(nameOf(specifier.local as AnyNode), name); continue; }
         if (name === "Fragment") this.fragment = nameOf(specifier.local as AnyNode);
         else if (!["useState", "useId", "useRef"].includes(name)) fail(`React's ${name} has no Vue translation here`);
       }
@@ -418,10 +439,15 @@ class Emitter {
     const [declarator] = declarators;
     const init = declarator?.init as AnyNode | undefined;
     if (statement.type !== "VariableDeclaration" || declarators.length !== 1 || (declarator.id as AnyNode).type !== "Identifier" || !init) return fail("a module-level value holds JSX that is not a helper");
-    const name = nameOf(declarator.id as AnyNode);
+    this.macro(nameOf(declarator.id as AnyNode), init);
+    return "";
+  }
+
+  /** A value holding JSX (`const noData = <>…</>`) or a helper returning it (`(width) => <SkeletonText …/>`), drawn in place. */
+  private macro(name: string, init: AnyNode) {
     if (init.type !== "ArrowFunctionExpression") {
       this.macros.set(name, { params: [], rest: false, locals: [], body: init });
-      return "";
+      return;
     }
     const params = init.params as AnyNode[];
     const rest = params[params.length - 1]?.type === "RestElement";
@@ -436,7 +462,6 @@ class Emitter {
       body = last.argument as AnyNode;
     }
     this.macros.set(name, { params: params.map((param) => nameOf(param.type === "RestElement" ? (param.argument as AnyNode) : param)), rest, locals, body });
-    return "";
   }
 
   /** The component's state, refs and derived values, known before any of its code is written. */
@@ -472,6 +497,8 @@ class Emitter {
       childNodes(node).forEach(([, child]) => visit(child, tag, loop));
     };
     visit(root, "", false);
+    // A JSX helper of the component's own (`const title = (text) => <Heading ref={titleRef} …/>`) is drawn in the markup too.
+    for (const declarator of declarators) if (declarator.init && hasJsx(declarator.init as AnyNode)) visit(declarator.init as AnyNode, "", false);
     // Derived values: a const computed from state or from another derived value.
     for (const declarator of declarators) {
       const init = declarator.init as AnyNode | null;
@@ -494,7 +521,9 @@ class Emitter {
     const dedent = (text: string) => text.split("\n").map((line, index) => (index ? line.replace(new RegExp(`^ {0,${column}}`), "") : line)).join("\n");
     if (statement.type === "FunctionDeclaration") return dedent(this.withComments(statement, this.rewrite(statement, "script", NONE)));
     if (statement.type !== "VariableDeclaration") return fail(`the component runs a ${statement.type.replace(/Statement$/, "").toLowerCase()} statement while it renders`);
-    const out = (statement.declarations as AnyNode[]).map((declarator) => this.declaration(statement.kind as string, declarator));
+    const out = (statement.declarations as AnyNode[]).map((declarator) => this.declaration(statement.kind as string, declarator)).filter(Boolean);
+    // A JSX helper is drawn where it is used: nothing (not even its comment) stays in the script.
+    if (!out.length) return "";
     return dedent(this.withComments(statement, out.join("\n")));
   }
 
@@ -535,7 +564,13 @@ class Emitter {
       return typeArg ? `const ${name}: { current: ${typeArg} } = { current: ${value} };` : `const ${name} = { current: ${value} };`;
     }
     if (callee && /^use[A-Z]/.test(callee)) return fail(`${callee} has no Vue translation yet`);
-    if (init && hasJsx(init)) return fail("the component keeps JSX in a variable");
+    if (init && hasJsx(init)) {
+      // A const holding JSX, or a helper returning it (`const panel = (id, content) => <TabPanel …/>`), is drawn where it
+      // is used, as a module helper is: the template reads the state its markup reads.
+      if (kind !== "const" || id.type !== "Identifier") return fail("the component keeps JSX in a variable");
+      this.macro(nameOf(id), init);
+      return "";
+    }
     if (init && id.type === "Identifier" && this.reactive.has(nameOf(id)) && !this.setters.has(nameOf(id))) {
       this.vueImports.add("computed");
       const annotation = id.typeAnnotation ? this.text((id.typeAnnotation as AnyNode).typeAnnotation as AnyNode) : "";
@@ -563,10 +598,29 @@ class Emitter {
         if (start >= (node.start as number) && end <= (node.end as number) && !inside(start, end)) edits.push({ start, end, text: "" });
       }
     }
+    const code = [...edits];
+    this.typeEdits(node, edits, code);
     const start = node.start as number;
     let text = this.text(node);
     for (const edit of edits.sort((a, b) => b.start - a.start)) text = text.slice(0, edit.start - start) + edit.text + text.slice(edit.end - start);
     return text;
+  }
+
+  /** React's types in annotations: an event type becomes the DOM's (`MouseEvent<HTMLAnchorElement>` → `MouseEvent`). */
+  private typeEdits(node: AnyNode, edits: Edit[], code: Edit[]) {
+    const typeName = node.type === "TSTypeReference" ? (node.typeName as AnyNode) : null;
+    if (typeName?.type === "Identifier" && this.reactTypes.has(nameOf(typeName))) {
+      const [start, end] = [node.start as number, node.end as number];
+      if (code.some((edit) => start >= edit.start && end <= edit.end)) return;
+      const react = this.reactTypes.get(nameOf(typeName)) as string;
+      if (!DOM_EVENT_TYPES[react]) fail(`React's ${react} type has no Vue translation here`);
+      edits.push({ start, end, text: DOM_EVENT_TYPES[react] });
+      return;
+    }
+    for (const [key, value] of Object.entries(node)) {
+      if (META.has(key)) continue;
+      for (const child of Array.isArray(value) ? value : [value]) if (child && typeof child === "object" && typeof (child as AnyNode).type === "string") this.typeEdits(child as AnyNode, edits, code);
+    }
   }
 
   private collect(node: AnyNode, parent: AnyNode | null, key: string, mode: Mode, context: Context, shadow: Set<string>, edits: Edit[], quote: boolean): void {
@@ -576,6 +630,13 @@ class Emitter {
     if (node.type === "Identifier") {
       const name = nameOf(node);
       if (!isReference(parent, key) || shadow.has(name)) return;
+      if (!context.subst.has(name) && context.nodes?.has(name)) return fail(`a JSX helper reads its markup parameter ${name} as a value`);
+      // useId inside an expression (`client-${useId()}`): Vue's has the same name and runs in setup too. In the markup it
+      // would run on every render, a new id each time.
+      if (name === "useId" && key === "callee" && parent?.type === "CallExpression") {
+        if (mode === "template") return fail("the markup calls useId: Vue's would make a new id on every render");
+        this.vueImports.add("useId");
+      }
       const shorthand = parent?.type === "ObjectProperty" && Boolean(parent.shorthand);
       let value: string | null = null;
       if (context.subst.has(name)) value = context.subst.get(name) as string;
@@ -646,6 +707,8 @@ class Emitter {
       return withDirective(this.jsxValue(node.right as AnyNode, context), `v-if="${this.attributeExpression(node.left as AnyNode, context)}"`);
     }
     if (node.type === "ConditionalExpression" && hasJsx(node)) return this.conditional(node, context);
+    const given = node.type === "Identifier" && !context.subst.has(nameOf(node)) ? context.nodes?.get(nameOf(node)) : undefined;
+    if (given) return this.jsxValue(given.node, given.context);
     if (this.isMacroUse(node, context)) return this.inline(node, context);
     if (node.type === "CallExpression") {
       const loop = this.loop(node, context);
@@ -721,7 +784,7 @@ class Emitter {
       comments.push(...this.commentTexts(last));
       result = last.argument as AnyNode;
     }
-    const nodes = this.jsxValue(result, { subst });
+    const nodes = this.jsxValue(result, { subst, nodes: context.nodes, aliases: new Set([...(context.aliases ?? []), ...names]) });
     const directive = `v-for="${alias} in ${list}"`;
     const out: TNode[] = comments.map((text) => ({ kind: "comment" as const, text }));
     const drawn = nodes.filter((child) => child.kind !== "comment");
@@ -756,18 +819,29 @@ class Emitter {
   private inline(use: AnyNode, context: Context): TNode[] {
     const macro = this.macros.get(nameOf(use.type === "CallExpression" ? (use.callee as AnyNode) : use)) as Macro;
     const args = use.type === "CallExpression" ? (use.arguments as AnyNode[]) : [];
+    // Drawn inside a list, the helper's own names would read the list's item where they share its name.
+    const own = new Set([...macro.params, ...macro.locals.map((local) => ((local.id as AnyNode).type === "Identifier" ? nameOf(local.id as AnyNode) : ""))]);
+    const taken = context.aliases;
+    if (taken?.size && [macro.body, ...macro.locals.map((local) => local.init as AnyNode)].some((node) => node && this.reads(node, (name) => taken.has(name) && !own.has(name)))) {
+      return fail("a JSX helper reads a name the list around it gives its items");
+    }
     const value = (arg: AnyNode | undefined) => (arg ? (arg.type === "StringLiteral" || arg.type === "NumericLiteral" ? this.rewrite(arg, "template", context, true) : grouped(this.rewrite(arg, "template", context, true))) : "undefined");
-    // The helper's own code sees module names, its parameters and its locals only.
+    // The helper's own code sees module names, its parameters and its locals only. Markup handed in is drawn where the
+    // helper draws its parameter, read in the caller's context.
     const subst = new Map<string, string>();
+    const nodes = new Map<string, { node: AnyNode; context: Context }>();
     macro.params.forEach((param, index) => {
-      if (macro.rest && index === macro.params.length - 1) subst.set(param, `[${args.slice(index).map((arg) => this.rewrite(arg, "template", context, true)).join(", ")}]`);
+      if (macro.rest && index === macro.params.length - 1) {
+        if (args.slice(index).some(hasJsx)) fail("a JSX helper gathers markup in a rest parameter");
+        subst.set(param, `[${args.slice(index).map((arg) => this.rewrite(arg, "template", context, true)).join(", ")}]`);
+      } else if (args[index] && hasJsx(args[index])) nodes.set(param, { node: args[index], context });
       else subst.set(param, value(args[index]));
     });
     for (const local of macro.locals) {
       if ((local.id as AnyNode).type !== "Identifier" || !local.init || hasJsx(local.init as AnyNode)) return fail("a JSX helper keeps JSX or a pattern in a variable");
-      subst.set(nameOf(local.id as AnyNode), grouped(this.rewrite(local.init as AnyNode, "template", { subst }, true)));
+      subst.set(nameOf(local.id as AnyNode), grouped(this.rewrite(local.init as AnyNode, "template", { subst, nodes }, true)));
     }
-    return this.jsxValue(macro.body, { subst });
+    return this.jsxValue(macro.body, { subst, nodes });
   }
 
   private children(nodes: AnyNode[], context: Context): TNode[] {
@@ -885,6 +959,17 @@ class Emitter {
     if (value.type === "ArrowFunctionExpression" && !(value.params as AnyNode[]).length && (value.body as AnyNode).type !== "BlockStatement" && !isFunction(value.body as AnyNode)) {
       return `@${vueName}="${this.attributeExpression(value.body as AnyNode, context)}"`;
     }
-    return `@${vueName}="${this.attributeExpression(value, context)}"`;
+    let handler = this.attributeExpression(value, context);
+    // A DOM event's parameter gets the DOM's type: on a Zen component, a listener its props do not declare reads as any.
+    const [param] = (value.params as AnyNode[] | undefined) ?? [];
+    if (!component && value.type === "ArrowFunctionExpression" && param?.type === "Identifier" && !param.typeAnnotation) {
+      const head = this.source.slice(value.start as number, (value.body as AnyNode).start as number);
+      const at = (param.end as number) - (value.start as number);
+      if (handler.startsWith(head) && !value.async) {
+        const typed = `${head.slice(0, at)}: ${domEventType(name)}`;
+        handler = `${head.trimStart().startsWith("(") ? typed : `(${typed})`}${head.slice(at)}${handler.slice(head.length)}`;
+      }
+    }
+    return `@${vueName}="${handler}"`;
   }
 }

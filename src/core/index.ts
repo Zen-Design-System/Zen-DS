@@ -22,6 +22,8 @@ export { cornerRadiusValue, cornerSmoothingStyle, type CornerRadiusProps, type C
 export { gradientStyle, type ZenGradient } from "../components/_shared/gradient";
 export { imageFillMode, imageFillModes, imageFillStyle, knownPictureSize, pictureSizeProbe, shownPicture, type ImageCrop, type ImageFillMode, type ImageFillProps, type PictureSize } from "../components/_shared/image-fill";
 export { frameModeScope, zenModeAttributes, type ZenModeAxis } from "../components/_shared/modes";
+export { attachGlass, canRefract } from "../components/_shared/glass-filter";
+export { glassStyles, type GlassParams, type GlassStyleName } from "../styles/generated/glass-styles";
 
 // Icons: the registry, the core set components draw, the names
 export { getRegisteredIcon, loadIconBucket, preloadIcons, registerIcons, resolveIconName, warnUnknownIcon } from "../components/Icon/registry";
@@ -58,3 +60,25 @@ export * from "../components/Text/model";
 export * from "../components/MetricWidget/model";
 export * from "../components/ListItem/model";
 export * from "../components/PageHeader/model";
+export * from "../components/Provider/model";
+export * from "../components/AiChat/model";
+export * from "../components/Toggle/model";
+export * from "../components/Checkbox/model";
+export * from "../components/RadioButton/model";
+export * from "../components/Slider/model";
+export * from "../components/Rating/model";
+export * from "../components/Tag/model";
+export * from "../components/Image/model";
+export * from "../components/Uploader/model";
+export * from "../components/Flag/model";
+export * from "../components/Flag/flagNames";
+export * from "../components/Tabs/model";
+export * from "../components/Segmented/model";
+export * from "../components/Breadcrumbs/model";
+export * from "../components/Card/model";
+export * from "../components/Accordion/model";
+export * from "../components/DescriptionList/model";
+export * from "../components/TopNavigation/model";
+export * from "../components/BottomNavigation/model";
+export * from "../components/ActionBar/model";
+export { chartPalette, colourAt, defaultFormat, formatOf, sectorAt, signatureOf, staggerVars, type ChartFormat, type ChartFormatPreset, type ChartPaletteName } from "../components/Chart/model";

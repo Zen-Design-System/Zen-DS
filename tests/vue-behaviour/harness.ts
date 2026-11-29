@@ -1,0 +1,160 @@
+// Behaviour parity of the Vue port (Code view P4, user 2026-11-28): one scenario renders the same screen with React and
+// with Vue, plays the same clicks and keys on each, and after every step compares the DOM and the events the screen
+// received. The SSR harness (tools/code-languages/vue-parity.mjs) compares first renders; this compares what happens next.
+import { createElement, type ReactElement } from "react";
+import { flushSync } from "react-dom";
+import { createRoot } from "react-dom/client";
+import { createApp, h, type VNode } from "vue";
+import { userEvent } from "vitest/browser";
+import { canonicalIds, serialize, type CanonicalNode } from "../../tools/code-languages/canonical-html.mjs";
+import { ZenProvider as ReactZenProvider } from "../../src/index";
+import { ZenProvider as VueZenProvider } from "../../platforms/vue/src/index";
+
+/** What a screen's handlers call: the event's name and its arguments. */
+export type Record = (event: string, ...args: unknown[]) => void;
+
+/**
+ * One user action. `click` and `upload` act on the `nth` element (from 0) that matches the selector inside the screen;
+ * `press` sends keys to the focused element (Vitest's keyboard syntax: `{ArrowRight}`, `{Shift>}{Enter}{/Shift}`, text).
+ * A scenario focuses with a click or `{Tab}`, never with element.focus(): what `:focus-visible` (and so a tooltip on
+ * keyboard focus) sees then depends only on the scenario's own steps.
+ */
+export type Step =
+  | { click: string; nth?: number }
+  | { press: string }
+  | { upload: string; files: string[]; nth?: number };
+
+export interface Scenario {
+  name: string;
+  react: (record: Record) => ReactElement;
+  vue: (record: Record) => VNode;
+  steps: Step[];
+}
+
+/** After each click the pointer rests here, so no hover tooltip opens on one side only while the steps run. */
+let parking: HTMLElement | undefined;
+function park() {
+  if (!parking?.isConnected) {
+    parking = document.createElement("div");
+    parking.setAttribute("style", "position: fixed; right: 0; bottom: 0; width: 8px; height: 8px");
+    document.body.append(parking);
+  }
+  return userEvent.hover(parking);
+}
+
+const frame = () => new Promise<void>((resolve) => requestAnimationFrame(() => setTimeout(resolve, 0)));
+/** Two frames: React's and Vue's updates, their post-patch watchers and effects, and the focus moves they make. */
+async function settle() {
+  await frame();
+  await frame();
+}
+
+export function describeValue(value: unknown): string {
+  if (value instanceof Event) return `Event(${value.type})`;
+  // React hands its handlers a synthetic event around the DOM's.
+  if (value && typeof value === "object" && "nativeEvent" in value && value.nativeEvent instanceof Event) return `Event(${value.nativeEvent.type})`;
+  if (value instanceof File) return `File(${value.name})`;
+  if (Array.isArray(value)) return `[${value.map(describeValue).join(", ")}]`;
+  if (value && typeof value === "object") return JSON.stringify(value, (_key, inner) => (typeof inner === "function" ? undefined : inner));
+  return JSON.stringify(value) ?? String(value);
+}
+
+export function describeStep(step: Step) {
+  if ("press" in step) return `press ${step.press}`;
+  const at = `${step.nth ? `${step.nth + 1}th ` : ""}${"click" in step ? step.click : step.upload}`;
+  return "click" in step ? `click ${at}` : `upload ${step.files.join(", ")} to ${at}`;
+}
+
+/**
+ * An element as the comparison sees it. Form controls show their live `value` and `checked` (React keeps the `value`
+ * attribute in step with a controlled input, Vue does not; neither attribute is what the user sees; a textarea's text
+ * child is the same kind of default, which React keeps in step too), the focused element says so, and comments (Vue's
+ * fragment anchors, React's Suspense marks) do not count.
+ */
+function treeOf(node: Node): CanonicalNode | string | null {
+  if (node.nodeType === Node.TEXT_NODE) return node.nodeValue ?? "";
+  if (!(node instanceof Element)) return null;
+  const control = node instanceof HTMLInputElement || node instanceof HTMLTextAreaElement || node instanceof HTMLSelectElement;
+  const attrs: [string, string][] = [...node.attributes]
+    .filter((attr) => !(control && (attr.name === "value" || attr.name === "checked")))
+    .map((attr) => [attr.name.toLowerCase(), attr.value]);
+  if (control) attrs.push([".value", node.value]);
+  if (node instanceof HTMLInputElement && (node.type === "checkbox" || node.type === "radio")) attrs.push([".checked", String(node.checked)]);
+  if (node instanceof HTMLInputElement && node.indeterminate) attrs.push([".indeterminate", "true"]);
+  if (node === document.activeElement) attrs.push([".focused", "true"]);
+  return { tag: node.tagName.toLowerCase(), attrs, children: node instanceof HTMLTextAreaElement ? [] : childrenOf(node.childNodes) };
+}
+
+function childrenOf(nodes: Iterable<Node>) {
+  const children: (CanonicalNode | string)[] = [];
+  for (const node of nodes) {
+    const child = treeOf(node);
+    if (child === null) continue;
+    const last = children[children.length - 1];
+    // React may split one text into several nodes; the text is what counts.
+    if (typeof child === "string" && typeof last === "string") children[children.length - 1] = last + child;
+    else children.push(child);
+  }
+  return children;
+}
+
+/** The screen, anything it portalled into <body>, and the events since the last snapshot. */
+function snapshot(host: HTMLElement, before: Set<Element>, events: string[]) {
+  const portalled = [...document.body.children].filter((element) => element !== host && element !== parking && !before.has(element));
+  const tree: CanonicalNode = { tag: "#root", attrs: [], children: [...childrenOf(host.childNodes), ...childrenOf(portalled)] };
+  canonicalIds(tree);
+  const focus = document.activeElement === document.body || !document.activeElement ? "<body>" : host.contains(document.activeElement) ? "in the screen" : "outside the screen";
+  return [...serialize(tree), `— focus: ${focus}`, `— events: ${events.length ? events.join(" · ") : "none"}`].join("\n");
+}
+
+function find(host: HTMLElement, selector: string, nth = 0) {
+  const element = host.querySelectorAll<HTMLElement>(selector)[nth];
+  if (!element) throw new Error(`No ${nth ? `${nth + 1}th ` : ""}element matches ${selector}`);
+  return element;
+}
+
+async function perform(host: HTMLElement, step: Step) {
+  if ("press" in step) return userEvent.keyboard(step.press);
+  if ("upload" in step) return userEvent.upload(find(host, step.upload, step.nth), step.files.map((name) => new File(["Zen"], name, { type: "text/plain" })));
+  await userEvent.click(find(host, step.click, step.nth));
+  await park();
+}
+
+/** Renders the scenario with one library and returns a snapshot before the first step and after each step. */
+export async function play(scenario: Scenario, side: "react" | "vue") {
+  await park();
+  const before = new Set(document.body.children);
+  const host = document.createElement("div");
+  host.setAttribute("style", "padding: 24px; width: 480px");
+  document.body.append(host);
+  const events: string[] = [];
+  const record: Record = (event, ...args) => { events.push(`${event}(${args.map(describeValue).join(", ")})`); };
+  // React's warnings are console.error, which fails every test (tests/setup.ts); Vue's fail this one.
+  const vueWarnings: string[] = [];
+  let unmount: () => void;
+  if (side === "react") {
+    const root = createRoot(host);
+    flushSync(() => root.render(createElement(ReactZenProvider, null, scenario.react(record))));
+    unmount = () => root.unmount();
+  } else {
+    const app = createApp({ render: () => h(VueZenProvider, null, { default: () => scenario.vue(record) }) });
+    app.config.warnHandler = (message) => { vueWarnings.push(message); };
+    app.mount(host);
+    unmount = () => app.unmount();
+  }
+  const snapshots: string[] = [];
+  try {
+    await settle();
+    snapshots.push(snapshot(host, before, events.splice(0)));
+    for (const step of scenario.steps) {
+      await perform(host, step);
+      await settle();
+      snapshots.push(snapshot(host, before, events.splice(0)));
+    }
+  } finally {
+    unmount();
+    host.remove();
+  }
+  if (vueWarnings.length) throw new Error(`Vue warned:\n${vueWarnings.join("\n")}`);
+  return snapshots;
+}

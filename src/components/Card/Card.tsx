@@ -1,43 +1,17 @@
 import { isValidElement, type HTMLAttributes, type KeyboardEvent, type MouseEvent, type ReactElement, type ReactNode, type Ref } from "react";
 import { IconButton } from "../Button";
 import type { IconName } from "../Icon";
-import { scaleKey } from "../_shared/scale";
 import { useNested, type NestedOverrides } from "../_shared/nested";
 import { layoutSizing, withSizingVars, type LayoutWidthProps } from "../Layout/sizing";
 import "../Layout/layout.css";
 import type { LayoutCellProps } from "../Layout/cell";
 import { useGridCell } from "../Layout/cell-context";
-import { CardContentContext, cardContentOf } from "./card-content";
+import { CardContentContext } from "./card-content";
+import { cardModel, type CardColor, type CardSpacing, type CardSurface, type CardTheme } from "./model";
 import "./card.css";
 import "../Icon/core";
 
-/** Figma Card Theme (6643:51021), renamed 2026-10-21 (user: "Flat hiện tại nên là default, còn flat phải là dùng đổ màu
- *  surface-flat"): `default` was `flat` (no border, no shadow), `flat-border` was Border × Surface=Flat. */
-export const cardThemes = ["shadow", "default", "pale", "border", "flat-border", "on-container", "solid", "subtle"] as const;
-export const cardSpacings = ["medium", "small", "xsmall"] as const;
-/** Figma Card Color (6643:51021): the hue of a Pale or Solid card. */
-export const cardColors = ["neutral", "brand", "cyan", "violet", "green", "yellow", "orange", "blue", "purple", "accent"] as const;
-/** The colours Figma draws at Theme=Solid (15480:87472…87496; Accent 16109:23445/23454); the others render as Solid
- *  Neutral (harness card/solid-color). */
-export const cardSolidColors = ["neutral", "brand", "cyan", "yellow", "orange", "accent"] as const;
-/** A Figma Card Color. Pale and Subtle take the first nine (Figma has no Pale or Subtle Accent: they render as Neutral)
- *  and Solid takes cardSolidColors; the other themes ignore it. */
-export type CardColor = (typeof cardColors)[number];
-/** A Figma Card theme. `semi-pale` still type-checks but is deprecated: Figma dropped its gradient themes
- * (2026-10-14) and the card renders it as `pale`. */
-export type CardTheme = (typeof cardThemes)[number] | "semi-pale";
-/** CSS / Figma key (the `data-spacing` value). */
-type CardSpacingKey = (typeof cardSpacings)[number];
-/** Short (canonical) or long Figma spelling — both render the same. */
-export type CardSpacing = "md" | "sm" | "xs" | "medium" | "small" | "xsmall";
-/** Layer 2 fill of Shadow / Default / Border cards (Figma Card Surface): default on a Canvas/Default page, alt to suit a
- *  Canvas/Alt (white) page. A card on a Canvas/Flat page is theme="flat-border" (Surface/Flat inside a Pale frame). */
-export type CardSurface = "default" | "alt";
-/** The Figma Surface each theme draws (Card 6643:51021); `surface` on another theme is ignored (harness card/surface-ignored).
- *  Shadow on alt is the one code extra: it renders as Flat on Surface/Alt. */
-export const cardSurfaces: Readonly<Record<(typeof cardThemes)[number], readonly CardSurface[]>> = {
-  shadow: ["default", "alt"], default: ["default", "alt"], border: ["default", "alt"], "flat-border": ["default"], pale: ["default"], "on-container": ["default"], solid: ["default"], subtle: ["default"],
-};
+export { cardColors, cardSolidColors, cardSpacings, cardSurfaces, cardThemes, type CardColor, type CardSpacing, type CardSurface, type CardTheme } from "./model";
 
 export interface CardSubAction {
   label: string;
@@ -116,14 +90,9 @@ export function Card({ ref, children, theme = "shadow", color = "neutral", spaci
   const nest = useNested(overrides);
   const sizing = layoutSizing({ width, minWidth, maxWidth, alignSelf });
   const cell = useGridCell({ span, rowSpan });
-  const spacing = scaleKey(spacingProp, cardSpacings);
-  const active = selected ?? activeProp ?? false;
+  // Deprecated semi-pale draws as Pale; Color applies to Pale, Subtle and Solid only (model.ts).
+  const { tone, hue, spacing, active, content } = cardModel({ theme, color, spacing: spacingProp, selected, active: activeProp });
   const interactive = Boolean(onClick);
-  // Deprecated semi-pale (Figma has no gradient theme since 2026-10-14) draws as Pale.
-  const tone = theme === "semi-pale" ? "pale" : theme;
-  // Color applies to Pale, Subtle and Solid only; a colour Figma does not draw on that theme falls back to Neutral.
-  const hue = tone === "pale" || tone === "subtle" ? (color === "accent" ? "neutral" : color) : tone === "solid" ? ((cardSolidColors as readonly string[]).includes(color) ? color : "neutral") : undefined;
-  const content = cardContentOf(tone, hue, active);
   // zen-allow-secondary: Figma Card Sub-Action (6664:21688) = Button/Icon-Flat Small Secondary.
   const sub: ReactNode = isSubActionConfig(subAction)
     ? nest("Sub-Action", <IconButton appearance="flat" level="secondary" size="sm" aria-label={subAction.label} onClick={subAction.onClick} icon={subAction.icon ?? "icon-dots-vertical-line"} />)

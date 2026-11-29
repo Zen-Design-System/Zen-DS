@@ -12,9 +12,9 @@ import "../Icon/core";
 import { useNested, type NestedOverrides } from "../_shared/nested";
 import { useMergedRefs } from "../_shared/merge-refs";
 import { dataAttributes } from "../_shared/data-attributes";
+import { aiChatBubbleModel, aiChatFieldKeyAction, aiChatFieldModel, isAiChatFieldControl, type AiChatFieldStyle } from "./model";
 
-/** Figma AI/Chat-Field Style: Default (Input fill + Effect/Input) · Surface (Surface + Shadow/Bottom/Level-1) · Liquid Glass. */
-export type AiChatFieldStyle = "default" | "surface" | "liquid-glass";
+export type { AiChatFieldStyle } from "./model";
 
 export interface AiChatFieldProps {
   onSubmit: (text: string) => void;
@@ -73,23 +73,19 @@ export interface AiChatFieldProps {
 export function AiChatField({ onSubmit, placeholder: placeholderProp, fieldStyle = "default", model, onModelClick, onAttach, onVoice, onVoiceMode, listening = false, onStopListening, busy = false, onStop, disabled = false, value, defaultValue = "", onValueChange, onAccept, onClear, className, overrides, ref, ...rest }: AiChatFieldProps) {
   const t = useZenLabels();
   const nest = useNested(overrides);
-  // Dictation (State=Voice) shows Listening… in the prompt; the field's accessible name stays the prompt's own.
-  const prompt = placeholderProp ?? t.askAnything;
-  const placeholder = listening ? t.listening : prompt;
   const [ownText, setOwnText] = useState(defaultValue);
   const text = value ?? ownText;
   const setText = (next: string) => { if (value === undefined) setOwnText(next); onValueChange?.(next); };
-  const typing = text.trim().length > 0;
-  const long = text.length > 48 || text.includes("\n");
+  const voiceMode = onVoiceMode ?? onVoice;
+  const { prompt, placeholder, typing, long, primary: primaryAction } = aiChatFieldModel({ text, placeholder: placeholderProp, listening, busy, voiceMode: Boolean(voiceMode), labels: t });
   const submit = (event?: FormEvent) => { event?.preventDefault(); if (!typing || busy) return; onSubmit(text.trim()); setText(""); };
   const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
-    if (event.nativeEvent.isComposing) return;
-    if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); submit(); return; }
-    // Tab accepts and Escape clears only while the app passes the handler (there is something to accept or clear);
-    // otherwise Tab moves focus as in any field and Escape does nothing.
+    const { key, shiftKey, altKey, ctrlKey, metaKey } = event;
+    const action = aiChatFieldKeyAction({ key, shiftKey, altKey, ctrlKey, metaKey, isComposing: event.nativeEvent.isComposing }, { canAccept: Boolean(onAccept), canClear: Boolean(onClear) });
+    if (action === "submit") { event.preventDefault(); submit(); }
     // Tab keeps the guess and still moves focus (into the proposed UI when it is next): never a keyboard trap.
-    if (event.key === "Tab" && onAccept && !event.shiftKey && !event.altKey && !event.ctrlKey && !event.metaKey) { onAccept(); return; }
-    if (event.key === "Escape" && onClear) { event.preventDefault(); setText(""); onClear(); }
+    else if (action === "accept") onAccept?.();
+    else if (action === "clear") { event.preventDefault(); setText(""); onClear?.(); }
   };
   // The whole field is the prompt's hit area: a click or tap on the padding, the placeholder or the gaps between the
   // controls types into the prompt (caret at the end); the buttons keep their own action. Keyboard users reach the
@@ -98,19 +94,17 @@ export function AiChatField({ onSubmit, placeholder: placeholderProp, fieldStyle
   // Figma Style=Liquid Glass: Liquid-Glass/Normal's GLASS effect (frost, refraction at the rim, dispersion).
   const glass = useLiquidGlass("liquid-glass-normal", fieldStyle === "liquid-glass");
   const formRef = useMergedRefs<HTMLFormElement>(glass, ref);
-  const onControl = (target: EventTarget) => target instanceof Element && Boolean(target.closest("button, a, input, select, textarea, [role='button']"));
-  const keepCaret = (event: MouseEvent<HTMLFormElement>) => { if (!disabled && !onControl(event.target)) event.preventDefault(); };
+  const keepCaret = (event: MouseEvent<HTMLFormElement>) => { if (!disabled && !isAiChatFieldControl(event.target)) event.preventDefault(); };
   const focusPrompt = (event: MouseEvent<HTMLFormElement>) => {
     const input = inputRef.current;
-    if (disabled || !input || onControl(event.target) || document.activeElement === input) return;
+    if (disabled || !input || isAiChatFieldControl(event.target) || document.activeElement === input) return;
     input.focus();
     input.setSelectionRange(input.value.length, input.value.length);
   };
-  const voiceMode = onVoiceMode ?? onVoice;
   // Figma's one primary slot: Stop while it answers, Send while there is text, else Voice mode.
-  const primary = nest("Submit", busy
+  const primary = nest("Submit", primaryAction === "stop"
     ? <IconButton appearance="main" level="primary" size="md" aria-label={t.stopGenerating} onClick={onStop} icon={<Icon name="icon-stop-solid" />} />
-    : typing || !voiceMode
+    : primaryAction === "send"
       ? <IconButton appearance="main" level="primary" size="md" type="submit" aria-label={t.send} disabled={disabled || !typing} icon={<Icon name="icon-arrow-up-line" />} />
       : <IconButton appearance="main" level="primary" size="md" aria-label={t.startVoiceMode} disabled={disabled} onClick={voiceMode} icon={<Icon name="icon-recording-02-line" />} />);
   return (
@@ -176,9 +170,9 @@ export function AiChatBubble({ side, children, actions = [], version, streaming 
   const nest = useNested(overrides);
   const thinkingLabel = thinkingLabelProp ?? t.thinking;
   const empty = children === undefined || children === null || children === false || children === "";
-  const dots = side === "ai" && (thinking || (streaming && empty));
+  const { dots, attributes } = aiChatBubbleModel({ side, streaming, thinking, empty });
   return (
-    <div {...dataAttributes(rest)} ref={ref} className={["zen-ai-bubble", className].filter(Boolean).join(" ")} data-side={side} data-streaming={streaming && !dots ? "true" : undefined} data-thinking={dots ? "true" : undefined} aria-busy={streaming || dots || undefined}>
+    <div {...dataAttributes(rest)} ref={ref} className={["zen-ai-bubble", className].filter(Boolean).join(" ")} {...attributes}>
       {dots
         ? <span className="zen-ai-thinking" role="status" aria-label={thinkingLabel}><i /><i /><i /></span>
         : <div className={`zen-ai-bubble__content ${typographyStyles["Body/Extra/Regular"]}`}>{nest.slot(children)}</div>}

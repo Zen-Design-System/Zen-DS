@@ -1,13 +1,11 @@
 import { type ChangeEvent, type ReactNode, type Ref } from "react";
 import { Icon } from "../Icon";
-import { typographyStyles } from "../../tokens/typography.generated";
 import "./radio-button.css";
 import "../Icon/core";
 import { dataAttributes } from "../_shared/data-attributes";
+import { radioButtonCaptionClass, radioButtonInputName, radioButtonLabel, radioButtonLabelClass, radioButtonModel, radioMarkIcon, type RadioSide, type RadioState } from "./model";
 
-export const radioStates = ["default", "hover", "focus", "disabled"] as const;
-export type RadioState = (typeof radioStates)[number];
-export type RadioSide = "left" | "right";
+export { radioStates, type RadioSide, type RadioState } from "./model";
 
 export interface RadioButtonProps {
   checked?: boolean;
@@ -34,24 +32,24 @@ export interface RadioButtonProps {
 
 export function RadioButton({ checked, defaultChecked = false, onCheckedChange, onChange, label: labelProp, "aria-label": ariaLabel, caption, bold = false, radioSide = "left", state = "default", disabled = false, name, value, className, ref, ...rest }: RadioButtonProps) {
   // "Content label" stays English on purpose: Figma's demo placeholder, shown only when neither label nor aria-label is set.
-  const label = labelProp ?? (ariaLabel ? undefined : "Content label");
+  const label = radioButtonLabel(labelProp, ariaLabel);
   // Uncontrolled radios stay native (defaultChecked) so a group sharing `name` keeps exactly one
   // selection when arrow keys or clicks move it; visuals follow `:checked` in CSS.
-  const isChecked = checked ?? defaultChecked;
-  const isDisabled = disabled || state === "disabled";
+  const radio = radioButtonModel({ checked, defaultChecked, state, disabled, side: radioSide });
+  const isDisabled = radio.disabled;
   return (
-    <label {...dataAttributes(rest)} className={["zen-radio-button", className].filter(Boolean).join(" ")} data-side={radioSide} data-state={isDisabled ? "disabled" : state} data-checked={checked === undefined ? undefined : isChecked ? "true" : "false"}>
+    <label {...dataAttributes(rest)} className={["zen-radio-button", className].filter(Boolean).join(" ")} {...radio.attributes}>
       {radioSide === "left" ? <RadioMark /> : null}
       {label !== undefined || caption ? <span className="zen-radio-button__content">
-        {label !== undefined ? <span className={`zen-radio-button__label ${typographyStyles[bold ? "Body/Base/Bold" : "Body/Base/Regular"]}`}>{label}</span> : null}
-        {caption ? <span className={`zen-radio-button__caption ${typographyStyles["Caption/Regular"]}`}>{caption}</span> : null}
+        {label !== undefined ? <span className={radioButtonLabelClass(bold)}>{label}</span> : null}
+        {caption ? <span className={radioButtonCaptionClass}>{caption}</span> : null}
       </span> : null}
       {radioSide === "right" ? <RadioMark /> : null}
-      <input ref={ref} type="radio" name={name} value={value} {...(checked === undefined ? { defaultChecked } : { checked })} disabled={isDisabled} onChange={(event) => { onCheckedChange?.(event.target.checked); onChange?.(event.target.checked, event); }} aria-label={ariaLabel ?? (typeof label === "string" ? label : undefined)} />
+      <input ref={ref} type="radio" name={name} value={value} {...(checked === undefined ? { defaultChecked } : { checked })} disabled={isDisabled} onChange={(event) => { onCheckedChange?.(event.target.checked); onChange?.(event.target.checked, event); }} aria-label={radioButtonInputName(ariaLabel, label)} />
     </label>
   );
 }
 
 function RadioMark() {
-  return <span className="zen-radio-button__mark" aria-hidden="true"><span className="zen-radio-button__ring"><Icon name="icon-circle-small-solid" size="2xs" decorative /></span></span>;
+  return <span className="zen-radio-button__mark" aria-hidden="true"><span className="zen-radio-button__ring"><Icon name={radioMarkIcon} size="2xs" decorative /></span></span>;
 }

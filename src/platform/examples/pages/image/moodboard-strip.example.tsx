@@ -17,7 +17,6 @@ const picks: Pick[] = [
 /** A Thumbnail strip that picks one picture (a radio group). */
 export default function Moodboard() {
   const [index, setIndex] = useState(0);
-  const radioRefs = useRef<(HTMLButtonElement | null)[]>([]);
   // The focus ring shows for the keyboard only, as :focus-visible does: a focus that no pointer press started.
   const pressed = useRef(false);
   const [ring, setRing] = useState(false);
@@ -31,7 +30,7 @@ export default function Moodboard() {
     if (next === undefined) return;
     event.preventDefault();
     setIndex(next);
-    radioRefs.current[next]?.focus();
+    (event.currentTarget as HTMLElement).querySelectorAll<HTMLElement>('[role="radio"]')[next]?.focus();
   };
   return (
     <Card as="section" theme="default" aria-labelledby={titleId}>
@@ -46,7 +45,7 @@ export default function Moodboard() {
           {picks.map((pick, i) => (
             // The radio carries the name and the checked state, so the Thumbnail inside is alt="". Its corners follow the
             // Thumbnail's (lg = Corner-Radius/Base), so the checked ring wraps it evenly.
-            <button key={pick.id} ref={(button) => { radioRefs.current[i] = button; }} type="button" role="radio" aria-label={pick.name} aria-checked={i === index}
+            <button key={pick.id} type="button" role="radio" aria-label={pick.name} aria-checked={i === index}
               tabIndex={i === index ? 0 : -1} onClick={() => setIndex(i)}
               onPointerDown={() => { pressed.current = true; }} onFocus={() => { setRing(!pressed.current); pressed.current = false; }} onBlur={() => setRing(false)}
               style={{

@@ -32,6 +32,13 @@ How to maintain it:
   Access is decided by the server (PocketBase rules), and only accounts with a Zen Studio seat open shared projects. The
   hosted Studio (`npm run studio:build:hosted`, for `studio.dizai.studio`) asks for a seat at sign-in. Pages themselves
   move to the cloud in phase 2.
+- `@zen-ds/vue` wave 2: 36 more components in Vue, among them ZenProvider (themes, labels, locale), Card, Tabs,
+  Segmented, Accordion, Toggle, Checkbox, RadioButton, Slider, Rating, Tag, Image, FileUpload, Breadcrumbs, and the
+  Top and Bottom Navigation; MetricCard and ToggleListItem too. Value controls work with `v-model:value` (or
+  `:checked`, `:expanded`). The Code view shows Vue for 37 examples, up from 10. BottomSheet, SidePanel, Search and
+  Pagination come with wave 3. A new browser test (`tests/vue-behaviour`, in `npm test`) plays the same clicks and
+  keys on 25 interactive components in React and in Vue, and checks after each step that both show the same thing.
+- FileUpload's Browse Button no longer points `aria-describedby` at a caption only the drop zone draws.
 - Zen Studio: a DockIcon's Theme (and the icon theme of a Metric or MetricCard) can be picked in the Inspector again. Its 25 themes are
   named DockIconTheme in the API docs, which left the Inspector with no list to offer.
 - Zen Studio project settings: each status color (Positive, Negative, Warning, Info) takes a color of the project's
