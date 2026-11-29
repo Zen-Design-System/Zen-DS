@@ -5,12 +5,10 @@ import { useMergedRefs } from "../_shared/merge-refs";
 import { useNested, type NestedOverrides } from "../_shared/nested";
 import { useZenLabels, useZenLocale } from "../_shared/zen-context";
 import { typographyStyles } from "../../tokens/typography.generated";
-import { CalendarDayCell, CalendarEvent, moveDayFocus, useCalendarDevice, type CalendarDevice } from "./Calendar";
-import { calendarTitle, dayKey, eventsOnDay, formatFullDate, formatTime, formatWeekday, formatWeekdayNarrow, monthStart, monthWeeks, readEvents, toDateOr, type CalendarDateInput, type CalendarEventData } from "./calendarDates";
+import { CalendarDayCell, CalendarEvent, useCalendarDevice, type CalendarDevice } from "./Calendar";
+import { readEvents, toDateOr, type CalendarDateInput, type CalendarEventData } from "./calendarDates";
+import { calendarMonthChip, calendarMonthModel, moveDayFocus } from "./model";
 import "./calendar.css";
-
-/** How many chips a desktop day cell shows: all of them up to three; with more, two and "+N more" (Figma Day-Cell). */
-const CELL_EVENTS = 3;
 
 export interface CalendarMonthProps extends Omit<HTMLAttributes<HTMLDivElement>, "defaultValue" | "onChange"> {
   /** The month to show (any day in it). Default: the selected day's month, else today's. Move it with the Toolbar. */
@@ -66,37 +64,32 @@ export function CalendarMonth({ month: monthProp, value, defaultValue = null, on
   const mergedRef = useMergedRefs(rootRef, ref);
   const device = useCalendarDevice(deviceProp, rootRef);
   const [selected, setSelected] = useControllableState<Date | null>({ value: toDateOr(value), defaultValue: toDateOr(defaultValue), name: "CalendarMonth value" });
-  const month = monthStart(toDateOr(monthProp) ?? selected ?? today);
-  const weeks = monthWeeks(month);
-  const inMonth = (date: Date) => date.getMonth() === month.getMonth();
+  const model = calendarMonthModel({ month: toDateOr(monthProp) ?? selected ?? today, selected, today, events: list, locale }, t);
   const pick = (date: Date) => { setSelected(date); onValueChange?.(date); };
-  // The one day in the tab order: the selected day when it is in this month, else today, else the 1st.
-  const focusKey = [selected, today].find((date) => date && inMonth(date)) ?? month;
-  const isSelected = (date: Date) => Boolean(selected) && dayKey(date) === dayKey(selected as Date);
-  const label = ariaLabel ?? calendarTitle(month, "month", locale);
+  const label = ariaLabel ?? model.label;
   const keys = (event: KeyboardEvent<HTMLDivElement>) => { rest.onKeyDown?.(event); moveDayFocus(event, rootRef.current, 7); };
 
   if (device === "mobile") {
     return (
       <div {...rest} ref={mergedRef} role="grid" aria-label={label} className={["zen-calendar-month", className].filter(Boolean).join(" ")} data-device="mobile" onKeyDown={keys}>
         <div className="zen-calendar-month__weekdays" aria-hidden="true">
-          {weeks[0].map((date) => <span key={date.getDay()} className={typographyStyles["Caption/Medium"]}>{formatWeekdayNarrow(date, locale)}</span>)}
+          {model.weekdays.map((weekday) => <span key={weekday.key} className={typographyStyles["Caption/Medium"]}>{weekday.narrow}</span>)}
         </div>
-        {weeks.map((week, row) => (
-          <div className="zen-calendar-month__week" role="row" key={week[0].toISOString()}>
-            {week.map((date, column) => <span key={date.toISOString()} role="gridcell">{inMonth(date)
+        {model.weeks.map((week) => (
+          <div className="zen-calendar-month__week" role="row" key={week.key}>
+            {week.days.map((day) => <span key={day.key} role="gridcell">{day.inMonth
               ? nest("Day", <DatePickerItem
-                  data-calendar-day={row * 7 + column}
+                  data-calendar-day={day.index}
                   device="mobile"
-                  day={date.getDate()}
-                  date={date}
-                  state={isSelected(date) ? "single-selected" : dayKey(date) === dayKey(today) ? "today" : "default"}
-                  event={eventsOnDay(list, date).length}
-                  aria-pressed={isSelected(date)}
-                  aria-current={dayKey(date) === dayKey(today) ? "date" : undefined}
-                  tabIndex={dayKey(date) === dayKey(focusKey) ? 0 : -1}
-                  onClick={() => pick(date)}
-                />, row * 7 + column)
+                  day={day.date.getDate()}
+                  date={day.date}
+                  state={day.isSelected ? "single-selected" : day.isToday ? "today" : "default"}
+                  event={day.events.length}
+                  aria-pressed={day.isSelected}
+                  aria-current={day.isToday ? "date" : undefined}
+                  tabIndex={day.focusable ? 0 : -1}
+                  onClick={() => pick(day.date)}
+                />, day.index)
               : <DatePickerItem device="mobile" state="blank" />}</span>)}
           </div>
         ))}
@@ -107,49 +100,43 @@ export function CalendarMonth({ month: monthProp, value, defaultValue = null, on
   return (
     <div {...rest} ref={mergedRef} role="grid" aria-label={label} className={["zen-calendar-month", className].filter(Boolean).join(" ")} data-device="desktop" onKeyDown={keys}>
       <div className="zen-calendar-month__weekdays" role="row">
-        {weeks[0].map((date) => (
-          <span key={date.getDay()} role="columnheader" className={["zen-calendar-month__weekday", typographyStyles["Caption/Medium"]].join(" ")} aria-label={new Intl.DateTimeFormat(locale, { weekday: "long" }).format(date)}>
-            <span className="zen-calendar-month__weekday-short">{formatWeekday(date, locale)}</span>
-            <span className="zen-calendar-month__weekday-narrow" aria-hidden="true">{formatWeekdayNarrow(date, locale)}</span>
+        {model.weekdays.map((weekday) => (
+          <span key={weekday.key} role="columnheader" className={model.weekdayClass} aria-label={weekday.long}>
+            <span className="zen-calendar-month__weekday-short">{weekday.short}</span>
+            <span className="zen-calendar-month__weekday-narrow" aria-hidden="true">{weekday.narrow}</span>
           </span>
         ))}
       </div>
-      {weeks.map((week, row) => (
-        <div className="zen-calendar-month__week" role="row" key={week[0].toISOString()}>
-          {week.map((date, column) => {
-            const index = row * 7 + column;
-            if (!inMonth(date)) return nest("Day", <CalendarDayCell key={date.toISOString()} role="gridcell" day={date.getDate()} label={formatFullDate(date, locale)} state="outside" />, index);
-            const dayEvents = eventsOnDay(list, date);
-            const shown = dayEvents.length > CELL_EVENTS ? dayEvents.slice(0, CELL_EVENTS - 1) : dayEvents;
-            const isToday = dayKey(date) === dayKey(today);
+      {model.weeks.map((week) => (
+        <div className="zen-calendar-month__week" role="row" key={week.key}>
+          {week.days.map((day) => {
+            if (!day.inMonth) return nest("Day", <CalendarDayCell key={day.key} role="gridcell" day={day.date.getDate()} label={day.label} state="outside" />, day.index);
             return nest("Day", (
               <CalendarDayCell
-                key={date.toISOString()}
+                key={day.key}
                 role="gridcell"
-                day={date.getDate()}
-                label={[formatFullDate(date, locale), dayEvents.length ? t.eventCount(dayEvents.length) : null].filter(Boolean).join(", ")}
-                state={isSelected(date) ? "selected" : isToday ? "today" : "default"}
-                today={isToday}
-                more={dayEvents.length - shown.length}
-                onMoreClick={onMoreClick ? () => onMoreClick(date) : undefined}
-                onSelect={() => pick(date)}
-                focusable={dayKey(date) === dayKey(focusKey)}
-                dateProps={{ "data-calendar-day": index }}
+                day={day.date.getDate()}
+                label={day.label}
+                state={day.isSelected ? "selected" : day.isToday ? "today" : "default"}
+                today={day.isToday}
+                more={day.more}
+                onMoreClick={onMoreClick ? () => onMoreClick(day.date) : undefined}
+                onSelect={() => pick(day.date)}
+                focusable={day.focusable}
+                dateProps={{ "data-calendar-day": day.index }}
               >
-                {shown.map((event) => (
+                {day.shown.map((event) => (
                   <CalendarEvent
                     key={event.id}
                     title={event.title}
-                    time={event.allDay ? undefined : formatTime(event.start, locale)}
-                    kind={event.allDay ? "all-day" : "timed"}
-                    color={event.color}
+                    {...calendarMonthChip(event, locale)}
                     selected={event.id === selectedEventId}
                     aria-expanded={onEventClick ? event.id === selectedEventId : undefined}
                     onClick={onEventClick ? (click) => onEventClick(event.source, click.currentTarget) : undefined}
                   />
                 ))}
               </CalendarDayCell>
-            ), index);
+            ), day.index);
           })}
         </div>
       ))}

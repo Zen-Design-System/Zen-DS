@@ -112,6 +112,10 @@ export default function LongTitlePage() {
     setStatus(before === "On hold" ? "Planning" : "On hold");
     toast({ title: before === "On hold" ? "Project resumed" : "Project put on hold", action: { label: "Undo", onClick: () => setStatus(before) } });
   };
+  const copyLink = () => {
+    void navigator.clipboard?.writeText(`https://${studio.domain}/projects/lumen-phase-2`).catch(() => null);
+    toast({ title: "Link copied" });
+  };
   // Share and New task: one field each; a submit checks it, closes the dialog and confirms with a toast.
   const share = useFormState<{ email: string }>({
     initialValues: { email: "" },
@@ -144,7 +148,7 @@ export default function LongTitlePage() {
           actions={<>
             <Button level="tertiary" onClick={() => setDialog("share")}>Share</Button>
             <Menu align="end" trigger={<IconButton level="tertiary" icon="icon-dots-horizontal-line" aria-label="More actions" />} items={[
-              { id: "link", label: "Copy link", icon: "icon-link-01-line", onSelect: () => { void navigator.clipboard?.writeText(`https://${studio.domain}/projects/lumen-phase-2`).catch(() => null); toast({ title: "Link copied" }); } },
+              { id: "link", label: "Copy link", icon: "icon-link-01-line", onSelect: copyLink },
               { id: "duplicate", label: "Duplicate project", icon: "icon-copy-line", onSelect: () => toast({ title: "Project duplicated", children: `Copy of ${phaseTwo.title}` }) },
               { type: "separator" },
               { id: "hold", label: status === "On hold" ? "Resume project" : "Put on hold", icon: "icon-pause-circle-line", onSelect: hold },

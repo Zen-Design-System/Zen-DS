@@ -246,7 +246,13 @@ function vueTypes() {
   for (const file of walk(path.join(VUE_DIR, "src")).filter((file) => file.endsWith(".ts") && !file.endsWith(".parity.ts"))) {
     const source = fs.readFileSync(file, "utf8");
     for (const match of source.matchAll(/^export (?:type|interface) (\w+)/gm)) names.add(match[1]);
-    for (const list of source.matchAll(/^export (?:type )?\{([^}]*)\}/gm)) for (const match of list[1].matchAll(/\btype (\w+)(?:\s+as\s+(\w+))?/g)) names.add(match[2] ?? match[1]);
+    // `export { type A, b }` names its types one by one; in `export type { A, B } from …` every name is a type.
+    for (const list of source.matchAll(/^export (type )?\{([^}]*)\}/gm)) {
+      for (const item of list[2].split(",")) {
+        const match = /^\s*(type\s+)?(\w+)(?:\s+as\s+(\w+))?\s*$/.exec(item);
+        if (match && (list[1] || match[1])) names.add(match[3] ?? match[2]);
+      }
+    }
   }
   return [...names].sort();
 }

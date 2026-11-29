@@ -268,6 +268,15 @@ export function dateFieldFocusDay(root: ParentNode | null | undefined): HTMLElem
     ?? null;
 }
 
+/* ── ColorField ─────────────────────────────────────────────────────────────────────────────────────────────────── */
+
+/** The ColorSwatch beside the hex follows the field's leading icon: sm 16 in Small, md 20 in Medium and Large, lg 24 in XLarge. */
+export const colorFieldSwatchSize = (size: InputSizeKey): "sm" | "md" | "lg" => (size === "small" ? "sm" : size === "xlarge" ? "lg" : "md");
+/** Six typed hex digits (with or without `#`) are a whole colour, applied at once; a shorter hex waits for Enter or blur. */
+export const colorFieldWholeHex = (text: string) => /^#?[0-9a-f]{6}$/i.test(text.trim());
+/** The picker's Saturation area, which ArrowDown in the field opens and focuses. */
+export const colorFieldPickerArea = (root: ParentNode | null | undefined) => root?.querySelector<HTMLElement>(".zen-color-picker__area") ?? null;
+
 /* ── AutocompleteField ──────────────────────────────────────────────────────────────────────────────────────────── */
 
 /**

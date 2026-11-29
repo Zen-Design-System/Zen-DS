@@ -79,8 +79,9 @@ export default function PhoneSignIn({ scrollRef = "window" }: { scrollRef?: RefO
     show("reset");
   };
 
-  if (view === "terms" || view === "privacy") {
-    const doc = legal[view];
+  // The Terms and Privacy screens show the document their view names.
+  const doc = view === "terms" || view === "privacy" ? legal[view] : null;
+  if (doc) {
     const from = view === "terms" ? termsLinkRef : privacyLinkRef;
     return (
       <AppShell key={view}

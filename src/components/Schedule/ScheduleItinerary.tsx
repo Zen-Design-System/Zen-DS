@@ -1,12 +1,12 @@
-import { useEffect, useId, useMemo, useRef, useState, type HTMLAttributes, type ReactNode, type Ref } from "react";
+import { useEffect, useId, useRef, useState, type HTMLAttributes, type ReactNode, type Ref } from "react";
 import { useCalendarDevice, type CalendarDevice } from "../Calendar";
-import { formatTime, MINUTE, toDate, toDateOr, type CalendarDateInput } from "../Calendar/calendarDates";
+import { MINUTE, toDateOr, type CalendarDateInput } from "../Calendar/calendarDates";
 import { useMergedRefs } from "../_shared/merge-refs";
 import { useNested, type NestedOverrides } from "../_shared/nested";
 import { useZenLabels, useZenLocale } from "../_shared/zen-context";
-import { typographyStyles } from "../../tokens/typography.generated";
 import { ScheduleItineraryItem } from "./Schedule";
-import { minutesBetween, stopStatus, type ScheduleStopData } from "./scheduleData";
+import { scheduleItineraryModel } from "./model";
+import type { ScheduleStopData } from "./scheduleData";
 import "./schedule.css";
 
 export interface ScheduleItineraryProps extends Omit<HTMLAttributes<HTMLDivElement>, "title"> {
@@ -41,20 +41,20 @@ export function ScheduleItinerary({ stops, title, now: nowProp, device: devicePr
   const [clock, setClock] = useState(() => new Date());
   useEffect(() => { if (nowProp) return undefined; const timer = window.setInterval(() => setClock(new Date()), MINUTE); return () => window.clearInterval(timer); }, [nowProp]);
   const now = toDateOr(nowProp) ?? clock;
-  const read = useMemo(() => stops.map((stop) => ({ stop, start: toDate(stop.start), end: toDate(stop.end) })), [stops]);
+  const plan = scheduleItineraryModel({ stops, now, locale }, t);
   return (
     <div {...rest} ref={mergedRef} className={["zen-schedule-itinerary", className].filter(Boolean).join(" ")} data-device={device}>
-      {title ? <span id={titleId} className={["zen-schedule-itinerary__kicker", typographyStyles["Body/Small/Bold"]].join(" ")}>{title}</span> : null}
+      {title ? <span id={titleId} className={plan.kickerClass}>{title}</span> : null}
       <ol className="zen-schedule-itinerary__stops" aria-labelledby={title ? titleId : undefined}>
-        {read.map(({ stop, start, end }, index) => (
+        {plan.stops.map(({ stop, start, duration, status, connector }) => (
           <li key={stop.id}>
             {nest("Stop", <ScheduleItineraryItem
-              start={formatTime(start, locale)}
-              duration={t.minutes(minutesBetween(start, end))}
+              start={start}
+              duration={duration}
               title={stop.title}
               meta={stop.meta}
-              status={stopStatus(start, end, now)}
-              connector={index < read.length - 1}
+              status={status}
+              connector={connector}
             />, stop.id)}
           </li>
         ))}

@@ -28,9 +28,8 @@ import { Button, Stack } from "@zen-ds/vue";
 </template>
 ```
 
-Vue 3.5+ is a peer dependency. Waves 1–3 are in the package (`waves.json`): every component of the plan's 61 folders
-but ColorField. Components made after the plan (Calendar, Schedule, Timeline, PropertyField, SheetTable…) are React only
-for now.
+Vue 3.5+ is a peer dependency. Waves 1–4 are in the package (`waves.json`): every component React has, 231 in all.
+0.1.0 is waves 1–3 (the plan's 61 folders); wave 4 (the folders made after the plan) is for 0.2.0.
 
 ## The package build
 
@@ -90,7 +89,7 @@ data object an app keeps in a ref (`UploaderFile`, a tab, a crumb, an action) ta
   Tooltip, Chip, Toast or Menu). TabItem children are read from their props, not their slots.
 - **W3 (P4, 2026-11-29):** the 14 heavy folders plus ChipGroup, 97 components ready: Tooltip, Toast, Dialog,
   BottomSheet, SidePanel, Popover, Menu, Input (the fields), Search, DatePicker, Form, Chip, ChipGroup, Pagination, Chart,
-  Chat, Table, Sidebar, AppShell. ColorField waits for ColorSwatch and ColorPicker, which are in no wave.
+  Chat, Table, Sidebar, AppShell. ColorField waited for ColorSwatch and ColorPicker (wave 4).
   - Overlays draw nothing until they are mounted, as React's do, so the server HTML matches; `tests/vue-behaviour`
     proves the open state (focus trap and restore, Escape, scroll lock, `inert`). The modal machinery is
     `_shared/modal.ts` (`useModal`, `useOverlayHost`); light dismiss `_shared/layers.ts`; phone sheets
@@ -100,6 +99,14 @@ data object an app keeps in a ref (`UploaderFile`, a tab, a crumb, an action) ta
     rows from child SidebarMenuItems only (React also takes an item array as children). `useFormState`'s bindings fit
     the Vue fields: `field()` and `selectField()` give `onValueChange`, `dateField()` gives `onInput` (React:
     `onChange`).
+- **W4 (P4, 2026-11-29, for 0.2.0):** the 13 folders made after the plan, 49 components: Calendar (12), Schedule (9),
+  Timeline (8), PropertyField (7), BadgeStatus, SheetTable (4), VoiceRecorder, AiVoiceConversation (`useVoiceLevels`),
+  ColorSwatch, ColorPicker, CurvePreview, DashboardHeader, Shape, SliderField; and ColorField. AppShellHeader now draws
+  its top row as a DashboardHeader, as React's does.
+  - Composables with React's hook names: `useCalendarDevice(() => props.device, rootRef)` gives a computed ref;
+    `useVoiceLevels(stream, options)` takes refs or getters and gives a shallow ref, and starts its audio graph only
+    once mounted.
+  - Known differences: a ScheduleSlot's template ref `$el` is its `<label>` (React's ref is the radio `<input>`).
 
 ## In the docs' Code view
 

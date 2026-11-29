@@ -50,7 +50,7 @@ export default function DashboardGrid() {
         ? <MetricCard key={kpi.id} type="tile" size="sm" theme="default" span={1} label={kpi.label} value={kpi.value} icon={kpi.icon} trend={kpi.trend} />
         : <MetricCard key={kpi.id} theme="default" span={3} label={kpi.label} value={kpi.value} icon={kpi.icon} trend={kpi.trend} />)}
       {/* The hero: the trend the overview is for, two thirds of the row; the whole row from tablet down. */}
-      <ChartCard theme="default" span={{ desktop: 8, tablet: "full" }} headingLevel={4} title="Revenue" description="Invoiced per month, May to October" value="$48,260">
+      <ChartCard theme="default" span={{ desktop: 8, tablet: "full" }} headingLevel={4} title="Revenue" metricLabel="Invoiced per month, May to October" value="$48,260">
         <LineChart aria-label="Revenue invoiced per month, May to October 2026" label="Revenue" data={studioRevenue} format="currency" height={phone ? 200 : 280} />
       </ChartCard>
       {/* What to act on beside it: five rows, as tall as the hero; on tablet it pairs with the first breakdown. Its title
@@ -61,13 +61,13 @@ export default function DashboardGrid() {
           {studioAttention.map((item) => <ListItem key={item.id} title={item.title} caption={item.caption} leading={<DockIcon icon={item.icon} theme={item.theme} size="md" background="subtle" />} />)}
         </List>
       </ListBox>
-      <ChartCard theme="default" span={{ desktop: 4, tablet: 3, mobile: "full" }} headingLevel={4} title="Hours by team" description="October, all projects">
+      <ChartCard theme="default" span={{ desktop: 4, tablet: 3, mobile: "full" }} headingLevel={4} title="Hours by team" metricLabel="October, all projects">
         <DonutChart aria-label="Hours logged by team in October 2026" data={studioHours} format={(value) => `${value.toLocaleString("en-US")} h`} />
       </ChartCard>
-      <ChartCard theme="default" span={{ desktop: 4, tablet: 3, mobile: "full" }} headingLevel={4} title="Top clients" description="Invoiced in October">
+      <ChartCard theme="default" span={{ desktop: 4, tablet: 3, mobile: "full" }} headingLevel={4} title="Top clients" metricLabel="Invoiced in October">
         <BarList aria-label="Revenue by client in October 2026" data={studioClients} format="currency" />
       </ChartCard>
-      <ChartCard theme="default" span={{ desktop: 4, tablet: 3, mobile: "full" }} headingLevel={4} title="Quarter goals" description="Q4 so far">
+      <ChartCard theme="default" span={{ desktop: 4, tablet: 3, mobile: "full" }} headingLevel={4} title="Quarter goals" metricLabel="Q4 so far">
         <BulletChart aria-label="Q4 goals so far: revenue, billable hours, new clients and utilisation" data={studioGoals} format={goalValue} />
       </ChartCard>
     </Grid>

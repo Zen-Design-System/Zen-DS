@@ -2,7 +2,7 @@ import { useId, useState, type ReactNode } from "react";
 import {
   AppShell, AppShellAccount, AppShellAction, AppShellHeader, Avatar, Breadcrumbs, Button, Card, DescriptionList, DockIcon, EmptyState, Grid, Heading, Link,
   List, ListBox, ListItem, Menu, PageHeader, Search, Sidebar, SidebarMenuItem, SidebarMenuSection, Stack, Text, Thumbnail, plural, useToast, useZen,
-  type BreadcrumbItemData, type IconName,
+  type BreadcrumbItemData, type DescriptionListItem, type IconName,
 } from "@zen-ds/react";
 import { daysFromToday, formatDate, initials, me, people, peopleList, studio, type Person, type PersonId, type Team } from "../../data";
 
@@ -32,13 +32,16 @@ function RowCard({ label, rows, heading = false, seeAll }: { label: string; rows
       </Stack>
     ) : undefined}>
       <List aria-label={heading ? undefined : label} aria-labelledby={heading ? headingId : undefined}>
-        {rows.map(({ id, trailing, ...row }) => <ListItem key={id} as="li" titleLines={2} {...row} trailing={narrow ? undefined : trailing} />)}
+        {rows.map((row) => (
+          <ListItem key={row.id} as="li" titleLines={2} title={row.title} caption={row.caption} leading={row.leading}
+            trailing={narrow ? undefined : row.trailing} onClick={row.onClick} />
+        ))}
       </List>
     </ListBox>
   );
 }
 /** Cards take the Pale border too, like the ListBox beside them. */
-const detailsCard = (items: { term: string; description: ReactNode }[]) => <Card theme="border"><DescriptionList items={items} /></Card>;
+const detailsCard = (items: DescriptionListItem[]) => <Card theme="border"><DescriptionList items={items} /></Card>;
 
 // ——— The page in the header ——————————————————————————————————————————————————————————————————————————
 /** A crumb of the header’s trail; `go` opens its page. */

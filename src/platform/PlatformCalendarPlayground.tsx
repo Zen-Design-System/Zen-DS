@@ -64,7 +64,7 @@ export function CalendarPlayground() {
           {view === "agenda" ? <CalendarAgenda device={device} from={date} events={EVENTS} today={TODAY} /> : null}
         </Stack>
       </div>
-      <PlatformCode code={`import { CalendarToolbar, CalendarMonth, CalendarTimeGrid, CalendarAgenda, shiftPeriod } from "@zen-ds/react";
+      <PlatformCode code={`import { CalendarToolbar, CalendarMonth, CalendarTimeGrid, CalendarAgenda, shiftPeriod, type CalendarView } from "@zen-ds/react";
 
 const [view, setView] = useState<CalendarView>("${view}");
 const [date, setDate] = useState(today);

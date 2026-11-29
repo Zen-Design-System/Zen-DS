@@ -23,6 +23,12 @@ How to maintain it:
   spreading its swatches to both ends.
 - Search: the popover search (`variant="popover"`, the search in a Popover, SelectField, Chip and Menu lists) draws
   no focus ring, as Figma Search/Popover: the caret shows focus. Studio's Quick actions uses it, as Quick insert does.
+- `@zen-ds/vue` 0.2.0 (wave 4, not tagged yet): the components made after the plan are in Vue too, 49 more, so the
+  package has every component: Calendar, Schedule, Timeline, PropertyField, BadgeStatus, SheetTable, VoiceRecorder,
+  AiVoiceConversation, ColorSwatch, ColorPicker, ColorField, CurvePreview, DashboardHeader, Shape and SliderField. The
+  Code view shows Vue for 497 examples, up from 346.
+- SliderField: leaving the typed number for another field (a click, Tab) applies it and leaves focus there; before, the
+  slider took focus back a frame later. Enter and Escape still return focus to the slider.
 - Zen Studio: a selection shows no name tag or size pill unless ⌥ is held, so the canvas stays calm; a resize still
   shows its live size.
 - Docs: the phone frame no longer shows square white corners over its bezel under a blurred Top Navigation, and the
@@ -35,9 +41,9 @@ How to maintain it:
   in the Studio you run yourself (it needs that computer), no longer as a button that cannot work on a built site.
 - QA gate: `npm run qa` also runs the Zen Studio self-tests when a component source changed, since they read
   `src/components` (slot palette, part props). Before, only Studio files started them.
-- `@zen-ds/vue` 0.1.0 is ready to publish: `npm install @zen-ds/vue` with `import "@zen-ds/vue/styles.css"` (the same
-  stylesheet as React), wave 1's 39 components with their types. It publishes from its own tag (`vue-v0.1.0`); React's
-  release tags stay `vX.Y.Z`.
+- `@zen-ds/vue` 0.1.0 is published (2026-11-29, tag `vue-v0.1.0`): `npm install @zen-ds/vue` with
+  `import "@zen-ds/vue/styles.css"` (the same stylesheet as React), waves 1–3 with their types. It publishes from its own
+  tag; React's release tags stay `vX.Y.Z`.
 - Zen Studio: see who else is on a page of a shared project (collaboration, phase 3). Their avatars show beside your
   role, and a page someone else saves updates on your screen within moments. One person edits a page at a time: while
   someone is editing it, it opens for you to view with "<name> is editing this page", until they leave; Edit anyway lets

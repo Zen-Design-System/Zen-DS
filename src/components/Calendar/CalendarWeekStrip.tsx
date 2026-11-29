@@ -4,9 +4,9 @@ import { useControllableState } from "../_shared/use-controllable-state";
 import { useMergedRefs } from "../_shared/merge-refs";
 import { useNested, type NestedOverrides } from "../_shared/nested";
 import { useZenLocale } from "../_shared/zen-context";
-import { typographyStyles } from "../../tokens/typography.generated";
-import { CalendarDayTile, moveDayFocus, useCalendarDevice, type CalendarDevice } from "./Calendar";
-import { dayKey, eventsOnDay, formatFullDate, formatWeekday, readEvents, toDateOr, weekDays, type CalendarDateInput, type CalendarEventData } from "./calendarDates";
+import { CalendarDayTile, useCalendarDevice, type CalendarDevice } from "./Calendar";
+import { readEvents, toDateOr, type CalendarDateInput, type CalendarEventData } from "./calendarDates";
+import { calendarWeekStripModel, moveDayFocus } from "./model";
 import "./calendar.css";
 
 export interface CalendarWeekStripProps extends Omit<HTMLAttributes<HTMLDivElement>, "defaultValue" | "onChange"> {
@@ -53,7 +53,7 @@ export function CalendarWeekStrip({ week, value, defaultValue, onValueChange, ev
   const mergedRef = useMergedRefs(rootRef, ref);
   const device = useCalendarDevice(deviceProp, rootRef);
   const [selected, setSelected] = useControllableState<Date | null>({ value: toDateOr(value), defaultValue: defaultValue === undefined ? today : toDateOr(defaultValue), name: "CalendarWeekStrip value" });
-  const days = weekDays(toDateOr(week) ?? selected ?? today);
+  const strip = calendarWeekStripModel({ week: toDateOr(week) ?? selected ?? today, selected, today, events: list, locale });
   const pick = (date: Date) => { setSelected(date); onValueChange?.(date); };
   return (
     <div
@@ -65,26 +65,24 @@ export function CalendarWeekStrip({ week, value, defaultValue, onValueChange, ev
       data-device={device}
       onKeyDown={(event) => { rest.onKeyDown?.(event); moveDayFocus(event, rootRef.current, 0); }}
     >
-      {days.map((date, index) => {
-        const isSelected = Boolean(selected) && dayKey(date) === dayKey(selected as Date);
-        const isToday = dayKey(date) === dayKey(today);
+      {strip.days.map((day) => {
         if (variant === "tile") {
-          return nest("Day", <CalendarDayTile key={date.toISOString()} data-calendar-day={index} weekday={formatWeekday(date, locale)} day={date.getDate()} label={formatFullDate(date, locale)} selected={isSelected} today={isToday} onClick={() => pick(date)} />, index);
+          return nest("Day", <CalendarDayTile key={day.key} data-calendar-day={day.index} weekday={day.weekday} day={day.date.getDate()} label={day.label} selected={day.isSelected} today={day.isToday} onClick={() => pick(day.date)} />, day.index);
         }
         return (
-          <div className="zen-calendar-week-strip__day" key={date.toISOString()}>
-            <span className={["zen-calendar-week-strip__weekday", typographyStyles["Caption/Medium"]].join(" ")} aria-hidden="true">{formatWeekday(date, locale)}</span>
+          <div className="zen-calendar-week-strip__day" key={day.key}>
+            <span className={strip.weekdayClass} aria-hidden="true">{day.weekday}</span>
             {nest("Day", <DatePickerItem
-              data-calendar-day={index}
+              data-calendar-day={day.index}
               device={device}
-              day={date.getDate()}
-              date={date}
-              state={isSelected ? "single-selected" : isToday ? "today" : "default"}
-              event={eventsOnDay(list, date).length}
-              aria-pressed={isSelected}
-              aria-current={isToday ? "date" : undefined}
-              onClick={() => pick(date)}
-            />, index)}
+              day={day.date.getDate()}
+              date={day.date}
+              state={day.isSelected ? "single-selected" : day.isToday ? "today" : "default"}
+              event={day.events}
+              aria-pressed={day.isSelected}
+              aria-current={day.isToday ? "date" : undefined}
+              onClick={() => pick(day.date)}
+            />, day.index)}
           </div>
         );
       })}
