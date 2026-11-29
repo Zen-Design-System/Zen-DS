@@ -14,6 +14,8 @@ How to maintain it:
 
 ## [0.4.0] — Unreleased
 
+- Zen Studio project settings › Typography: with no uploaded font, the Fonts list's Inter row has even padding on both
+  sides (it kept empty room for a disclosure and a ⋯ menu that only uploaded fonts have).
 - Zen Studio: a drawn frame made a screen takes its frame parts (Banner, Sidebar, Top bar…): its page imports the builder
   only, and the parts were refused for a broken relative import; they now import from @zen-ds/react.
 - Zen Studio project settings: the preview's frame view has the editor's frame corner (Corner-Radius/Large of the Studio

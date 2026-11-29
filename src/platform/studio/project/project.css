@@ -202,6 +202,9 @@
   color: var(--zen-color-content-neutral-strongest);
   text-align: start;
 }
+/* Inter alone in the list: no disclosure or ⋯ to line up with, the list's padding on both sides. */
+.studio-project-setup__font-head[data-plain] { padding-inline-end: 0; }
+.studio-project-setup__font-head[data-plain] > .studio-project-setup__font-row { padding-inline: var(--zen-spacing-padding-small, 12px); }
 button.studio-project-setup__font-row { cursor: pointer; }
 button.studio-project-setup__font-row:hover { background: var(--zen-color-background-neutral-flat-hover); }
 button.studio-project-setup__font-row:active { background: var(--zen-color-background-neutral-flat-pressed); }

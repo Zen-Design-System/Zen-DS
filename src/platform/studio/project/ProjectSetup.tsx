@@ -524,14 +524,16 @@ function TypographySettings({ theme, onChange }: { theme: ProjectTheme; onChange
         actions={<IconButton icon="icon-plus-line" aria-label="Upload font" tooltip="Upload font" appearance="flat" level="secondary" size="xs" disabled={reading} onClick={() => pick()} />}>
         <ul className="studio-project-setup__fonts" aria-label="Fonts">
           <li className="studio-project-setup__font">
-            <div className="studio-project-setup__font-head">
+            {/* Inter keeps room for an uploaded font's disclosure and ⋯ only beside one, so the samples line up; alone, it
+                takes the list's padding on both sides (user 2026-11-30: "Padding 2 bên lỗi"). */}
+            <div className="studio-project-setup__font-head" data-plain={uploads.length ? undefined : ""}>
               <div className="studio-project-setup__font-row">
-                <span className="studio-project-setup__font-toggle" aria-hidden="true" />
+                {uploads.length ? <span className="studio-project-setup__font-toggle" aria-hidden="true" /> : null}
                 {sample('"Inter", sans-serif')}
                 <Text as="span" textStyle="Body/Small/Medium" className="studio-project-setup__font-name">Inter</Text>
                 <Text as="span" textStyle="Body/Small/Regular" tone="light" className="studio-project-setup__font-meta">Zen · Variable</Text>
               </div>
-              <span className="studio-project-setup__font-menu" aria-hidden="true" />
+              {uploads.length ? <span className="studio-project-setup__font-menu" aria-hidden="true" /> : null}
             </div>
           </li>
           {uploads.map((font) => <FontRow key={font.family} font={font} theme={theme} onChange={onChange} onAddFiles={() => pick({ into: font.family })} />)}

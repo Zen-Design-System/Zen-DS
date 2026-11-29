@@ -49,3 +49,12 @@ clicked → "Not written: the page would break — Imports come from @zen-ds/rea
   module. `LOCAL_PAGE` lives in a leaf module, `tools/studio/local-page.mjs`: slots.mjs and source-helpers.mjs import
   each other through jsx-source.mjs, and loading source-helpers first read a constant before it was set. builder
   selftest 107 (the refusal, a mapped folder import, a builder page's package import); engine-iso lists local-page.
+
+## Fonts list: Inter's row padding (tier XS, Bug session)
+
+User: "Padding 2 bên lỗi" (a screenshot of the Fonts list's one row, "Ag Inter … Zen · Variable"). Same branch.
+
+- **Cause.** Inter's row kept an empty disclosure slot (16px) and an empty ⋯ slot (24px), so its samples line up with
+  uploaded fonts' rows; alone in the list, that read as 32px before "Ag" and 36px after its kind.
+- **Fix.** The slots render only when the list has an uploaded font; alone, the row (`data-plain` on its head) takes
+  Spacing/Padding/Small on both sides (`project.css`).
