@@ -21,6 +21,8 @@ How to maintain it:
   Zen's ramps.
 - ColorPicker: saved colours past six keep Figma's six columns, so a last row lines up with the rows above instead of
   spreading its swatches to both ends.
+- Search: the popover search (`variant="popover"`, the search in a Popover, SelectField, Chip and Menu lists) draws
+  no focus ring, as Figma Search/Popover: the caret shows focus. Studio's Quick actions uses it, as Quick insert does.
 - Docs: the phone frame no longer shows square white corners over its bezel under a blurred Top Navigation, and the
   Description List "Load details in a panel" example draws the phone layout under 1024 (Top Navigation, Bottom
   Navigation, one scrolling row of status chips) instead of the stacked desktop header.
