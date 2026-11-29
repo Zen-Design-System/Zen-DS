@@ -44,8 +44,9 @@ export function TimelineMarker({ type = "dot", tone = "neutral", icon, avatarNam
   const model = timelineMarkerModel({ type, tone, icon, avatarName, avatarSrc, avatarTheme });
   return (
     <span {...rest} ref={ref} className={join("zen-timeline-marker", className)} {...model.attributes}>
-      {model.dockIcon ? nest("Icon", <DockIcon {...model.dockIcon} />)
-        : model.avatar ? nest("Avatar", <Avatar {...model.avatar} />)
+      {/* The props passed through by name as well (the same values), so Studio's part props link them. */}
+      {model.dockIcon ? nest("Icon", <DockIcon {...model.dockIcon} icon={icon ?? model.dockIcon.icon} />)
+        : model.avatar ? nest("Avatar", <Avatar {...model.avatar} src={avatarSrc} alt={avatarName} />)
         : <i className="zen-timeline-marker__dot" />}
     </span>
   );

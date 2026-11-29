@@ -49,7 +49,8 @@ export function ScheduleResource({ name, meta, type = "person", avatarSrc, avata
   const model = scheduleResourceModel({ name, type, avatarSrc, avatarTheme, device });
   const visual = type === "room"
     ? nest("Icon", <DockIcon {...model.dockIcon} icon={icon} />)
-    : nest("Avatar", <Avatar {...model.avatar} alt={model.label} />);
+    // `src` passed through by name as well (the model's value), so Studio's part props link it.
+    : nest("Avatar", <Avatar {...model.avatar} src={avatarSrc} alt={model.label} />);
   return (
     <div {...rest} ref={ref} className={join("zen-schedule-resource", className)} {...model.attributes}>
       <span className="zen-schedule-resource__visual" aria-hidden="true">{visual}</span>

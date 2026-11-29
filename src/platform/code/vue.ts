@@ -168,7 +168,7 @@ const DOM_ATTRIBUTES: Record<string, string> = {
 /** React event props whose DOM event is not their lowercase name. */
 const DOM_EVENTS: Record<string, string> = { onDoubleClick: "dblclick" };
 /** Zen fields whose native `onChange` lands on a text box: React calls it on every keystroke, which is the DOM's `input`. */
-const TEXT_FIELDS = new Set(["InputField", "TextAreaField", "NumberField", "DateField", "HeadingField", "Search"]);
+const TEXT_FIELDS = new Set(["InputField", "TextAreaField", "NumberField", "DateField", "ColorField", "HeadingField", "Search"]);
 /** React's `onChange` on a text box is the DOM's `input` event (`change` waits for the box to lose focus). */
 const changeIsInput = (tag: string, attributes: AnyNode[]) => {
   if (tag === "textarea" || TEXT_FIELDS.has(tag)) return true;
@@ -176,11 +176,14 @@ const changeIsInput = (tag: string, attributes: AnyNode[]) => {
   const type = attributes.find((attribute) => attribute.type === "JSXAttribute" && nameOf(attribute.name as AnyNode) === "type")?.value as AnyNode | undefined;
   return !(type?.type === "StringLiteral" && ["checkbox", "radio", "file"].includes(type.value as string));
 };
-/** The DOM event type a React event prop's handler receives (`onKeyDown` → KeyboardEvent). */
+/**
+ * The DOM event type a React event prop's handler receives (`onKeyDown` → KeyboardEvent). A click is Vue's (and the
+ * DOM's) PointerEvent, which a handler hands on to an element's `onClick` as it receives it.
+ */
 const domEventType = (name: string) =>
-  /^onKey/.test(name) ? "KeyboardEvent" : /^on(Focus|Blur)/.test(name) ? "FocusEvent" : /^onPointer/.test(name) ? "PointerEvent"
+  /^onKey/.test(name) ? "KeyboardEvent" : /^on(Focus|Blur)/.test(name) ? "FocusEvent" : /^on(Pointer|Click$|ContextMenu$|AuxClick$)/.test(name) ? "PointerEvent"
     : /^on(Drag|Drop)/.test(name) ? "DragEvent" : /^onTouch/.test(name) ? "TouchEvent" : /^onWheel/.test(name) ? "WheelEvent"
-      : /^on(Click|DoubleClick|ContextMenu|Mouse)/.test(name) ? "MouseEvent" : "Event";
+      : /^on(DoubleClick|Mouse)/.test(name) ? "MouseEvent" : "Event";
 
 /** JavaScript's and the browser's own names: never a snippet's free name. */
 const GLOBALS = new Set([
@@ -341,7 +344,8 @@ const ELEMENT_TYPES: Record<string, string> = {
   video: "HTMLVideoElement", audio: "HTMLAudioElement", input: "HTMLInputElement", textarea: "HTMLTextAreaElement", select: "HTMLSelectElement",
   button: "HTMLButtonElement", a: "HTMLAnchorElement", form: "HTMLFormElement", img: "HTMLImageElement", div: "HTMLDivElement",
   // Zen fields, whose DOM listeners Vue puts on their native control, as React's do.
-  InputField: "HTMLInputElement", NumberField: "HTMLInputElement", DateField: "HTMLInputElement", Search: "HTMLInputElement", TextAreaField: "HTMLTextAreaElement",
+  InputField: "HTMLInputElement", NumberField: "HTMLInputElement", DateField: "HTMLInputElement", ColorField: "HTMLInputElement", Search: "HTMLInputElement",
+  TextAreaField: "HTMLTextAreaElement",
 };
 
 /* ── the emitter ───────────────────────────────────────────────────────────────────────────────────────────────────── */
@@ -448,6 +452,12 @@ type LocalComponent = {
   slots: Map<string, string>;
   /** React 19's `ref` prop (Vue's `elementRef`): what it reaches inside, an element or a Zen component. */
   refKind?: "element" | "component";
+  /** Generic (`function FilterChip<T extends string>`): a use infers `T` from its props, its listeners included. */
+  generic?: boolean;
+  /** Slots typed as functions (`children: (narrow: boolean) => ReactNode`, a render prop): Vue's scoped slots. */
+  scoped?: Set<string>;
+  /** The types of the default render prop's arguments (`boolean`), which a caller's h() slot function is given. */
+  renderPropTypes?: string[];
 };
 /** The name a component of the snippet's own takes React's `ref` prop by (Vue keeps `ref` for itself). */
 const ELEMENT_REF = "elementRef";
@@ -474,6 +484,24 @@ function narrowing(test: AnyNode, truthy: boolean): string[] {
     if ((equal && !truthy) || (differs && truthy)) return [nameOf(test.left as AnyNode)];
   }
   return [];
+}
+
+/** The literals a test compares one path to (`page === "a" || page === "b"`); null for any other test. */
+function equalities(test: AnyNode): { path: string; values: unknown[] } | null {
+  if (test.type === "LogicalExpression" && test.operator === "||") {
+    const left = equalities(test.left as AnyNode);
+    const right = equalities(test.right as AnyNode);
+    return left && right && left.path === right.path ? { path: left.path, values: [...left.values, ...right.values] } : null;
+  }
+  const path = test.type === "BinaryExpression" && test.operator === "===" ? pathOf(test.left as AnyNode) : null;
+  const value = test.right as AnyNode | undefined;
+  return path && value && ["StringLiteral", "NumericLiteral", "BooleanLiteral"].includes(value.type) ? { path, values: [value.value] } : null;
+}
+/** True when `test` holding proves `other` false: both compare one path to literals, none in common. */
+function excludes(test: AnyNode, other: AnyNode): boolean {
+  const own = equalities(test);
+  const theirs = equalities(other);
+  return Boolean(own && theirs && own.path === theirs.path && !own.values.some((value) => theirs.values.includes(value)));
 }
 
 class Emitter {
@@ -511,6 +539,12 @@ class Emitter {
   private readonly conditions = new Map<string, AnyNode>();
   /** Fields the snippet's types declare as markup (`leading: ReactNode`), found once. */
   private nodeFields: Set<string> | null = null;
+  /** The names destructured from such fields (`({ leading, ...row }) =>`). */
+  private nodeBindings: Set<string> | null = null;
+  /** The parameters refTypedParams finds, once known. */
+  private refParamNames: Set<string> | null = null;
+  /** The rest of a DOM-typed component's props (`...rest`), which holds React's children: see localComponent. */
+  private restChildren: string | null = null;
   /** Every name the snippet declares (a template reads a browser name only when the snippet does not declare it). */
   private readonly declaredNames = new Set<string>();
   /** Names bound to values that hold vnodes (h() calls in the script): the markup draws them with `<component :is>`. */
@@ -527,6 +561,8 @@ class Emitter {
   private fragment: string | null = null;
   /** Module-level values without JSX, by name. */
   private readonly values = new Map<string, AnyNode>();
+  /** The if / else chains letChains turned into values (their markup is drawn elsewhere). */
+  private readonly chainSources: AnyNode[] = [];
 
   /** True when a spread's object may hold `children`: React draws them, Vue's v-bind passes them as an attribute. */
   private spreadsChildren(node: AnyNode, seen = new Set<string>()): boolean {
@@ -650,7 +686,8 @@ class Emitter {
       if (!root) return fail("the snippet has no markup");
       screens = [{ test: null, value: root, comments: [], narrowed: new Set() }];
     }
-    this.collectBindings(body.map((entry) => entry.statement), screens.map((screen) => screen.value));
+    // The if / else chains that set a `let` hold markup too (`actions: <Button ref={newTaskRef}/>`): their refs are found there.
+    this.collectBindings(body.map((entry) => entry.statement), [...screens.map((screen) => screen.value), ...this.chainSources]);
     const script = body.map((entry) => {
       this.scope.narrowed = entry.narrowed;
       return this.componentStatement(entry.statement);
@@ -877,7 +914,22 @@ class Emitter {
       this.macros.set(name, { params: [], defaults: [], rest: false, locals: [], body: init });
       return true;
     }
+    // A generic helper (`<T extends string>(options: T[], …)`) stays a function: drawn in place, its `T` would name no
+    // type, while a call lets TypeScript infer it from the arguments.
+    if (init.typeParameters) return false;
     const params = init.params as AnyNode[];
+    // So does one that calls or tests a function it takes (a render prop, `trailing?.(item)`, `!trailing`): drawn in place,
+    // it would call the caller's code, which a template holds only as an expression. One it only hands on
+    // (`onClick={onClick}`) is drawn in place.
+    const typeOf = (param: AnyNode) => ((param.type === "AssignmentPattern" ? (param.left as AnyNode) : param).typeAnnotation as AnyNode | undefined)?.typeAnnotation as AnyNode | undefined;
+    const functions = params.filter((param) => typeOf(param)?.type === "TSFunctionType").map((param) => nameOf(param.type === "AssignmentPattern" ? (param.left as AnyNode) : param));
+    let runs = false;
+    const visit = (node: AnyNode, parent: AnyNode | null, key: string) => {
+      if (node.type === "Identifier" && functions.includes(nameOf(node)) && isReference(parent, key) && parent?.type !== "JSXExpressionContainer") runs = true;
+      childNodes(node).forEach(([childKey, child]) => visit(child, node, childKey));
+    };
+    if (functions.length) visit(init.body as AnyNode, null, "");
+    if (runs) return false;
     const rest = params[params.length - 1]?.type === "RestElement";
     // `(size, status = false)`: a default stands in for an argument left out.
     const plain = (param: AnyNode) => param.type === "Identifier" || (param.type === "AssignmentPattern" && (param.left as AnyNode).type === "Identifier");
@@ -914,12 +966,16 @@ class Emitter {
    * The props of a component of the snippet's own, from its parameter's type: `children` is Vue's default slot and a
    * prop typed as markup (`ReactNode`) a slot of its name; the others stay props.
    */
-  private propsOf(fn: AnyNode): { pattern: AnyNode | null; type: AnyNode | null; members: AnyNode[]; props: string[]; slots: Map<string, string> } {
+  private propsOf(fn: AnyNode): { pattern: AnyNode | null; type: AnyNode | null; members: AnyNode[]; props: string[]; slots: Map<string, string>; scoped: Set<string>; renderPropTypes: string[]; attributes?: string } {
     const params = fn.params as AnyNode[];
-    if (!params.length) return { pattern: null, type: null, members: [], props: [], slots: new Map() };
+    if (!params.length) return { pattern: null, type: null, members: [], props: [], slots: new Map(), scoped: new Set(), renderPropTypes: [] };
     const [param] = params;
     const type = (param.typeAnnotation as AnyNode | undefined)?.typeAnnotation as AnyNode | undefined;
     if (params.length > 1 || param.type !== "ObjectPattern" || !type) return fail("a component of the snippet's own takes its props as one typed object");
+    // React's attributes of an element (`AnchorHTMLAttributes<HTMLAnchorElement>`, a router's link): Vue's type of the same
+    // name. Its content (React's `children`, inside the rest) is the default slot.
+    const domType = type.type === "TSTypeReference" && (type.typeName as AnyNode).type === "Identifier" ? this.reactTypes.get(nameOf(type.typeName as AnyNode)) : undefined;
+    if (domType && /HTMLAttributes$/.test(domType)) return { pattern: param, type, members: [], props: [], slots: new Map([["children", "default"]]), scoped: new Set(), renderPropTypes: [], attributes: domType };
     let members: AnyNode[] | null = null;
     if (type.type === "TSTypeLiteral") members = type.members as AnyNode[];
     else if (type.type === "TSTypeReference" && (type.typeName as AnyNode).type === "Identifier" && !type.typeParameters) {
@@ -941,23 +997,38 @@ class Emitter {
     };
     const props: string[] = [];
     const slots = new Map<string, string>();
+    const scoped = new Set<string>();
+    let renderPropTypes: string[] = [];
+    // `"aria-label"?: string`: an attribute, handed on under its own name (a prop's name Vue would camelCase).
+    const attributeKeys: string[] = [];
     for (const member of members) {
       const key = member.key as AnyNode | undefined;
+      if (member.type === "TSPropertySignature" && key?.type === "StringLiteral" && /^(aria|data)-/.test(key.value as string)) { attributeKeys.push(key.value as string); continue; }
       if (member.type !== "TSPropertySignature" || !key || key.type !== "Identifier") return fail("a component of the snippet's own takes props of a type it does not spell out");
       const name = nameOf(key);
+      const annotation = (member.typeAnnotation as AnyNode | undefined)?.typeAnnotation as AnyNode | undefined;
       // A RefObject handed in (`fieldRef`) stays React's `{ current }`: the component's markup fills it (refObjectProps).
       if (name === "children") slots.set(name, "default");
       else if (member.typeAnnotation && isMarkup(member.typeAnnotation as AnyNode)) slots.set(name, name);
       else props.push(name);
+      // Children as a function (`(narrow: boolean) => ReactNode`, a render prop): a scoped slot, called with its arguments.
+      if (name === "children" && annotation?.type === "TSFunctionType") {
+        scoped.add("default");
+        renderPropTypes = ((annotation.parameters ?? annotation.params) as AnyNode[]).map((arg) => {
+          const argType = (arg.typeAnnotation as AnyNode | undefined)?.typeAnnotation as AnyNode | undefined;
+          return argType ? this.typeCode(argType) : "unknown";
+        });
+      }
     }
-    return { pattern: param, type, members, props, slots };
+    if (attributeKeys.length && props.length) return fail("a component of the snippet's own takes props and attributes by name");
+    return { pattern: param, type, members, props, slots, scoped, renderPropTypes, ...(attributeKeys.length ? { attributes: "" } : {}) };
   }
 
   /** Known before any code is written: the markup draws them (`<PersonAvatar …/>`) and h() calls them. */
   private registerLocal(statement: AnyNode) {
     const found = this.componentOf(statement);
     if (!found) return;
-    const { props, slots } = this.propsOf(found.fn);
+    const { props, slots, scoped, renderPropTypes } = this.propsOf(found.fn);
     // React 19's `ref` prop, set on an element inside (`<Heading ref={ref}>`): Vue keeps `ref` for itself, so the
     // component takes it as `elementRef`, and a ref of the caller's reaches that element (or Zen component) through it.
     let refKind: "element" | "component" | undefined;
@@ -971,7 +1042,7 @@ class Emitter {
       visit(found.fn.body as AnyNode, "");
       if (!refKind) return fail(`${found.name} takes a ref it does not set on an element`);
     }
-    this.locals.set(found.name, { props, slots, refKind });
+    this.locals.set(found.name, { props, slots, refKind, generic: Boolean(found.fn.typeParameters), scoped, renderPropTypes });
   }
 
   /**
@@ -981,7 +1052,10 @@ class Emitter {
    */
   private localComponent(statement: AnyNode): string {
     const { name, fn } = this.componentOf(statement) as { name: string; fn: AnyNode };
-    const { pattern, type, members, props, slots } = this.propsOf(fn);
+    const { pattern, type, members, props, slots, scoped, attributes } = this.propsOf(fn);
+    // Props that are all attributes (a DOM type, `"aria-label"` keys): the component declares none, so Vue hands it every
+    // attribute under its own name, and keeps them off its root (inheritAttrs) to put them where React's spread does.
+    const takesAttributes = attributes !== undefined;
     const body = fn.body as AnyNode;
     const statements = body.type === "BlockStatement" ? (body.body as AnyNode[]) : [];
     const hookOf = (item: AnyNode) => {
@@ -991,8 +1065,12 @@ class Emitter {
     };
     const hooks = statements.filter((item) => hookOf(item));
     const stateful = hooks.some((item) => !INJECTED_HOOKS.has(hookOf(item) as string)) || statements.some((item) => this.embeddedHooks(item).length);
-    // The slots a body reads: `children` → `slots.default?.()`, a markup prop → its slot.
-    const subst = new Map([...slots].map(([prop, slot]) => [prop, `slots${/^[A-Za-z_$][\w$]*$/.test(slot) ? `.${slot}` : `[${JSON.stringify(slot)}]`}?.()`]));
+    // The slots a body reads: `children` → `slots.default?.()`, a markup prop → its slot. A render prop is called with its
+    // arguments: `children(narrow)` → `slots.default?.(narrow)`.
+    const subst = new Map([...slots].map(([prop, slot]) => [prop, `slots${/^[A-Za-z_$][\w$]*$/.test(slot) ? `.${slot}` : `[${JSON.stringify(slot)}]`}?.${scoped.has(slot) ? "" : "()"}`]));
+    for (const [prop, slot] of slots) {
+      if (scoped.has(slot) && this.reads(body, (name) => name === prop) && !this.onlyCalled(body, prop)) return fail(`${name} reads its render prop ${prop} other than by calling it`);
+    }
     const usesSlots = slots.size > 0;
     if (usesSlots) this.vueTypeImports.add("SetupContext");
     // The props' pattern and type without the slots (React's `ref` prop is Vue's `elementRef`, a VNodeRef).
@@ -1003,9 +1081,11 @@ class Emitter {
       this.vueTypeImports.add("VNodeRef");
     }
     const patternText = pattern ? `{ ${(pattern.properties as AnyNode[]).filter((property) => property.type === "RestElement" || !slots.has(nameOf(property.key as AnyNode))).map((property) => (property.type === "ObjectProperty" && nameOf(property.key as AnyNode) === "ref" ? ELEMENT_REF : this.text(property))).join(", ")} }` : "";
-    const kept = members.filter((member) => !slots.has(nameOf(member.key as AnyNode)));
-    const memberText = (member: AnyNode) => (nameOf(member.key as AnyNode) === "ref" ? `${ELEMENT_REF}${member.optional ? "?" : ""}: VNodeRef` : this.rewrite(member, "script", NONE).replace(/[;,]$/, ""));
-    const typeText = !type ? "" : type.type === "TSTypeLiteral" || !slots.size ? (type.type === "TSTypeLiteral" ? `{ ${kept.map(memberText).join("; ")} }` : this.rewrite(type, "script", NONE)) : `Omit<${this.text(type)}, ${[...slots.keys()].map((slot) => JSON.stringify(slot)).join(" | ")}>`;
+    const keyOf = (member: AnyNode) => ((member.key as AnyNode).type === "StringLiteral" ? ((member.key as AnyNode).value as string) : nameOf(member.key as AnyNode));
+    const kept = members.filter((member) => !slots.has(keyOf(member)));
+    const memberText = (member: AnyNode) => (keyOf(member) === "ref" ? `${ELEMENT_REF}${member.optional ? "?" : ""}: VNodeRef` : this.rewrite(member, "script", NONE).replace(/[;,]$/, ""));
+    if (attributes) this.vueTypeImports.add(attributes);
+    const typeText = !type ? "" : attributes ? attributes : type.type === "TSTypeLiteral" || !slots.size ? (type.type === "TSTypeLiteral" ? `{ ${kept.map(memberText).join("; ")} }` : this.rewrite(type, "script", NONE)) : `Omit<${this.text(type)}, ${[...slots.keys()].map((slot) => JSON.stringify(slot)).join(" | ")}>`;
     const propList = `[${props.map((prop) => JSON.stringify(prop === "ref" ? ELEMENT_REF : prop)).join(", ")}]`;
     const comments = this.comments(statement);
     const propNames = new Set((pattern ? patternNames(pattern) : []).filter((prop) => !slots.has(prop)).map((prop) => (prop === "ref" ? ELEMENT_REF : prop)));
@@ -1020,13 +1100,27 @@ class Emitter {
       const typeText = member.typeAnnotation ? this.text(member.typeAnnotation as AnyNode) : "";
       if (refObjects.some((local) => new RegExp(`\\b${local}\\b`).test(typeText))) this.scope.refs.set(nameOf(member.key as AnyNode), "object");
     }
+    // A generic component (`function FilterChip<T extends string>`) keeps its type parameters: a use infers them.
+    const generic = fn.typeParameters ? this.rewrite(fn.typeParameters as AnyNode, "script", NONE) : "";
     try {
       if (!stateful) {
-        const params = [props.length || usesSlots ? `${props.length ? patternText : "_props"}: ${props.length ? typeText : "object"}` : "", usesSlots ? "{ slots }: SetupContext" : ""].filter(Boolean).join(", ");
-        const code = this.rewrite(body, "script", { subst }, false, propNames);
-        const head = statement.type === "FunctionDeclaration" ? `function ${name}(${params}) ${code}` : `const ${name} = (${params}) => ${code};`;
-        return [comments, head, ...(props.length ? [`${name}.props = ${propList};`] : [])].filter(Boolean).join("\n");
+        // Vue hands a functional component its context without `expose`: typed as all of SetupContext, it could be drawn by
+        // the template but not by h() (`h(Pair, null, () => …)` in a computed).
+        const named = props.length > 0 || takesAttributes;
+        const params = [named || usesSlots ? `${named ? patternText : "_props"}: ${named ? typeText : "object"}` : "", usesSlots ? '{ slots }: Pick<SetupContext, "slots">' : ""].filter(Boolean).join(", ");
+        // React's children inside the rest (a DOM type): the element the rest is spread on draws the default slot.
+        const rest = (pattern?.properties as AnyNode[] | undefined)?.find((property) => property.type === "RestElement");
+        this.restChildren = attributes && rest ? nameOf(rest.argument as AnyNode) : null;
+        let code: string;
+        try {
+          code = this.rewrite(body, "script", { subst }, false, propNames);
+        } finally {
+          this.restChildren = null;
+        }
+        const head = statement.type === "FunctionDeclaration" ? `function ${name}${generic}(${params}) ${code}` : `const ${name} = ${generic}(${params}) => ${code};`;
+        return [comments, head, ...(props.length ? [`${name}.props = ${propList};`] : []), ...(takesAttributes ? [`${name}.inheritAttrs = false;`] : [])].filter(Boolean).join("\n");
       }
+      if (takesAttributes) return fail(`${name} takes attributes and keeps state`);
       this.vueImports.add("defineComponent");
       this.collectBindings(statements, statements, false);
       // Setup runs once: the hooks, and the consts a hook starts from (`useState(unreadActivity.length)`). A hook reads its
@@ -1064,7 +1158,7 @@ class Emitter {
       const destructure = props.length ? [`    const ${patternText} = props;`] : [];
       return [
         comments,
-        `const ${name} = defineComponent(${head} => {`,
+        `const ${name} = defineComponent(${generic}${head} => {`,
         ...setup,
         "  return () => {",
         ...destructure,
@@ -1141,8 +1235,11 @@ class Emitter {
       // Handed on: an argument (`go("cart", totalRef)`, `focusNext(done ? titleRef : renewRef)`), data, or a prop of the
       // snippet's own component.
       const through = (parent?.type === "ConditionalExpression" && key !== "test") || (parent?.type === "LogicalExpression" && key === "right");
+      // A parameter's default (`focus: Focusable = titleRef`) and a const's value (`const from = terms ? termsRef : privacyRef`)
+      // are handed on too: the code reads them as `{ current }`.
       const here = (parent?.type === "CallExpression" && key === "arguments") || (parent?.type === "ObjectProperty" && key === "value") || parent?.type === "ArrayExpression"
-        || (parent?.type === "JSXExpressionContainer" && attribute !== "ref" && this.locals.has(tag));
+        || (parent?.type === "JSXExpressionContainer" && attribute !== "ref" && this.locals.has(tag)) || (parent?.type === "AssignmentPattern" && key === "right")
+        || (parent?.type === "VariableDeclarator" && key === "init");
       const handed = here || (through && handedOn);
       if (node.type === "Identifier" && handed && isReference(parent, key) && ["element", "component"].includes(this.refs.get(nameOf(node)) ?? "")) this.refs.set(nameOf(node), "object");
       childNodes(node).forEach(([childKey, child]) => scan(child, node, childKey, tag, attribute, handed));
@@ -1203,15 +1300,33 @@ class Emitter {
     return dedent(this.withComments(statement, out.join("\n")));
   }
 
+  /**
+   * A branch's const as the expression its reads stand for. Its type stays with it (`const rows: ProjectTask[] = …` →
+   * `(… as ProjectTask[])`): without it TypeScript would type the expression alone, a narrower union.
+   */
+  private localValue(local: AnyNode, mode: Mode, context: Context, quote: boolean, shadow: Set<string>): string {
+    const code = this.rewrite(local.init as AnyNode, mode, context, quote, shadow);
+    const annotation = ((local.id as AnyNode).typeAnnotation as AnyNode | undefined)?.typeAnnotation as AnyNode | undefined;
+    return annotation ? `(${code} as ${this.typeCode(annotation)})` : grouped(code);
+  }
+
   /** A value an if / else chain sets (`title = "Inbox"` in one branch, `project.name` in another): one conditional. */
   private letChain(chain: AnyNode): string {
     const parts = chain.parts as Array<{ test: AnyNode | null; locals: AnyNode[]; value?: { node: AnyNode; member?: string } }>;
+    // Each branch knows what its test proves (and what the tests before it ruled out): a callback in its value
+    // (`onClick: () => open(doc.id)`) says `!` where TypeScript forgot it.
+    const contexts: Context[] = [];
+    let before = NONE;
+    for (const part of parts) {
+      contexts.push(part.test ? guarded(before, this.provenPaths(part.test, true)) : before);
+      if (part.test) before = guarded(before, this.provenPaths(part.test, false));
+    }
     let text = "undefined";
-    for (const part of [...parts].reverse()) {
+    for (const [index, part] of [...parts.entries()].reverse()) {
       const subst = new Map<string, string>();
-      for (const local of part.locals) subst.set(nameOf(local.id as AnyNode), grouped(this.rewrite(local.init as AnyNode, "script", { subst })));
+      for (const local of part.locals) subst.set(nameOf(local.id as AnyNode), this.localValue(local, "script", { ...contexts[index], subst }, false, new Set()));
       const simple = (node: AnyNode) => ["Identifier", "StringLiteral", "NumericLiteral", "TemplateLiteral", "MemberExpression", "CallExpression", "OptionalMemberExpression", "OptionalCallExpression"].includes(node.type);
-      const code = part.value ? this.rewrite(part.value.node, "script", { subst }) : "";
+      const code = part.value ? this.rewrite(part.value.node, "script", { ...contexts[index], subst }) : "";
       const value = part.value ? `${simple(part.value.node) ? code : `(${code})`}${part.value.member ? `.${part.value.member}` : ""}` : "undefined";
       text = part.test ? `${this.rewrite(part.test, "script", NONE)} ? ${value} : ${text}` : value;
     }
@@ -1320,9 +1435,10 @@ class Emitter {
         const column = ((this.declarations.get(declarator)?.loc as { start: { column: number } } | undefined)?.start.column) ?? 0;
         return `const ${nameOf(id)} = computed(() => {\n${lines.map((line) => `${" ".repeat(column + 2)}${line}`).join("\n")}\n${" ".repeat(column)}});`;
       }
-      // An object literal as an arrow's body is read as a block: it goes in parentheses.
+      // An arrow's body that starts with an object literal is read as a block: it goes in parentheses, a lookup in one
+      // (`{ home: "Home", … }[route.section]`) too.
       const value = this.rewrite(init, "script", NONE);
-      return `const ${nameOf(id)} = computed${annotation ? `<${annotation}>` : ""}(() => ${init.type === "ObjectExpression" ? `(${value})` : value});`;
+      return `const ${nameOf(id)} = computed${annotation ? `<${annotation}>` : ""}(() => ${value.startsWith("{") ? `(${value})` : value});`;
     }
     const annotation = id.type === "Identifier" && id.typeAnnotation ? `: ${this.rewrite((id.typeAnnotation as AnyNode).typeAnnotation as AnyNode, "script", NONE)}` : "";
     const steps = (this.mutations.get(declarator) ?? []).map((step) => `\n${this.withComments(step, this.rewrite(step, "script", NONE))}`).join("");
@@ -1383,6 +1499,13 @@ class Emitter {
       if ((react === "RefObject" || react === "MutableRefObject") && !this.typingProps) {
         const [arg] = (args?.params as AnyNode[] | undefined) ?? [];
         edits.push({ start, end, text: `{ current: ${arg ? this.typeCode(arg) : "unknown"} }` });
+        return;
+      }
+      // React's Ref (`titleRef: Ref<HTMLSpanElement>`, a helper's parameter): the `{ current }` the component's refs are
+      // handed on as (a callback ref is a function there).
+      if (react === "Ref" && !this.typingProps) {
+        const [arg] = (args?.params as AnyNode[] | undefined) ?? [];
+        edits.push({ start, end, text: `{ current: ${arg ? this.typeCode(arg) : "unknown"} | null }` });
         return;
       }
       if (vue) {
@@ -1480,18 +1603,20 @@ class Emitter {
         return;
       }
     }
-    // `(next ? cancelRef : editRef).current`: each template ref read as its element.
+    // `(next ? cancelRef : editRef).current`: each template ref read as its element (a `{ current }` beside one, as itself).
     if ((node.type === "MemberExpression" || node.type === "OptionalMemberExpression") && !node.computed && nameOf(node.property as AnyNode) === "current") {
       let object = node.object as AnyNode;
       while (object.type === "ParenthesizedExpression" || object.type === "TSNonNullExpression") object = object.expression as AnyNode;
       const branches = object.type === "ConditionalExpression" ? [object.consequent as AnyNode, object.alternate as AnyNode] : [];
+      const refOf = (branch: AnyNode) => (branch.type === "Identifier" && !shadow.has(nameOf(branch)) ? this.refs.get(nameOf(branch)) : undefined);
       const read = (branch: AnyNode) => {
-        const ref = branch.type === "Identifier" && !shadow.has(nameOf(branch)) ? this.refs.get(nameOf(branch)) : undefined;
+        const ref = refOf(branch);
         if (ref === "element") return mode === "script" ? `${nameOf(branch)}.value` : nameOf(branch);
         if (ref === "component") return mode === "script" ? `${nameOf(branch)}.value?.$el` : `${nameOf(branch)}?.$el`;
+        if (ref === "object" || ref === "value") return `${nameOf(branch)}.current`;
         return null;
       };
-      if (branches.length && branches.every((branch) => read(branch) !== null)) {
+      if (branches.length && branches.every((branch) => read(branch) !== null) && branches.some((branch) => ["element", "component"].includes(refOf(branch) ?? ""))) {
         return replace(`(${this.rewrite(object.test as AnyNode, mode, context, quote, shadow)} ? ${read(branches[0])} : ${read(branches[1])})`);
       }
     }
@@ -1513,7 +1638,9 @@ class Emitter {
         const body = arg.body as AnyNode;
         const subst = new Map(context.subst);
         if (params[0]) subst.set(nameOf(params[0]), target);
-        value = body.type === "BlockStatement" ? `(${this.rewrite(arg, mode, context, quote, shadow)})(${target})` : this.rewrite(body, mode, { ...context, subst }, quote, shadow);
+        // The updater's parameter hides a name of the code around it (`setList((items) => …)` beside a const `items`).
+        const own = new Set([...shadow].filter((name) => !params[0] || name !== nameOf(params[0])));
+        value = body.type === "BlockStatement" ? `(${this.rewrite(arg, mode, context, quote, shadow)})(${target})` : this.rewrite(body, mode, { ...context, subst }, quote, own);
       } else {
         value = this.rewrite(arg, mode, context, quote, shadow);
       }
@@ -1586,8 +1713,28 @@ class Emitter {
   private letChains(statements: AnyNode[]): Map<AnyNode, AnyNode | null> {
     const taken = new Map<AnyNode, AnyNode | null>();
     const lets = new Map<string, AnyNode>();
+    // How the component reads `name` outside the chain that sets it: drawn in the markup (`{content}`, `{a ? content : null}`),
+    // spread onto an element (`{...header}`), or read by code (`pageHeader(view)`, `{ ...rest, body }`).
+    const usesOf = (name: string, chain: AnyNode) => {
+      const uses = new Set<"drawn" | "spread" | "code">();
+      const visit = (node: AnyNode, parents: Array<[AnyNode, string]>) => {
+        if (node === chain || (node.type === "VariableDeclaration" && node.kind === "let")) return;
+        const [parent, key] = parents[parents.length - 1] ?? [null, ""];
+        if (node.type === "Identifier" && nameOf(node) === name && isReference(parent, key)) {
+          let at = parents.length - 1;
+          while (at >= 0 && (["ParenthesizedExpression", "ConditionalExpression"].includes(parents[at][0].type) && parents[at][1] !== "test"
+            || (parents[at][0].type === "LogicalExpression" && parents[at][1] === "right"))) at -= 1;
+          const holder = parents[at]?.[0];
+          uses.add(holder?.type === "JSXExpressionContainer" ? "drawn" : holder?.type === "JSXSpreadAttribute" ? "spread" : "code");
+        }
+        childNodes(node).forEach(([childKey, child]) => visit(child, [...parents, [node, childKey]]));
+      };
+      statements.forEach((statement) => visit(statement, []));
+      return uses;
+    };
     statements.forEach((chain) => {
-      if (chain.type === "VariableDeclaration" && chain.kind === "let" && (chain.declarations as AnyNode[]).every((declarator) => (declarator.id as AnyNode).type === "Identifier" && !declarator.init)) {
+      // `let overlays: ReactNode = null;`: a branch that leaves it draws nothing, as the null does.
+      if (chain.type === "VariableDeclaration" && chain.kind === "let" && (chain.declarations as AnyNode[]).every((declarator) => (declarator.id as AnyNode).type === "Identifier" && (!declarator.init || isEmpty(declarator.init as AnyNode)))) {
         for (const declarator of chain.declarations as AnyNode[]) lets.set(nameOf(declarator.id as AnyNode), chain);
       }
       if (chain.type !== "IfStatement" || !lets.size) return;
@@ -1613,7 +1760,9 @@ class Emitter {
         branches.push(branch);
         current = current.type === "IfStatement" ? ((current.alternate as AnyNode | null) ?? null) : null;
       }
-      if (!branches.every((branch) => branch.locals.every((local) => (local.id as AnyNode).type === "Identifier" && local.init && !hasJsx(local.init as AnyNode)))) return;
+      if (!branches.every((branch) => branch.locals.every((local) => (local.id as AnyNode).type === "Identifier" && local.init))) return;
+      // A branch's const holding JSX (`const latest = <RowCard …/>`) reads as its h() in a computed: no value is drawn in place.
+      const jsxLocals = branches.some((branch) => branch.locals.some((local) => hasJsx(local.init as AnyNode)));
       // The lets this chain sets: their declarations go (each value is declared where the chain stood).
       const set = names.filter((name) => branches.some((branch) => branch.values.has(name)));
       if (!set.length) return;
@@ -1624,7 +1773,15 @@ class Emitter {
       const values: AnyNode[] = [];
       for (const name of set) {
         const parts = branches.map((branch) => ({ test: branch.test, locals: branch.locals, value: branch.values.get(name) }));
-        const markup = parts.some((part) => part.value && (hasJsx(part.value.node) || (part.value.member && this.returnsMarkupMember(part.value.node, part.value.member))));
+        // Markup is drawn in place, unless code reads it (then a computed holds its vnodes, which the markup draws with
+        // `<component :is>`). Objects that carry markup (`view = { title, body: <RowCard/> }`) are data the code reads
+        // (`pageHeader(view)`, `view.body`), a computed whose JSX is h(); only spread onto an element (`{...header}`) is
+        // each branch's object drawn there, as its own element.
+        const objects = parts.every((part) => !part.value || (!part.value.member && part.value.node.type === "ObjectExpression"));
+        const holds = parts.some((part) => part.value && (hasJsx(part.value.node) || (part.value.member && this.returnsMarkupMember(part.value.node, part.value.member))));
+        const uses = usesOf(name, chain);
+        const markup = holds && !jsxLocals && !uses.has("code") && (!objects || (uses.has("spread") && !uses.has("drawn")));
+        if (holds && !markup && !objects) this.vnodeValues.set(name, parts.every((part) => part.value && isJsx(part.value.node)) ? "vnode" : "mixed");
         if (markup) {
           // Drawn in place: a condition chain whose branches carry their consts (a ScopedValue).
           let body: AnyNode = { type: "NullLiteral" } as AnyNode;
@@ -1638,6 +1795,7 @@ class Emitter {
         }
       }
       taken.set(chain, values.length ? ({ type: "LetChains", chains: values, start: chain.start, end: chain.end, loc: chain.loc } as unknown as AnyNode) : null);
+      this.chainSources.push(chain);
     });
     return taken;
   }
@@ -1762,7 +1920,8 @@ class Emitter {
       if (name === "ref") {
         if (!value) return fail("a ref has no value");
         // The template unwraps a ref: h() there sets it through a function, as a template ref of a list does.
-        const target = value.type === "Identifier" ? this.refs.get(nameOf(value)) : undefined;
+        // A helper's parameter typed React's Ref or RefObject (`titleRef: Ref<HTMLSpanElement>`) is a `{ current }` too.
+        const target = value.type === "Identifier" ? this.refs.get(nameOf(value)) ?? (this.refTypedParams().has(nameOf(value)) ? "object" : undefined) : undefined;
         // React 19's ref prop on a component of the snippet's own is its `elementRef`.
         const key = local?.refKind ? ELEMENT_REF : "ref";
         if (target === "object") {
@@ -1786,7 +1945,8 @@ class Emitter {
       }
       const slotName = local ? local.slots.get(name) : api?.slots.includes(name) ? name : undefined;
       const markup = Boolean(value && value.type !== "StringLiteral" && (hasJsx(value) || this.isMacroUse(value, own)));
-      if (value && slotName && (local || (markup && (markupish(value) || this.isMacroUse(value, own) || this.holdsVnode(value, own))) || this.readsNodeField(value))) { slots.push(this.slotDoc(slotName, value, mode, own, shadow, quote)); continue; }
+      // A name Vue takes only as a slot (`trailing`, `meta`) is one whatever its value (`slots.trailing?.()`, a const).
+      if (value && slotName && (local || (value.type !== "StringLiteral" && this.holdsMarkup(value, own)) || this.readsNodeField(value) || (api && !api.props.includes(name)))) { slots.push(this.slotDoc(slotName, value, mode, own, shadow, quote)); continue; }
       if (markup && !local) {
         // A node prop Vue takes as data (a vnode), not as a slot.
         if (!api) return fail(`<${tag}> takes JSX in ${name}`);
@@ -1801,9 +1961,15 @@ class Emitter {
       else if (value.type === "StringLiteral") props.push(pair(vueName, atom(quoted(value.value as string, quote))));
       else props.push(pair(vueName, ownCode(value)));
     }
+    // A render prop given as content (`{(narrow) => …}`) is the scoped slot's function itself.
+    const renderProp = local?.scoped?.has("default") ? this.renderProp(node) : null;
+    if (renderProp) slots.push({ kind: "pair", key: "default", value: atom(this.renderPropCode(renderProp, local?.renderPropTypes ?? [], mode, enterFunction(context), shadow, quote), this.lineIndent(renderProp.start as number)) });
     // A component's content is a slot function: what a v-if proved is forgotten inside it.
-    const children = this.childDocs(node.children as AnyNode[], mode, isComponent ? enterFunction(context) : context, shadow, quote);
+    const children = renderProp ? [] : this.childDocs(node.children as AnyNode[], mode, isComponent ? enterFunction(context) : context, shadow, quote);
     const propsDoc: Doc = props.length ? { kind: "list", open: "{", items: props } : atom("null");
+    // `<a {...rest} />` in a component typed with React's DOM attributes: React's children came in the rest.
+    const restSpread = this.restChildren && attributes.some((attribute) => attribute.type === "JSXSpreadAttribute" && (attribute.argument as AnyNode).type === "Identifier" && nameOf(attribute.argument as AnyNode) === this.restChildren);
+    if (!isComponent && restSpread && !children.length) children.push(atom("slots.default?.()"));
     if (!isComponent) {
       if (!children.length) return props.length ? call(atom(quoted(tag, quote)), propsDoc) : call(atom(quoted(tag, quote)));
       const only = children.length === 1 && children[0].kind === "atom" && /^["'`]/.test(children[0].text) ? children[0] : null;
@@ -1813,7 +1979,8 @@ class Emitter {
     const body = (docs: Doc[]): Doc => (docs.length === 1 ? docs[0] : { kind: "list", open: "[", items: docs });
     if (children.length) slots.push({ kind: "pair", key: "default", value: { kind: "arrow", head: "()", body: body(children) } });
     if (!slots.length) return props.length ? call(atom(tag), propsDoc) : call(atom(tag));
-    const only = slots.length === 1 && slots[0].kind === "pair" && slots[0].key === "default" ? slots[0].value : null;
+    // A scoped slot stays in the object: h() types a bare function as content that takes no arguments.
+    const only = slots.length === 1 && slots[0].kind === "pair" && slots[0].key === "default" && !renderProp ? slots[0].value : null;
     return call(atom(tag), propsDoc, only ?? { kind: "list", open: "{", items: slots });
   }
 
@@ -1834,6 +2001,10 @@ class Emitter {
       const test = this.rewrite(value.test as AnyNode, mode, context, quote, shadow);
       return { kind: "pair", key, value: { kind: "cond", test: grouped(test), then: slot(this.valueDoc(value.consequent as AnyNode, mode, enterFunction(guarded(context, this.provenPaths(value.test as AnyNode, true))), shadow, quote)), otherwise: atom("undefined") } };
     }
+    if (value.type === "ConditionalExpression" && isEmpty(value.consequent as AnyNode)) {
+      const test = this.rewrite(value.test as AnyNode, mode, context, quote, shadow);
+      return { kind: "pair", key, value: { kind: "cond", test: grouped(test), then: atom("undefined"), otherwise: slot(this.valueDoc(value.alternate as AnyNode, mode, enterFunction(guarded(context, this.provenPaths(value.test as AnyNode, false))), shadow, quote)) } };
+    }
     if (value.type === "StringLiteral") return { kind: "pair", key, value: slot(atom(quoted(value.value as string, quote))) };
     return { kind: "pair", key, value: slot(this.valueDoc(value, mode, enterFunction(context), shadow, quote)) };
   }
@@ -1843,40 +2014,57 @@ class Emitter {
    * (`p.photo ? { theme: "photo", src: p.photo } : { theme: p.theme, children: initials(p.name) }`): Vue takes children as
    * a slot, so each object becomes its own element (its properties as attributes, `children` as content) under the
    * helper's condition. Attributes after the spread win over it, as in React. Null when the spread is not that shape.
+   * The same for the objects a let chain sets (`<PageHeader {...header} />`, `header = { title, meta: <Badge/> }` in a
+   * branch): one element per branch, under the chain's conditions, the branch's consts read as their expressions.
    */
   private expandSpread(node: AnyNode, mode: Mode, context: Context, shadow: Set<string>, quote: boolean): Array<{ test: AnyNode | null; node: AnyNode; context: Context }> | null {
     const opening = node.openingElement as AnyNode;
     const attributes = opening.attributes as AnyNode[];
-    const index = attributes.findIndex((attribute) => attribute.type === "JSXSpreadAttribute" && this.spreadsChildren(attribute.argument as AnyNode));
-    if (index < 0) return null;
-    const call = attributes[index].argument as AnyNode;
-    const callee = call.type === "CallExpression" && (call.callee as AnyNode).type === "Identifier" ? nameOf(call.callee as AnyNode) : null;
-    const helper = callee ? this.values.get(callee) : undefined;
-    if (!helper || helper.type !== "ArrowFunctionExpression" || !(helper.params as AnyNode[]).every((param) => param.type === "Identifier")) return null;
-    let body = helper.body as AnyNode;
-    if (body.type === "BlockStatement") {
-      const statements = body.body as AnyNode[];
-      if (statements.length !== 1 || statements[0].type !== "ReturnStatement" || !statements[0].argument) return null;
-      body = statements[0].argument as AnyNode;
-    }
     const unwrap = (value: AnyNode): AnyNode => (value.type === "TSAsExpression" || value.type === "TSSatisfiesExpression" || value.type === "ParenthesizedExpression" ? unwrap(value.expression as AnyNode) : value);
-    // The helper's parameters read the call's arguments, written for where the element is drawn (as if inside a function:
-    // an argument a condition proved set, `row.person`, is read in the element's slots too, where TypeScript forgot it).
-    const args = call.arguments as AnyNode[];
-    const subst = new Map<string, string>();
-    (helper.params as AnyNode[]).forEach((param, at) => subst.set(nameOf(param), args[at] ? grouped(this.rewrite(args[at], mode, enterFunction(context), quote, shadow)) : "undefined"));
-    const own: Context = { subst, aliases: context.aliases };
-    const leaves: Array<{ test: AnyNode | null; object: AnyNode }> = [];
-    const walk = (value: AnyNode): boolean => {
-      value = unwrap(value);
-      if (value.type === "ConditionalExpression") {
-        leaves.push({ test: value.test as AnyNode, object: unwrap(value.consequent as AnyNode) });
-        return unwrap(value.consequent as AnyNode).type === "ObjectExpression" && walk(value.alternate as AnyNode);
+    // Each object the spread may give, with the context its values read in and the one its test reads in.
+    type Leaf = { test: AnyNode | null; object: AnyNode; own: Context; before: Context };
+    const leaves: Leaf[] = [];
+    let index = attributes.findIndex((attribute) => attribute.type === "JSXSpreadAttribute" && this.chainObjects(attribute.argument as AnyNode, context));
+    let callee: string | null = null;
+    if (index >= 0) {
+      let before = context;
+      for (const part of this.chainObjects(attributes[index].argument as AnyNode, context) ?? []) {
+        const inside = part.test ? guarded(before, this.provenPaths(part.test, true)) : before;
+        const subst = new Map(inside.subst);
+        for (const local of part.locals) subst.set(nameOf(local.id as AnyNode), this.localValue(local, mode, { ...inside, subst }, quote, shadow));
+        leaves.push({ test: part.test, object: part.object, own: { ...inside, subst }, before });
+        if (part.test) before = guarded(before, this.provenPaths(part.test, false));
       }
-      leaves.push({ test: null, object: value });
-      return value.type === "ObjectExpression";
-    };
-    if (!walk(body)) return null;
+    } else {
+      index = attributes.findIndex((attribute) => attribute.type === "JSXSpreadAttribute" && this.spreadsChildren(attribute.argument as AnyNode));
+      if (index < 0) return null;
+      const call = attributes[index].argument as AnyNode;
+      callee = call.type === "CallExpression" && (call.callee as AnyNode).type === "Identifier" ? nameOf(call.callee as AnyNode) : null;
+      const helper = callee ? this.values.get(callee) : undefined;
+      if (!helper || helper.type !== "ArrowFunctionExpression" || !(helper.params as AnyNode[]).every((param) => param.type === "Identifier")) return null;
+      let body = helper.body as AnyNode;
+      if (body.type === "BlockStatement") {
+        const statements = body.body as AnyNode[];
+        if (statements.length !== 1 || statements[0].type !== "ReturnStatement" || !statements[0].argument) return null;
+        body = statements[0].argument as AnyNode;
+      }
+      // The helper's parameters read the call's arguments, written for where the element is drawn (as if inside a function:
+      // an argument a condition proved set, `row.person`, is read in the element's slots too, where TypeScript forgot it).
+      const args = call.arguments as AnyNode[];
+      const subst = new Map<string, string>();
+      (helper.params as AnyNode[]).forEach((param, at) => subst.set(nameOf(param), args[at] ? grouped(this.rewrite(args[at], mode, enterFunction(context), quote, shadow)) : "undefined"));
+      const own: Context = { subst, aliases: context.aliases };
+      const walk = (value: AnyNode): boolean => {
+        value = unwrap(value);
+        if (value.type === "ConditionalExpression") {
+          leaves.push({ test: value.test as AnyNode, object: unwrap(value.consequent as AnyNode), own, before: own });
+          return unwrap(value.consequent as AnyNode).type === "ObjectExpression" && walk(value.alternate as AnyNode);
+        }
+        leaves.push({ test: null, object: value, own, before: own });
+        return value.type === "ObjectExpression";
+      };
+      if (!walk(body)) return null;
+    }
     const ownChildren = (node.children as AnyNode[]).some((child) => child.type !== "JSXText" || jsxText(child.value as string));
     const branches: Array<{ test: AnyNode | null; node: AnyNode; context: Context }> = [];
     for (const leaf of leaves) {
@@ -1885,20 +2073,45 @@ class Emitter {
       for (const property of leaf.object.properties as AnyNode[]) {
         const key = property.key as AnyNode | undefined;
         const name = property.type === "ObjectProperty" && !property.computed ? (key?.type === "Identifier" ? nameOf(key) : key?.type === "StringLiteral" ? (key.value as string) : null) : null;
-        if (!name) return null;
+        if (!name) return callee ? null : fail("a spread object a let chain sets holds a spread or a method");
         const value = unwrap(property.value as AnyNode);
-        const container = { type: "JSXExpressionContainer", expression: value, context: own } as unknown as AnyNode;
+        const container = { type: "JSXExpressionContainer", expression: value, context: leaf.own } as unknown as AnyNode;
         if (name === "children") { if (!ownChildren) children = [container]; continue; }
-        given.push({ type: "JSXAttribute", name: { type: "JSXIdentifier", name }, value: container, context: own } as unknown as AnyNode);
+        given.push({ type: "JSXAttribute", name: { type: "JSXIdentifier", name }, value: container, context: leaf.own } as unknown as AnyNode);
       }
       // React merges left to right: a later attribute of the same name wins.
       const merged = [...attributes.slice(0, index), ...given, ...attributes.slice(index + 1)];
       const named = (attribute: AnyNode) => (attribute.type === "JSXAttribute" ? nameOf(attribute.name as AnyNode) : null);
       const kept = merged.filter((attribute, at) => !named(attribute) || !merged.slice(at + 1).some((later) => named(later) === named(attribute)));
-      branches.push({ test: leaf.test, node: { ...node, openingElement: { ...opening, attributes: kept }, children } as AnyNode, context: own });
+      branches.push({ test: leaf.test, node: { ...node, openingElement: { ...opening, attributes: kept }, children } as AnyNode, context: leaf.before });
     }
-    this.expandedHelpers.add(callee as string);
+    if (callee) this.expandedHelpers.add(callee);
     return branches;
+  }
+
+  /**
+   * The objects a let chain sets a name to, spread where it is used (letChains keeps such a name as markup), with each
+   * branch's test and consts; a branch that sets nothing spreads nothing. Null for any other spread.
+   */
+  private chainObjects(node: AnyNode, context: Context): Array<{ test: AnyNode | null; object: AnyNode; locals: AnyNode[] }> | null {
+    if (node.type !== "Identifier" || context.subst.has(nameOf(node)) || !this.macros.has(nameOf(node))) return null;
+    const leaf = (value: AnyNode) => {
+      if (value.type === "NullLiteral") return { object: { type: "ObjectExpression", properties: [] } as unknown as AnyNode, locals: [] as AnyNode[] };
+      const scoped = (value.type as string) === "ScopedValue" && !value.member ? (value.value as AnyNode) : null;
+      return scoped?.type === "ObjectExpression" ? { object: scoped, locals: value.locals as AnyNode[] } : null;
+    };
+    const parts: Array<{ test: AnyNode | null; object: AnyNode; locals: AnyNode[] }> = [];
+    let current = (this.macros.get(nameOf(node)) as Macro).body;
+    while (current.type === "ConditionalExpression") {
+      const found = leaf(current.consequent as AnyNode);
+      if (!found) return null;
+      parts.push({ test: current.test as AnyNode, ...found });
+      current = current.alternate as AnyNode;
+    }
+    const last = leaf(current);
+    if (!last || !parts.length) return null;
+    parts.push({ test: null, ...last });
+    return parts;
   }
 
   /** The content of an element as h() children: text as strings, expressions as code, elements as h(). */
@@ -1941,7 +2154,7 @@ class Emitter {
     // A branch of an if / else chain that set a `let` (letChains): its consts read as their expressions.
     if ((node.type as string) === "ScopedValue") {
       const subst = new Map(context.subst);
-      for (const local of node.locals as AnyNode[]) subst.set(nameOf(local.id as AnyNode), grouped(this.rewrite(local.init as AnyNode, "template", { ...context, subst }, true)));
+      for (const local of node.locals as AnyNode[]) subst.set(nameOf(local.id as AnyNode), this.localValue(local, "template", { ...context, subst }, true, new Set()));
       const own = { ...context, subst };
       if (node.member) return [element("component", [`:is="${this.attributeExpression(node.value as AnyNode, own)}.${node.member as string}"`])];
       return this.jsxValue(node.value as AnyNode, own);
@@ -1988,20 +2201,29 @@ class Emitter {
       current = current.alternate as AnyNode;
     }
     branches.push({ test: null, value: current });
-    // `a ? null : <X/>`: only the second branch draws something.
-    if (branches.length === 2 && isEmpty(branches[0].value) && !isEmpty(branches[1].value)) {
-      const proven = guarded(context, this.provenPaths(branches[0].test as AnyNode, false));
-      return withDirective(this.branch(branches[1].value, proven), `v-if="!(${this.attributeExpression(branches[0].test as AnyNode, context)})"`);
-    }
     while (branches.length && isEmpty(branches[branches.length - 1].value)) branches.pop();
-    // Each branch knows what its test proves, and what the tests before it ruled out.
+    // Each branch knows what its test proves, and what the tests before it ruled out. A branch that draws nothing
+    // (`a ? null : b ? <X/> : <Y/>`) has no element: the branches after it say they need its test false
+    // (`v-if="!a && b"`, `v-else-if="!a"`), unless their own test rules it out (`page === "projects"` after
+    // `page === "profile"`).
     let before = context;
-    return branches.flatMap((branch, index) => {
-      if (isEmpty(branch.value)) return fail("a middle branch of a condition draws nothing");
-      const directive = branch.test === null ? "v-else" : `${index === 0 ? "v-if" : "v-else-if"}="${this.attributeExpression(branch.test, before)}"`;
-      const own = branch.test === null ? before : guarded(before, this.provenPaths(branch.test, true));
+    let drawn = 0;
+    const skipped: AnyNode[] = [];
+    return branches.flatMap((branch) => {
+      if (isEmpty(branch.value)) {
+        skipped.push(branch.test as AnyNode);
+        before = guarded(before, this.provenPaths(branch.test as AnyNode, false));
+        return [];
+      }
+      const negations = skipped.filter((test) => !branch.test || !excludes(branch.test, test)).map((test) => `!${grouped(this.attributeExpression(test, context))}`);
+      const own = branch.test ? this.attributeExpression(branch.test, before) : null;
+      const loose = (test: AnyNode) => ["ConditionalExpression", "AssignmentExpression", "SequenceExpression"].includes(test.type) || (test.type === "LogicalExpression" && test.operator !== "&&");
+      const parts = [...negations, ...(own ? [negations.length && loose(branch.test as AnyNode) ? `(${own})` : own] : [])];
+      const directive = !parts.length ? "v-else" : `${drawn === 0 ? "v-if" : "v-else-if"}="${parts.join(" && ")}"`;
+      drawn += 1;
+      const inside = branch.test === null ? before : guarded(before, this.provenPaths(branch.test, true));
       if (branch.test) before = guarded(before, this.provenPaths(branch.test, false));
-      return withDirective(this.branch(branch.value, own), directive);
+      return withDirective(this.branch(branch.value, inside), directive);
     });
   }
 
@@ -2148,10 +2370,14 @@ class Emitter {
     }).join("");
   }
 
-  /** True when an expression reads a field the snippet's types declare as markup (`row.leading`, `leading: ReactNode`). */
+  /**
+   * True when an expression reads a field the snippet's types declare as markup (`row.leading`, `leading: ReactNode`), or
+   * a name destructured from one (`({ leading, ...row }) =>`, `({ description }: View) =>`).
+   */
   private readsNodeField(node: AnyNode): boolean {
     if (!this.nodeFields) {
       this.nodeFields = new Set();
+      this.nodeBindings = new Set();
       const markup = (type: AnyNode): boolean => type.type === "TSTypeReference" && (type.typeName as AnyNode).type === "Identifier" && ["ReactNode", "ReactElement"].includes(this.reactTypes.get(nameOf(type.typeName as AnyNode)) ?? "")
         || (type.type === "TSUnionType" && (type.types as AnyNode[]).some(markup));
       const visit = (child: AnyNode) => {
@@ -2164,8 +2390,68 @@ class Emitter {
         });
       };
       if (this.program) visit(this.program);
+      const bind = (child: AnyNode) => {
+        for (const property of child.type === "ObjectPattern" ? (child.properties as AnyNode[]) : []) {
+          const key = property.key as AnyNode | undefined;
+          const value = property.value as AnyNode | undefined;
+          const local = value?.type === "AssignmentPattern" ? (value.left as AnyNode) : value;
+          if (property.type === "ObjectProperty" && !property.computed && key?.type === "Identifier" && this.nodeFields?.has(nameOf(key)) && local?.type === "Identifier") this.nodeBindings?.add(nameOf(local));
+        }
+        childNodes(child).forEach(([, next]) => bind(next));
+      };
+      if (this.program) bind(this.program);
     }
+    if (node.type === "Identifier") return Boolean(this.nodeBindings?.has(nameOf(node)));
     return (node.type === "MemberExpression" || node.type === "OptionalMemberExpression") && !node.computed && this.nodeFields.has(nameOf(node.property as AnyNode));
+  }
+
+  /**
+   * A render prop as h()'s slot function. Its arguments take the types the component's props give them (`(narrow: boolean)`):
+   * h() leaves a slot function's arguments untyped, where React typed them from the prop.
+   */
+  private renderPropCode(fn: AnyNode, types: string[], mode: Mode, context: Context, shadow: Set<string>, quote: boolean): string {
+    const params = fn.params as AnyNode[];
+    if (fn.type !== "ArrowFunctionExpression" || params.some((param) => param.typeAnnotation || param.type !== "Identifier")) return this.rewrite(fn, mode, context, quote, shadow);
+    const names = new Set(params.map((param) => nameOf(param)));
+    const body = fn.body as AnyNode;
+    const code = this.rewrite(body, mode, { ...context, subst: new Map([...context.subst].filter(([name]) => !names.has(name))) }, quote, new Set([...shadow, ...names]));
+    const head = `(${params.map((param, index) => `${nameOf(param)}${types[index] ? `: ${types[index]}` : ""}`).join(", ")})`;
+    return `${head} => ${body.type !== "BlockStatement" && code.startsWith("{") ? `(${code})` : code}`;
+  }
+
+  /** The function an element's only content is (`<Section>{(narrow) => …}</Section>`), else null. */
+  private renderProp(node: AnyNode): AnyNode | null {
+    const content = (node.children as AnyNode[]).filter((child) => (child.type !== "JSXText" || jsxText(child.value as string)) && !(child.type === "JSXExpressionContainer" && (child.expression as AnyNode).type === "JSXEmptyExpression"));
+    const expression = content.length === 1 && content[0].type === "JSXExpressionContainer" ? (content[0].expression as AnyNode) : null;
+    return expression && (expression.type === "ArrowFunctionExpression" || expression.type === "FunctionExpression") ? expression : null;
+  }
+
+  /** True when every read of `name` in `node` calls it (`children(narrow)`). */
+  private onlyCalled(node: AnyNode, name: string): boolean {
+    let ok = true;
+    const visit = (child: AnyNode, parent: AnyNode | null, key: string) => {
+      if (child.type === "Identifier" && nameOf(child) === name && isReference(parent, key) && !(parent?.type === "CallExpression" && key === "callee")) ok = false;
+      childNodes(child).forEach(([childKey, next]) => visit(next, child, childKey));
+    };
+    visit(node, null, "");
+    return ok;
+  }
+
+  /** The parameters of the snippet's functions typed React's Ref or RefObject (`titleRef: Ref<HTMLSpanElement>`). */
+  private refTypedParams(): Set<string> {
+    if (this.refParamNames) return this.refParamNames;
+    const names = new Set<string>();
+    const visit = (node: AnyNode) => {
+      for (const param of isFunction(node) ? (node.params as AnyNode[]) : []) {
+        const type = (param.typeAnnotation as AnyNode | undefined)?.typeAnnotation as AnyNode | undefined;
+        const typeName = type?.type === "TSTypeReference" ? (type.typeName as AnyNode) : null;
+        if (param.type === "Identifier" && typeName?.type === "Identifier" && ["Ref", "RefObject", "MutableRefObject"].includes(this.reactTypes.get(nameOf(typeName)) ?? "")) names.add(nameOf(param));
+      }
+      childNodes(node).forEach(([, child]) => visit(child));
+    };
+    if (this.program) visit(this.program);
+    this.refParamNames = names;
+    return names;
   }
 
   /** True when a name is a function the module declares (`function firstFreeMonth()`, `const f = () => …`). */
@@ -2217,6 +2503,20 @@ class Emitter {
     return objects.some((object) => (object.properties as AnyNode[]).some((property) => property.type === "ObjectProperty" && nameOf(property.key as AnyNode) === member && hasJsx(property.value as AnyNode)));
   }
 
+  /**
+   * True when a value is markup: JSX, a helper's use, a vnode the script holds, or a condition between them
+   * (`person ? avatar(person) : projectIcon(id)`, which a slot draws and a prop could not take).
+   */
+  private holdsMarkup(node: AnyNode, context: Context): boolean {
+    if (markupish(node) || this.isMacroUse(node, context) || this.holdsVnode(node, context)) return true;
+    if (node.type === "ConditionalExpression") {
+      const branches = [node.consequent as AnyNode, node.alternate as AnyNode];
+      return branches.some((branch) => !isEmpty(branch)) && branches.every((branch) => isEmpty(branch) || this.holdsMarkup(branch, context));
+    }
+    if (node.type === "LogicalExpression" && node.operator === "&&") return this.holdsMarkup(node.right as AnyNode, context);
+    return false;
+  }
+
   /** `helper(…)` or `constant`, a module-level value holding JSX (and not a name a loop or helper redefines). */
   private isMacroUse(node: AnyNode, context: Context): boolean {
     const name = node.type === "CallExpression" && (node.callee as AnyNode).type === "Identifier" ? nameOf(node.callee as AnyNode) : node.type === "Identifier" ? nameOf(node) : null;
@@ -2235,7 +2535,16 @@ class Emitter {
     }
     const value = (arg: AnyNode | undefined) => (arg ? (arg.type === "StringLiteral" || arg.type === "NumericLiteral" ? this.rewrite(arg, "template", context, true) : grouped(this.rewrite(arg, "template", context, true))) : "undefined");
     // The helper's own code sees module names, its parameters and its locals only. Markup handed in is drawn where the
-    // helper draws its parameter, read in the caller's context.
+    // helper draws its parameter, read in the caller's context: JSX, a list a helper draws (`projects.map(projectRow)`)
+    // or a vnode the script holds (as a value, `{{ }}` would print it as JSON). A function that returns JSX (a render
+    // prop, `(item) => <IconButton …/>`) is a value: the helper calls it, its JSX as h().
+    const markup = (arg: AnyNode) => {
+      if (isFunction(arg)) return false;
+      const callee = arg.type === "CallExpression" ? (arg.callee as AnyNode) : null;
+      const [callback] = (arg.arguments as AnyNode[] | undefined) ?? [];
+      const mapsHelper = callee?.type === "MemberExpression" && !callee.computed && nameOf(callee.property as AnyNode) === "map" && callback?.type === "Identifier" && this.isMacroUse(callback, context);
+      return hasJsx(arg) || mapsHelper || Boolean(this.holdsVnode(arg, context));
+    };
     const subst = new Map<string, string>();
     const nodes = new Map<string, { node: AnyNode; context: Context }>();
     macro.params.forEach((param, index) => {
@@ -2244,7 +2553,7 @@ class Emitter {
       else if (macro.rest && index === macro.params.length - 1) {
         if (args.slice(index).some(hasJsx)) fail("a JSX helper gathers markup in a rest parameter");
         subst.set(param, `[${args.slice(index).map((arg) => this.rewrite(arg, "template", context, true)).join(", ")}]`);
-      } else if (args[index] && hasJsx(args[index])) nodes.set(param, { node: args[index], context });
+      } else if (args[index] && markup(args[index])) nodes.set(param, { node: args[index], context });
       else if (!args[index] && macro.defaults[index]) subst.set(param, grouped(this.rewrite(macro.defaults[index] as AnyNode, "template", { subst }, true)));
       else subst.set(param, value(args[index]));
     });
@@ -2323,12 +2632,16 @@ class Emitter {
         attrs.push(`:${kebab(ELEMENT_REF)}="${set}"`);
       } else if (name === "ref") attrs.push(this.refAttribute(value as AnyNode, tag, own));
       else if (/^on[A-Z]/.test(name)) attrs.push(this.event(name, value as AnyNode, tag, api, Boolean(local), own, changeIsInput(tag, attributes)));
-      else if (value && slotName && (local || (value.type !== "StringLiteral" && (markupish(value) || this.isMacroUse(value, own) || this.holdsVnode(value, own))))) {
+      else if (value && slotName && (local || (value.type !== "StringLiteral" && this.holdsMarkup(value, own)))) {
         // A node prop → a slot of the same name (a component of the snippet's own takes all its markup props as slots).
         slots.push(...this.slot(slotName, value, own));
       } else if (value && slotName && this.readsNodeField(value)) {
         // Markup kept in data (`leading={row.leading}`, a field typed ReactNode): the slot draws whatever it holds.
         slots.push(element("template", [`#${slotName}`], [element("component", [`:is="() => ${this.attributeExpression(value, enterFunction(own))}"`])]));
+      } else if (value && slotName && api && !api.props.includes(name)) {
+        // A name Vue takes only as a slot (`trailing`, `meta`) given something other than plain JSX (a const, a helper's
+        // result, `narrow ? undefined : trailing`): the slot draws it as data.
+        slots.push(...this.slot(slotName, value, own, true));
       } else if (value && value.type !== "StringLiteral" && (hasJsx(value) || this.isMacroUse(value, own)) && !local) {
         // Markup in data (`columns`, `items`): Vue takes it as vnodes, h() calls in the expression.
         if (!api) return fail(`<${tag}> takes JSX in ${name}`);
@@ -2344,6 +2657,19 @@ class Emitter {
       } else {
         attrs.push(this.attribute(name, value, tag, api, own));
       }
+    }
+    // A render prop given as content (`{(narrow) => …}`): `v-slot="narrow"`, its body drawn with the slot's names.
+    const renderProp = local?.scoped?.has("default") ? this.renderProp(node) : null;
+    if (renderProp) {
+      const body = renderProp.body as AnyNode;
+      if (body.type === "BlockStatement") return fail("a render prop runs code before its markup");
+      const params = (renderProp.params as AnyNode[]).map((param) => this.source.slice(param.start as number, param.typeAnnotation ? ((param.typeAnnotation as AnyNode).start as number) : (param.end as number)).trim());
+      const names = new Set((renderProp.params as AnyNode[]).flatMap((param) => patternNames(param)));
+      const inner: Context = { ...context, subst: new Map([...context.subst].filter(([name]) => !names.has(name))), aliases: new Set([...(context.aliases ?? []), ...names]) };
+      if (params.length) attrs.push(`v-slot="${params.length === 1 ? params[0] : `(${params.join(", ")})`}"`);
+      const result = element(tag, attrs, [...slots, ...this.jsxValue(body, inner)]);
+      result.before = before;
+      return result;
     }
     const result = element(tag, attrs, [...slots, ...this.children(node.children as AnyNode[], context)]);
     result.before = before;
@@ -2390,15 +2716,36 @@ class Emitter {
     return `(${name}) => ${inner}`;
   }
 
-  /** A node prop as `<template #name>`; one drawn only on a condition becomes a conditional slot. */
-  private slot(name: string, value: AnyNode, context: Context): TNode[] {
+  /**
+   * A node prop as `<template #name>`; one drawn only on a condition (`a && <X/>`, `a ? <X/> : null`, `a ? null : <X/>`)
+   * becomes a conditional slot. `data`: the value may be text or a vnode the code holds (dataValue).
+   */
+  private slot(name: string, value: AnyNode, context: Context, data = false): TNode[] {
+    const draw = (node: AnyNode, own: Context) => (data ? this.dataValue(node, own) : this.jsxValue(node, own));
     if (value.type === "LogicalExpression" && value.operator === "&&") {
-      return [element("template", [`v-if="${this.attributeExpression(value.left as AnyNode, context)}"`, `#${name}`], this.jsxValue(value.right as AnyNode, guarded(context, this.provenPaths(value.left as AnyNode, true))))];
+      return [element("template", [`v-if="${this.attributeExpression(value.left as AnyNode, context)}"`, `#${name}`], draw(value.right as AnyNode, guarded(context, this.provenPaths(value.left as AnyNode, true))))];
     }
     if (value.type === "ConditionalExpression" && isEmpty(value.alternate as AnyNode)) {
-      return [element("template", [`v-if="${this.attributeExpression(value.test as AnyNode, context)}"`, `#${name}`], this.jsxValue(value.consequent as AnyNode, guarded(context, this.provenPaths(value.test as AnyNode, true))))];
+      return [element("template", [`v-if="${this.attributeExpression(value.test as AnyNode, context)}"`, `#${name}`], draw(value.consequent as AnyNode, guarded(context, this.provenPaths(value.test as AnyNode, true))))];
     }
-    return [element("template", [`#${name}`], this.jsxValue(value, context))];
+    if (value.type === "ConditionalExpression" && isEmpty(value.consequent as AnyNode)) {
+      return [element("template", [`v-if="!${grouped(this.attributeExpression(value.test as AnyNode, context))}"`, `#${name}`], draw(value.alternate as AnyNode, guarded(context, this.provenPaths(value.test as AnyNode, false))))];
+    }
+    return [element("template", [`#${name}`], draw(value, context))];
+  }
+
+  /**
+   * A slot's content given as data (`trailing={row.trailing}`, `meta={badge(status)}`): markup and helpers are drawn as
+   * in place; any other value through a function component, which draws text and a vnode alike (`{{ }}` would print a
+   * vnode as JSON).
+   */
+  private dataValue(node: AnyNode, context: Context): TNode[] {
+    if (node.type === "StringLiteral") return [{ kind: "text", text: templateText(node.value as string) }];
+    const asComponent = () => [element("component", [`:is="() => ${this.attributeExpression(node, enterFunction(context))}"`])];
+    // JSX the template cannot draw as such (`options.find(…)?.icon ?? <Icon/>`) is h() inside the function.
+    if (hasJsx(node) && !markupish(node) && !this.isMacroUse(node, context)) return asComponent();
+    const nodes = this.jsxValue(node, context);
+    return nodes.length === 1 && nodes[0].kind === "text" && node.type !== "TemplateLiteral" ? asComponent() : nodes;
   }
 
   private attribute(name: string, value: AnyNode | null, tag: string, api: VueComponentApi | undefined, context: Context): string {
@@ -2465,6 +2812,9 @@ class Emitter {
       return `@${vueName}="${this.attributeExpression(value.body as AnyNode, enterFunction(context))}"`;
     }
     const handler = this.handlerCode(name, value, tag, component, "template", context, new Set(), true);
+    // A generic component of the snippet's own takes its listeners as props (`:on-change`): an `@change` handler is typed
+    // apart from the other props, where `T` is only its constraint (`string`, not the state's `LeaveStatus`).
+    if (local && this.locals.get(tag)?.generic) return `:on-${kebab(event)}="${handler.replace(/"/g, "&quot;").replace(/\s*\n\s*/g, " ")}"`;
     return `@${vueName}="${handler.replace(/"/g, "&quot;").replace(/\s*\n\s*/g, " ")}"`;
   }
 }
