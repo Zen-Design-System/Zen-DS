@@ -14,6 +14,10 @@ How to maintain it:
 
 ## [0.4.0] — Unreleased
 
+- `@zen-ds/vue` 0.2.0 (wave 4, not tagged yet): the components made after the plan are in Vue too, 49 more, so the
+  package has every component: Calendar, Schedule, Timeline, PropertyField, BadgeStatus, SheetTable, VoiceRecorder,
+  AiVoiceConversation, ColorSwatch, ColorPicker, ColorField, CurvePreview, DashboardHeader, Shape and SliderField. The
+  Code view shows Vue for 497 examples, up from 346.
 - SliderField: leaving the typed number for another field (a click, Tab) applies it and leaves focus there; before, the
   slider took focus back a frame later. Enter and Escape still return focus to the slider.
 - Docs: the phone frame no longer shows square white corners over its bezel under a blurred Top Navigation, and the

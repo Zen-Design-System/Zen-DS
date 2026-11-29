@@ -40,6 +40,10 @@ Last updated: 2026-11-22.
   346/346 all-ported examples show Vue. Only ColorField waits (ColorSwatch, ColorPicker). W4 (user 11-29: "Phát hành
   sau W3, W4 cho 0.2.0"): the 13 folders made after 10-03 and ColorField, for 0.2.0; its PR waits for the user. Overlays share `platforms/vue/src/_shared`
   (`modal.ts`, `layers.ts`, `element-ref.ts`, `phone-sheet.ts`) on the web core. Merged as #445; published as 0.1.0.
+- **Code view P4, Vue W4 (2026-11-29, branch zen/feat/vue-w4-20261129, for 0.2.0):** the 13 folders made after 10-03
+  and ColorField: 231 components in all (W4 49/49); 497/497 all-ported examples show Vue (only `ai-ui` waits). Version
+  0.2.0 in `platforms/vue/package.json` (user: "Yes, bump to 0.2.0"); the `vue-v0.2.0` tag waits for the user. Its PR is
+  merged on the user's own approval. Plan §13 "W4 as built".
 - **Code view P2b, portable examples (2026-11-13, user):** an example is a file, `examples/pages/<page>/<slug>.example.tsx`
   (default export rendered, its `?raw` shown via `examples/exampleCode.ts`; demo import `../../data` shows as `./demo`,
   Code header copies demo.ts). Imports only react, `@zen-ds/react`, the demo world; phone examples on `AppShell`, the

@@ -137,3 +137,30 @@ User via Giám sát (11-29): a trial link for the docs and Zen Studio on GitHub 
     - Static, audit 1512/390/320 (0 errors), dark and behaviour pass.
     - Studio E2E ran on a loaded machine (load ~7): I-38 and B-02 timed out, and 112 rows were not run (shards 1–2 hit their 30-min budget).
     - Re-runs: I-38 and B-02 alone with --no-retry, 2/2; the 112 rows, 112/112 with no retry.
+
+## Code view P4, Vue wave 4 (tier L, branch zen/feat/vue-w4-20261129, for 0.2.0)
+
+The user decided through the supervisor: "Phát hành sau W3, W4 cho 0.2.0". 0.1.0 (waves 1–3) was published on 11-29
+(tag `vue-v0.1.0`). The user approved the 0.2.0 version in this session ("Yes, bump to 0.2.0"). Details are in plan §13,
+"W4 as built".
+- **Who did the work:** seven porting agents, then one emitter agent and one reviewer. This session integrated their
+  work.
+  - The supervisor asked that each agent take at most 3 components, so ColorField got an agent of its own.
+  - Calendar, Schedule and Timeline each kept one agent, because each is one folder whose parts belong together.
+- **Result:** 231 components match React: W1 41, W2 42, W3 98 and W4 49.
+  - The emitter now translates 497/497 all-ported examples, up from 346. Only the 8 `ai-ui` examples wait.
+  - React was unchanged by every move (snapshot compare).
+- **Fixed while integrating:**
+  - CI on #445 failed `icons:check` on 8 W3 `model.ts` files. They got the core icon import in commit 65b462cd on W3.
+    It was built from a scratch copy and written with git plumbing, so W4's checkout, where agents were working, was
+    not touched. Voice's model got the same import in W4.
+  - The harness reads a generated id inside a radio `name`, and reads every name of an `export type { … }` list.
+  - Part props: ScheduleResource and TimelineMarker pass their avatar and icon props through by name again.
+- **Review:**
+  - Vue's Gantt scroll watch is fixed.
+  - SliderField's refocus after a blur is fixed in React and Vue, with a CHANGELOG line and a test.
+  - A controlled ScheduleSlot now restores its radio group (`_shared/radio-group.ts`).
+- **Checks:** these pass: `vue:check`, `tsc`, `examples:check` (505/505), `icons:check`, `guidelines:check` and
+  `studio:selftest`.
+  - Behaviour tests: [filled in after the browser run]
+  - Gate: [filled in after the run]
