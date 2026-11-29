@@ -1,4 +1,6 @@
 {
-  "generated": "2026-10-08T13:57:26.521Z",
-  "keys": {}
+  "generated": "2026-11-29T15:54:53.392Z",
+  "keys": {
+    "popover@1512|focus|Popover|input[type=search].zen-input__native \"Search\": text field shows no focus indicator besides the caret": 1
+  }
 }

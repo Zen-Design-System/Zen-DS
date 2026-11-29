@@ -224,3 +224,11 @@ The user decided through the supervisor: "Phát hành sau W3, W4 cho 0.2.0". 0.1
     - Audit at 1512, 390 and 320, and dark mode: 0 errors. The 12 contact sheets show nothing wrong.
     - One new focus warning on the popover page's Search. It comes from #449 (merged from main), so it was reported to
       the supervisor for its owner.
+
+## Baseline: the popover search's caret-only focus (tier XS, Bug session)
+
+W4's gate (with the popover page) met a new behaviour warning after #449: `[focus] popover@1512 Popover:
+input[type=search] "Search": text field shows no focus indicator besides the caret`. #449's own gate ran no popover
+page. It is the user's decision ("tất cả các search trong popover … đều bỏ focus ring"; memory: baseline it, never
+re-add the ring), so `node tools/platform-audit/behaviour.mjs --pages=popover --checks=focus --baseline-update
+--isolated` (Giám sát's GO 22:19) added that one key to `tools/platform-audit/behaviour-baseline.json` (it held none).
