@@ -336,10 +336,6 @@ export async function seededPage(ctx, text, has) {
 const freeFlowPage = (title) => `// @zen-page ${JSON.stringify({ format: 1, title })}
 import { Board, Screen } from "@zen-ds/react/builder";
 import { Box, Button, Stack, Text } from "@zen-ds/react";
-/** A desktop Screen with one Button (FW-313). */
-const labelsPage = (title) => `// @zen-page ${JSON.stringify({ format: 1, title })}
-import { Board, Screen } from "@zen-ds/react/builder";
-import { Button, Stack } from "@zen-ds/react";
 
 export default function Page() {
   return (
@@ -352,6 +348,21 @@ export default function Page() {
         <Stack gap="md">
           <Text>First</Text>
           <Text>Second</Text>
+        </Stack>
+      </Screen>
+    </Board>
+  );
+}
+`;
+
+/** A desktop Screen with one Button (FW-313). */
+const labelsPage = (title) => `// @zen-page ${JSON.stringify({ format: 1, title })}
+import { Board, Screen } from "@zen-ds/react/builder";
+import { Button, Stack } from "@zen-ds/react";
+
+export default function Page() {
+  return (
+    <Board>
       <Screen id="screen-1" title="Labels" device="desktop">
         <Stack gap="md" padding="margin-compact">
           <Button level="primary">Save changes</Button>
@@ -2041,6 +2052,9 @@ export const rows = [
       await until(async () => /<Stack gap="md">\s*<Text>Second<\/Text>\s*<Text>First<\/Text>\s*<\/Stack>/.test(await text()), { message: "Second above First in the Stack (a reorder)", timeout: 8000 })
         .catch(async (error) => { const t = await text(); throw new Error(`${error.message} · ${t.slice(t.indexOf("<Stack"), t.indexOf("</Stack>") + 8)}`); });
       return `Button → X ${bx} Y ${by2} · Text pinned at ${nx}, ${ny} · one ⌘Z · Stack reorders`;
+    },
+  },
+  {
     id: "FW-313", feature: "A selection shows no name tag or size pill until ⌥ is held (user 2026-11-29: \"Bỏ các badge kích thước và tên element khi chọn cho đỡ rối\", \"chỉ hiện khi giữ option\"): hidden after a click, shown while ⌥ is down, hidden again on its release; a resize shows its live size", wp: "user 2026-11-29", timeout: 60_000,
     async run(ctx) {
       const { page } = await seededPage(ctx, labelsPage, /Save changes/);
