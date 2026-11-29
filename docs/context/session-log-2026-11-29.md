@@ -211,5 +211,16 @@ The user decided through the supervisor: "Phát hành sau W3, W4 cho 0.2.0". 0.1
   - A controlled ScheduleSlot now restores its radio group (`_shared/radio-group.ts`).
 - **Checks:** these pass: `vue:check`, `tsc`, `examples:check` (505/505), `icons:check`, `guidelines:check` and
   `studio:selftest`.
-  - Behaviour tests: [filled in after the browser run]
-  - Gate: [filled in after the run]
+  - Behaviour tests: the first full `npm test` failed 9 of 1,610. All are fixed, and the re-run is green.
+    - The new SliderField test used Ctrl+A, which does not select all on macOS.
+    - The DashboardHeader playground did not import Search, and the Calendar playground did not import `CalendarView`.
+    - The language picker now reads "React and Vue are available".
+    - A W3 port bug: Vue's controlled SelectField wrote a `selected=""` attribute (Vue #6007), which React leaves
+      off. Vue now sets the select's `value` property after the render.
+    - A ColorField scenario clicked an outside target that the open picker covered.
+  - Gate (`--isolated`, the 68 UI files W4 changes, plus the calendar, schedule, timeline and other pages) PASS on
+    11-29:
+    - Vitest 99/99, 23 Figma contract suites, Studio E2E 479 works and 0 broken, Icons and Studio self-tests.
+    - Audit at 1512, 390 and 320, and dark mode: 0 errors. The 12 contact sheets show nothing wrong.
+    - One new focus warning on the popover page's Search. It comes from #449 (merged from main), so it was reported to
+      the supervisor for its owner.

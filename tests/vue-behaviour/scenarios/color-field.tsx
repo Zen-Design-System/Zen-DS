@@ -44,17 +44,18 @@ export const scenarios: Scenario[] = [
   {
     name: "ColorField: ArrowDown opens the picker on its area, the arrow keys move it, Escape returns focus to the field",
     react: (record) => reactState("#1F6FEB", (value, set) => (
+      // The outside target sits above the field: the open picker drops below it and would cover a target there.
       <div>
-        <R.ColorField label="Brand colour" value={value} onValueChange={(next) => { record("valueChange", next); set(next); }} />
         <p className="colour-field-outside">Outside the field</p>
+        <R.ColorField label="Brand colour" value={value} onValueChange={(next) => { record("valueChange", next); set(next); }} />
       </div>
     )),
     vue: (record) => vueState("#1F6FEB", (value, set) => h("div", null, [
+      h("p", { class: "colour-field-outside" }, "Outside the field"),
       h(V.ColorField, {
         label: "Brand colour", value,
         onValueChange: (next: string) => { record("valueChange", next); set(next); },
       }),
-      h("p", { class: "colour-field-outside" }, "Outside the field"),
     ])),
     steps: [
       { click: "input" },

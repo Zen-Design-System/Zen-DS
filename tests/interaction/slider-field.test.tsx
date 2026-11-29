@@ -61,7 +61,8 @@ describe("SliderField", () => {
     (screen.getByRole("slider", { name: "Offset X" }).element() as HTMLElement).focus();
     await userEvent.keyboard("{Enter}");
     await nextFrames();
-    await userEvent.keyboard("{Control>}a{/Control}40");
+    // Typing starts with the number selected, so the keys replace it.
+    await userEvent.keyboard("40");
     await userEvent.click(screen.getByRole("button", { name: "Next" }));
     await nextFrames();
     expect(document.querySelector("output")?.textContent).toBe("40");

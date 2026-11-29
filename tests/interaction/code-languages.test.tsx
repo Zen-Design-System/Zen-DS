@@ -172,7 +172,7 @@ describe("language picker", () => {
     await expect.poll(async () => (await options.all()).map((option) => option.element().textContent)).toEqual(["React", "HTMLNot yet", "Vue", "SwiftNot yet", "FlutterNot yet", "SvelteNot yet"]);
     await browser.getByRole("option", { name: /^Svelte/ }).click();
     await expect.element(screen.getByText("Svelte isn't available for SliderField yet.")).toBeVisible();
-    await expect.element(screen.getByText(/React is available\./)).toBeVisible();
+    await expect.element(screen.getByText(/React and Vue are available\./)).toBeVisible();
     await expect.element(screen.getByRole("link", { name: "See language status" })).toHaveAttribute("href", expect.stringContaining("page=installation"));
     expect(screen.getByRole("button", { name: "Copy code" }).query()).toBeNull();
     expect(window.localStorage.getItem("zen-docs:code-language")).toBe("svelte");
