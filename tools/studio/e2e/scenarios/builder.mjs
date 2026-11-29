@@ -3,7 +3,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { pagesDirOf } from "../lib/server.mjs";
-import { inspectorRow, loadStudio, openAssetLibrary, openStudioSpace, selectAt, selectedSrc, showLeftTab, sleep, statusText, until } from "../lib/studio.mjs";
+import { inspectorRow, loadStudio, openAssetLibrary, openStudioSpace, ownerOfLayer, selectAt, selectedSrc, showLeftTab, sleep, statusText, until } from "../lib/studio.mjs";
 import { pickOption, scaleStep } from "./inspector.mjs";
 import { codeWordsIn } from "../../../../src/platform/studio/words.ts";
 import { newPageText } from "../../dialect.mjs";
@@ -331,6 +331,29 @@ export async function seededPage(ctx, text, has) {
   return { page, id, name, text: async () => (await pageText(page, id)) ?? "" };
 }
 
+
+/** A drawn frame (FW-312): a Box without auto layout holding a Button and a Text in flow, beside a Stack. */
+const freeFlowPage = (title) => `// @zen-page ${JSON.stringify({ format: 1, title })}
+import { Board, Screen } from "@zen-ds/react/builder";
+import { Box, Button, Stack, Text } from "@zen-ds/react";
+
+export default function Page() {
+  return (
+    <Board>
+      <Screen id="screen-1" title="Frame 1" device="desktop">
+        <Box surface="surface" width="fill" height={160}>
+          <Button level="primary">Save changes</Button>
+          <Text>Draft saved</Text>
+        </Box>
+        <Stack gap="md">
+          <Text>First</Text>
+          <Text>Second</Text>
+        </Stack>
+      </Screen>
+    </Board>
+  );
+}
+`;
 
 /** A page whose desktop and phone Screens share a master layout and have no phone parts yet (user, 2026-10-16: the
  *  phone header drawn from the desktop's, component-usage-rules §17). */
@@ -1943,6 +1966,74 @@ export const rows = [
       await panel.getByRole("button", { name: "Remove series Design", exact: true }).click();
       await until(async () => { const now = await text(); return !/design/.test(now) && /\{ label: "Jul", values: \{ engineering: 90, series3: 90 \} \}/.test(now); }, { message: "Design out of the series and every period" });
       return "Jul Engineering → 90; + Series 3 → Delivery (legend), Aug 55 through the picker; + Oct; − Design from every period";
+    },
+  },
+  {
+    id: "FW-312", feature: "A layer in flow in a frame without auto layout drags anywhere in it, as Figma's (user 2026-11-29: \"Khi frame không có auto layout tôi k di chuyển các element bên trong tự do như figma được?\"): the Button in a Box floats where it is let go, the Box's other layer (a Text in flow) is pinned where it showed, one ⌘Z takes both back; a layer in a Stack still reorders", wp: "user 2026-11-29", timeout: 90_000,
+    async run(ctx) {
+      const { page, id, text } = await seededPage(ctx, freeFlowPage, /Draft saved/);
+      const before = await text();
+      const frameBox = page.locator('[data-zen-src^="local:"][data-zen-name="Box"]').first();
+      const button = frameBox.locator(".zen-button").first();
+      const note = frameBox.getByText("Draft saved", { exact: true });
+      // Where each layer shows in the Box (its padding box, canvas px), and the canvas zoom.
+      const placeOf = (locator) => locator.evaluate((node) => {
+        const box = node.closest('[data-zen-name="Box"]');
+        const zoom = box.getBoundingClientRect().width / box.offsetWidth || 1;
+        const outer = box.getBoundingClientRect();
+        const rect = node.getBoundingClientRect();
+        return { x: Math.round((rect.left - outer.left) / zoom - box.clientLeft), y: Math.round((rect.top - outer.top) / zoom - box.clientTop), zoom };
+      });
+      const from = await placeOf(button);
+      const noteAt = await placeOf(note);
+      // ⌘-click selects the Button inside the Box (a plain click selects the Box), then a plain drag moves it.
+      const shown = await button.boundingBox();
+      const center = { x: shown.x + shown.width / 2, y: shown.y + shown.height / 2 };
+      await page.keyboard.down("ControlOrMeta");
+      await page.mouse.click(center.x, center.y);
+      await page.keyboard.up("ControlOrMeta");
+      await ownerOfLayer(page);
+      await sleep(400);
+      const by = { x: 180, y: 50 };
+      await page.mouse.move(center.x, center.y);
+      await page.mouse.down();
+      for (let step = 1; step <= 12; step += 1) await page.mouse.move(center.x + (by.x * from.zoom * step) / 12, center.y + (by.y * from.zoom * step) / 12);
+      await sleep(150);
+      await page.mouse.up();
+      const floated = /<Box position="absolute" insetLeft=\{(\d+)\} insetTop=\{(\d+)\}>\s*<Button\b/;
+      const pinned = /<Box position="absolute" insetLeft=\{(\d+)\} insetTop=\{(\d+)\}>\s*<Text>Draft saved/;
+      await until(async () => floated.test(await text()) && pinned.test(await text()), { message: "the Button floating and the Text pinned in the Box", timeout: 8000 })
+        .catch(async (error) => { const t = await text(); throw new Error(`${error.message} · status: ${await statusText(page)} · ${t.slice(t.indexOf("<Screen"), t.indexOf("</Screen>")).replace(/\n\s*/g, " ⏎ ")}`); });
+      const now = await text();
+      const [, bx, by2] = floated.exec(now).map(Number);
+      const [, nx, ny] = pinned.exec(now).map(Number);
+      const problems = [
+        (Math.abs(bx - (from.x + by.x)) > 10 || Math.abs(by2 - (from.y + by.y)) > 10) && `the Button at ${bx}, ${by2} (want about ${from.x + by.x}, ${from.y + by.y})`,
+        (Math.abs(nx - noteAt.x) > 1 || Math.abs(ny - noteAt.y) > 1) && `the Text pinned at ${nx}, ${ny}, not where it showed (${noteAt.x}, ${noteAt.y})`,
+        /<Stack gap="md">\s*<Text>First<\/Text>\s*<Text>Second<\/Text>/.test(now) || "the Stack changed",
+      ].filter((problem) => typeof problem === "string");
+      if (problems.length) throw new Error(problems.join(" · "));
+      await page.locator(".studio-viewport").focus();
+      await page.keyboard.press("ControlOrMeta+z");
+      await until(async () => (await text()) === before, { message: "one ⌘Z: the Button and the Text back in flow" });
+      // Auto layout keeps reordering: Second dragged above First in the Stack swaps them, nothing floats.
+      const stack = page.locator('[data-zen-src^="local:"][data-zen-name="Stack"]').first();
+      const first = await stack.getByText("First", { exact: true }).boundingBox();
+      const second = await stack.getByText("Second", { exact: true }).boundingBox();
+      await page.keyboard.down("ControlOrMeta");
+      await page.mouse.click(second.x + second.width / 2, second.y + second.height / 2);
+      await page.keyboard.up("ControlOrMeta");
+      await ownerOfLayer(page);
+      await sleep(400);
+      const start = { x: second.x + second.width / 2, y: second.y + second.height / 2 };
+      await page.mouse.move(start.x, start.y);
+      await page.mouse.down();
+      for (let step = 1; step <= 12; step += 1) await page.mouse.move(start.x, start.y + ((first.y + 2 - start.y) * step) / 12);
+      await sleep(150);
+      await page.mouse.up();
+      await until(async () => /<Stack gap="md">\s*<Text>Second<\/Text>\s*<Text>First<\/Text>\s*<\/Stack>/.test(await text()), { message: "Second above First in the Stack (a reorder)", timeout: 8000 })
+        .catch(async (error) => { const t = await text(); throw new Error(`${error.message} · ${t.slice(t.indexOf("<Stack"), t.indexOf("</Stack>") + 8)}`); });
+      return `Button → X ${bx} Y ${by2} · Text pinned at ${nx}, ${ny} · one ⌘Z · Stack reorders`;
     },
   },
   {
