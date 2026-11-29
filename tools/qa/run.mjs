@@ -316,6 +316,13 @@ else {
   const r = run("npm", ["run", "-s", "studio:selftest"]);
   step("static", "Studio self-tests", r.code === 0 ? "pass" : "fail", r.code === 0 ? "" : "npm run studio:selftest fails", r.code === 0 ? [] : tail(r.out, /✗|fail/i).slice(0, 20));
 }
+// Icons (npm run icons:check: icon names, aliases, the core import of every file that names built-in icons): every run,
+// it takes under a second. Before 2026-11-29 only CI ran it, and #445 reached CI with eight model.ts files missing the
+// core import.
+{
+  const r = run(process.execPath, ["scripts/check-icons.mjs"]);
+  step("static", "Icons", r.code === 0 ? "pass" : "fail", r.code === 0 ? "" : "npm run icons:check fails", r.code === 0 ? [] : tail(r.out, /✗/).slice(0, 20));
+}
 // Example snippets (P2b, npm run examples:check): an example file imports only what a reader has, its page shows the
 // file it renders, the not-yet-moved count never grows, and every snippet compiles as copied (beside demo.ts). Only when
 // the examples, their demo world or the check itself are in scope.
