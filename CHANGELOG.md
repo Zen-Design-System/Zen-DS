@@ -14,6 +14,9 @@ How to maintain it:
 
 ## [0.4.0] — Unreleased
 
+- Zen Studio › Screen › Canvas: Alt or Flat now shows on a Screen with its AppShell. The AppShell painted Canvas/Default
+  over the Screen; the field now writes the AppShell's canvas too, in one undo step, and a new AppShell takes the
+  Screen's canvas.
 - Zen Studio project settings › Typography: with no uploaded font, the Fonts list's Inter row has even padding on both
   sides (it kept empty room for a disclosure and a ⋯ menu that only uploaded fonts have).
 - Zen Studio: a drawn frame made a screen takes its frame parts (Banner, Sidebar, Top bar…): its page imports the builder

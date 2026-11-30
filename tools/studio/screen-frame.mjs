@@ -23,6 +23,9 @@ export { FRAME_PARTS, FRAME_PROPS, HEADER_PROPS, LEGACY_FRAME, screenFrameCode, 
 const parseText = (text) => parse(text, { sourceType: "module", plugins: ["jsx", "typescript"], errorRecovery: false });
 const nameOf = (element) => (element?.openingElement?.name?.type === "JSXIdentifier" ? element.openingElement.name.name : null);
 const attrOf = (element, prop) => element.openingElement.attributes.find((attribute) => attribute.type === "JSXAttribute" && attribute.name.name === prop) ?? null;
+const stringValue = (attribute) => (attribute?.value?.type === "StringLiteral" ? attribute.value.value : null);
+/** An AppShell attribute that keeps no frame: the engine's data-zen-id, or the Screen's own canvas (wrapEdit's copy). */
+const frameless = (attribute, screen) => attribute.type === "JSXAttribute" && (attribute.name.name === "data-zen-id" || (attribute.name.name === "canvas" && stringValue(attribute) === (stringValue(attrOf(screen, "canvas")) ?? "default")));
 const meaningful = (child) => !(child.type === "JSXText" && !child.value.trim()) && !(child.type === "JSXExpressionContainer" && child.expression.type === "JSXEmptyExpression");
 
 function* elements(node) {
@@ -105,13 +108,21 @@ function importChanges(ast, text, after, file, needed, maybeGone, eol) {
   return add.length || remove.length ? importEdits(ast, text, eol, file ?? "local:page.zen.tsx", add, remove, { action: "framing" }) : [];
 }
 
-/** The AppShell that wraps a Screen's children, with `entries` ([prop, code]) as its frame props. */
+/**
+ * The AppShell that wraps a Screen's children, with `entries` ([prop, code]) as its frame props. It takes the Screen's
+ * canvas: the AppShell paints the page over the Screen (app-shell.css), so an Alt or Flat Screen stays so (user
+ * 2026-11-30: "đổi màu nền sang ALT nó không đổi").
+ */
 function wrapEdit(text, screen, entries, eol) {
   const kids = screen.children.filter(meaningful);
   const pad = indentAt(text, screen.start) + UNIT;
   const inner = pad + UNIT;
   const body = kids.length ? `${eol}${inner}${childrenCode(text, screen, UNIT.length)}` : "";
-  const attrs = entries.map(([prop, code]) => `${eol}${inner}${prop}={${indented(code, inner)}}`).join("");
+  const canvas = stringValue(attrOf(screen, "canvas"));
+  const attrs = [
+    ...(canvas && canvas !== "default" ? [`${eol}${inner}canvas="${canvas}"`] : []),
+    ...entries.map(([prop, code]) => `${eol}${inner}${prop}={${indented(code, inner)}}`),
+  ].join("");
   const shell = `<AppShell${attrs}${eol}${pad}>${body}${eol}${pad}</AppShell>`;
   const open = screen.openingElement;
   const close = screen.closingElement;
@@ -167,7 +178,7 @@ export function setScreenFramePart(text, loc, op, { file } = {}) {
       else {
         const headerAttribute = attrOf(shell, "header");
         removedCode = text.slice(headerAttribute.start, headerAttribute.end);
-        const others = shell.openingElement.attributes.filter((other) => other !== headerAttribute && !(other.type === "JSXAttribute" && other.name.name === "data-zen-id"));
+        const others = shell.openingElement.attributes.filter((other) => other !== headerAttribute && !frameless(other, screen));
         if (!others.length) edits.push(unwrapEdit(text, shell));
         else edits.push(attributeRemoval(text, headerAttribute));
       }
@@ -185,8 +196,8 @@ export function setScreenFramePart(text, loc, op, { file } = {}) {
     const attribute = shell ? attrOf(shell, op.prop) : null;
     if (!attribute) return text;
     removedCode = text.slice(attribute.start, attribute.end);
-    // The engine's print carries data-zen-id on every element: it does not keep an AppShell.
-    const others = shell.openingElement.attributes.filter((other) => other !== attribute && !(other.type === "JSXAttribute" && other.name.name === "data-zen-id"));
+    // The engine's print carries data-zen-id on every element, and the Screen's canvas came with the AppShell: neither keeps it.
+    const others = shell.openingElement.attributes.filter((other) => other !== attribute && !frameless(other, screen));
     if (!others.length) edits.push(unwrapEdit(text, shell));
     else edits.push(attributeRemoval(text, attribute));
   }

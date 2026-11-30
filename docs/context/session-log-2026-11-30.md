@@ -79,3 +79,16 @@ half its Figma FIXED width (component-widths.json).
 
 - FW-314, FW-300, FW-299, S-13 alone: 4 works. Board scan as above. Gate `npm run qa -- --isolated --files=…` PASS: static
   ✓ (style, usage, Studio selftests, Icons, TS), Studio E2E 482 works · 0 broken (B-27 on retry).
+
+## Screen › Canvas under an AppShell (user: "đổi màu nền sang ALT nó không đổi")
+
+- **Cause.** Canvas wrote `canvas` on the Screen only. A Screen with a root AppShell (any frame part switched on; it
+  stays when the parts are off, as `hiddenSlots`) shows the AppShell, which paints `--zen-app-shell-canvas` (Default)
+  over the Screen's Alt.
+- **Fix.**
+  - `inspector/FramePanel.tsx`: the field reads the root AppShell's canvas (what shows). It writes the AppShell, then the
+    Screen, squashed into one undo step (a write that changed nothing is not counted).
+  - `tools/studio/screen-frame.mjs`: `wrapEdit` gives a new AppShell the Screen's canvas. An AppShell canvas equal to
+    the Screen's keeps no AppShell alive when its last part goes.
+- **Tests.** builder selftest 110 (3 new canvas cases). Studio E2E FW-315 (new): a desktop page, Alt → both props, the
+  AppShell paints Canvas/Alt, the field reads Alt, one Undo takes both back.

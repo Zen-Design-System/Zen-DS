@@ -188,6 +188,14 @@ check("the mock changed, the binding stayed", [/\{ name: "Tote bag" \}/.test(dat
     const sidebar = frame(drawn, "sidebar", true);
     check("a drawn frame's Sidebar on: written", sidebar.error ?? null, null);
     check("its imports come from the package", [packageImport(sidebar.code ?? "").includes("AppShell"), /from "\.\//.test(sidebar.code ?? ""), validateDialect(sidebar.code ?? "", { components })], [true, false, []]);
+    // The AppShell paints the page over the Screen: a new one takes the Screen's canvas, and that copy keeps no
+    // AppShell alive (user 2026-11-30: "đổi màu nền sang ALT nó không đổi").
+    const alt = drawn.replace('device="desktop"', 'device="desktop" canvas="alt"');
+    const altOn = frame(alt, "sidebar", true);
+    check("an Alt Screen's new AppShell is Alt", [altOn.error ?? null, shell(altOn.code ?? "")?.props.canvas ?? null, validateDialect(altOn.code ?? "", { components })], [null, { kind: "literal", value: "alt" }, []]);
+    check("a Default Screen's new AppShell has no canvas", "canvas" in (shell(sidebar.code ?? "")?.props ?? {}), false);
+    const altOff = frame(altOn.code ?? "", "sidebar", false).code ?? "";
+    check("its last part off: the AppShell goes, the Screen stays Alt", [shell(altOff) === null, screen(altOff).props.canvas ?? null], [true, { kind: "literal", value: "alt" }]);
   }
   // importEdits never writes "./src/components/undefined": a folder-import file refuses a name its map lacks.
   {

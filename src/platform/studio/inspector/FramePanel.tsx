@@ -16,7 +16,7 @@ import { presentFrame } from "../board/presentFrame";
 import { pageKey, setFrameOverride, useStudio } from "../store";
 import { modeCode, VariableModesPicker } from "../appearance/VariableModes";
 import type { ZenModes } from "../../../components/_shared/zen-context";
-import { applyEdit } from "../api";
+import { applyEdit, squashEdits } from "../api";
 import { DEVICE_WIDTH, pageOsOf, type PageDevice, type ScreenCanvas } from "../builder/proto/runtime";
 import type { PageChild, PageNode } from "../builder/render/renderPage";
 import { pageFile, usePage } from "../builder/store/pageStore";
@@ -85,7 +85,6 @@ function ScreenSection({ frameId }: { frameId: string }) {
   const node = tree?.board?.children.find((child): child is PageNode => child.kind === "element" && child.name === "Screen" && literal(child, "id") === screenId);
   if (!localPage || !node) return null;
   const device = (literal(node, "device") as PageDevice | undefined) ?? "desktop";
-  const canvas = (literal(node, "canvas") as ScreenCanvas | undefined) ?? "default";
   const surface = literal(node, "surface") as string | undefined;
   // A plain frame (`frame`, the Frame tool's; user 2026-11-07): Figma's frame, no device, app frame or breakpoints of its
   // own until "This is a screen" is ticked or a screen size picked.
@@ -159,6 +158,7 @@ function ScreenSection({ frameId }: { frameId: string }) {
   // takes it away (op screenFrame, tools/studio/screen-frame.mjs).
   const content = node.children.filter((child) => !(child.kind === "text" && !child.value.trim()));
   const shell = content.length === 1 && content[0].kind === "element" && content[0].name === "AppShell" ? content[0] : null;
+  const canvas = (literal(shell ?? node, "canvas") as ScreenCanvas | undefined) ?? "default";
   // The header's parts (Top bar, its center and actions, the Page header) are props of the AppShellHeader in the
   // AppShell's `header` (Header/AppShell; the AppShell rebuilt on Figma's patterns 2026-10-19).
   const headerValue = shell?.props.header;
@@ -206,11 +206,21 @@ function ScreenSection({ frameId }: { frameId: string }) {
     const op = next === "none" ? { op: "removeProp" as const, name: "surface" } : { op: "setProp" as const, name: "surface", value: { kind: "string" as const, value: next } };
     void applyEdit({ file: pageFile(localPage), loc: node.loc, name: node.name, ops: [op] }, `Frame fill → ${surfacePalette.label(next)}`);
   };
-  // Default is no prop at all, as the device's desktop default.
-  const writeCanvas = (next: ScreenCanvas) => {
+  // Default is no prop at all, as the device's desktop default. A root AppShell paints the page over the Screen
+  // (app-shell.css), so the Canvas is its canvas too, written in the same undo step (user 2026-11-30: "đổi màu nền sang
+  // ALT nó không đổi"); the field reads the AppShell's, which is what shows.
+  const writeCanvas = async (next: ScreenCanvas) => {
     if (next === canvas) return;
     const op = next === "default" ? { op: "removeProp" as const, name: "canvas" } : { op: "setProp" as const, name: "canvas", value: { kind: "string" as const, value: next } };
-    void applyEdit({ file: pageFile(localPage), loc: node.loc, name: node.name, ops: [op] }, `Screen canvas → ${next}`);
+    const label = `Screen canvas → ${next}`;
+    const file = pageFile(localPage);
+    // The AppShell first: it starts after the Screen's opening tag, so the Screen's place stays.
+    const shellWrite = shell ? await applyEdit({ file, loc: shell.loc, name: shell.name, ops: [op] }, label) : null;
+    if (shellWrite && !shellWrite.ok) return;
+    const screenWrite = await applyEdit({ file, loc: node.loc, name: node.name, ops: [op] }, label);
+    // A write that changed nothing records no undo step (the Screen already Alt under a Default AppShell).
+    const written = [shellWrite, screenWrite].flatMap((response) => (response?.ok && response.before !== response.after ? [response] : []));
+    if (written.length === 2) squashEdits(2, label, written[0].before, written[1].after);
   };
   return (
     <>
@@ -315,7 +325,7 @@ function ScreenSection({ frameId }: { frameId: string }) {
             fullWidth
             disabled={!admin}
             value={canvas}
-            onValueChange={(next) => writeCanvas(next as ScreenCanvas)}
+            onValueChange={(next) => void writeCanvas(next as ScreenCanvas)}
             options={CANVASES.map((item) => ({ id: item.id, label: item.label, "aria-label": `${item.label} canvas, ${item.token}` }))}
           />
         )]}
