@@ -373,6 +373,20 @@ export default function Page() {
 }
 `;
 
+/** A drawn frame on a page that imports the builder only (FW-314). */
+const drawnFramePage = (title) => `// @zen-page ${JSON.stringify({ format: 1, title })}
+import { Board, Screen } from "@zen-ds/react/builder";
+
+export default function Page() {
+  return (
+    <Board>
+      <Screen id="screen-1" title="Frame 1" device="desktop" frame x={0} y={0} width={1512} height={982}>
+      </Screen>
+    </Board>
+  );
+}
+`;
+
 /** A page whose desktop and phone Screens share a master layout and have no phone parts yet (user, 2026-10-16: the
  *  phone header drawn from the desktop's, component-usage-rules §17). */
 const phoneHeaderPage = (title) => {
@@ -2085,6 +2099,26 @@ export const rows = [
       await page.mouse.up();
       if (!dragging) throw new Error("no live size while resizing");
       return "click: no tag, no pill · ⌥ held: both · let go: hidden · resizing: live size";
+    },
+  },
+  {
+    id: "FW-314", feature: "A drawn frame made a screen takes its frame parts (user 2026-11-30: \"tạo frame không bật được các toggle này\"): its page imports the builder only, and Sidebar on writes an AppShell with its Sidebar imported from the package (was refused: \"./src/components/undefined\"); the switch reads on", wp: "user 2026-11-30", timeout: 60_000,
+    async run(ctx) {
+      const { page, text } = await seededPage(ctx, drawnFramePage, /Frame 1/);
+      const frame = await page.locator('[data-studio-frame="screen:screen-1"]').first().boundingBox();
+      await page.mouse.click(frame.x + frame.width / 2, frame.y + frame.height / 2);
+      const right = page.locator("#studio-right");
+      await right.getByRole("checkbox", { name: "This is a screen" }).click({ force: true });
+      await until(async () => !/\bframe\b(?!=)/.test((await text()).match(/<Screen[^>]*>/)?.[0] ?? ""), { message: "the frame is a screen" });
+      const sidebar = right.getByRole("switch", { name: "Sidebar" }).first();
+      await sidebar.click({ force: true });
+      await until(async () => /<AppShell\b[\s\S]*sidebar=\{<Sidebar\b/.test(await text()), { message: "an AppShell with its Sidebar written", timeout: 6000 })
+        .catch(async (error) => { throw new Error(`${error.message} · status: ${await statusText(page)}`); });
+      const code = await text();
+      const imports = /import \{ ([^}]+) \} from "@zen-ds\/react";/.exec(code)?.[1] ?? "";
+      if (!/\bAppShell\b/.test(imports) || !/\bSidebar\b/.test(imports) || /from "\.\//.test(code)) throw new Error(`imports: ${code.split("\n").filter((line) => line.startsWith("import")).join(" ⏎ ")}`);
+      await until(async () => (await sidebar.getAttribute("aria-checked")) === "true", { message: "the Sidebar switch reads on" });
+      return `frame → screen · Sidebar on: AppShell + Sidebar from @zen-ds/react · switch on`;
     },
   },
   {

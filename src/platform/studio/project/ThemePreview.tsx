@@ -433,6 +433,12 @@ const BODY_STYLES = [
   { style: "Caption/Regular", sample: "Updated 5 minutes ago" },
   { style: "Label/Small/Medium", sample: "Due soon" },
   { style: "Body/Code/Regular", sample: "INV-2026-0142" },
+  // The Button labels the Text styles table sets (user, 2026-11-30: "Chỗ này thiếu button label").
+  { style: "Button-Label/XL", sample: "Book the trip" },
+  { style: "Button-Label/L", sample: "Book the trip" },
+  { style: "Button-Label/M", sample: "Save changes" },
+  { style: "Button-Label/S", sample: "Save changes" },
+  { style: "Button-Label/XS", sample: "Add filter" },
 ] as const satisfies ReadonlyArray<{ style: TypographyStyleName; sample: string }>;
 
 /** `revision` changes with the Typography mode and the project's type settings: the sizes are read again, in an effect

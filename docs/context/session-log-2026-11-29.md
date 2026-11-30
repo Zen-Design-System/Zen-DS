@@ -327,3 +327,15 @@ Merged main fc2da450 (GO 00:36). The gate first had no recorded edits (session r
 Timeline files; the AI UI catalog was stale (8 Timeline components are `verified` once they have a contract) →
 `ai-ui:build`. **Gate `npm run qa -- --isolated --files=…` PASS**: all Figma suites (Gantt-Bar with the border), Vitest
 96/96, audit 1512/390/320 + dark + behaviour 0 errors, Studio E2E 480 works · 0 broken (B-43 on retry); sheets OK.
+
+## Component page: ChatComposer's Chat-Control at its Figma width (tier XS, Bug session)
+
+User: a screenshot of ChatComposer's component page, set Chat-Control (Desktop · Mobile): the field a thin grey sliver,
+the emoji and like icons on top of each other, "lỗi". Branch `zen/fix/studio-chat-control-board-width-20261129`, from
+main 0128ceb1.
+
+- **Cause.** `mainComponent/MainComponentFrame.tsx` Stage gives a set that fills its container a width only when its
+  root collapses under 2px (`FILL_FALLBACK` 360) or the set is listed (`FIXED_WIDTHS`). ChatComposer fills its container,
+  but its icon buttons keep its root wider than 2px, so its max-content cell squeezed the field.
+- **Fix.** `FIXED_WIDTHS["Chat-Control"]`: 390 on Mobile, 596 on Desktop, read from Figma 6182:56819 (Device=Mobile 390,
+  Device=Desktop 596; component-widths.json lists the Mobile 390).

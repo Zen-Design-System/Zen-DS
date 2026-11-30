@@ -5,6 +5,8 @@ import { dataFieldEdit } from "./data-source.mjs";
 import { SCREEN_CHROME, boardFrames, boardLayers, frameCode, freeFrameId, layerCode, newPageText, parsePage, protoCode, screenLayout, validateDialect } from "./dialect.mjs";
 import { FRAME_PARTS, screenFrameCode } from "./screen-chrome.mjs";
 import { applyOps, describeElement, sha1 } from "./jsx-source.mjs";
+import { importEdits } from "./source-helpers.mjs";
+import { parse as parseModule } from "@babel/parser";
 
 const failures = [];
 let passed = 0;
@@ -179,6 +181,23 @@ check("the mock changed, the binding stayed", [/\{ name: "Tote bag" \}/.test(dat
   check("not a part: refused", applyOps(framed, screen().loc, "Screen", [{ op: "screenFrame", prop: "children", on: true, code: "<Text>Hi</Text>" }], options(framed)).code ?? null, "invalid");
   const stack = kids(shell())[0];
   check("sent on another element: refused", applyOps(framed, stack.loc, "Stack", [{ op: "screenFrame", prop: "sidePanel", on: true }], options(framed)).code ?? null, "invalid");
+  // A drawn frame's page imports the builder only: a part switched on imports from the package, never a relative
+  // "./src/components/…" the page refuses (user 2026-11-30: "tạo frame không bật được các toggle này").
+  {
+    const drawn = ['// @zen-page {"format":1,"title":"Frame"}', 'import { Board, Screen } from "@zen-ds/react/builder";', "", "export default function Page() {", "  return (", "    <Board>", '      <Screen id="screen-1" title="Frame 1" device="desktop" x={0} y={0} width={1512} height={982}>', "      </Screen>", "    </Board>", "  );", "}", ""].join("\n");
+    const sidebar = frame(drawn, "sidebar", true);
+    check("a drawn frame's Sidebar on: written", sidebar.error ?? null, null);
+    check("its imports come from the package", [packageImport(sidebar.code ?? "").includes("AppShell"), /from "\.\//.test(sidebar.code ?? ""), validateDialect(sidebar.code ?? "", { components })], [true, false, []]);
+  }
+  // importEdits never writes "./src/components/undefined": a folder-import file refuses a name its map lacks.
+  {
+    const text = 'import { Button } from "../components/Button";\nexport const X = () => <Button />;\n';
+    const ast = parseModule(text, { sourceType: "module", plugins: ["jsx", "typescript"] });
+    const refusal = (() => { try { importEdits(ast, text, "\n", "src/platform/examples/x.tsx", ["AppShell"], []); return null; } catch (error) { return error.refusal ? "refused" : String(error); } })();
+    check("a folder-import file: a name without a folder is refused", refusal, "refused");
+    check("… a mapped one imports its folder", importEdits(ast, text, "\n", "src/platform/examples/x.tsx", ["Card"], [])[0]?.text.trim(), 'import { Card } from "../../components/Card";');
+    check("a builder page imports from the package", importEdits(ast, text, "\n", "local:p.zen.tsx", ["AppShell"], [])[0]?.text.trim(), 'import { AppShell } from "@zen-ds/react";');
+  }
   check("layouts", [screenLayout("phone"), screenLayout("desktop", "mobile"), screenLayout("tablet"), screenLayout("tablet", "desktop")], ["mobile", "desktop", "mobile", "desktop"]);
   const tablet = applyOps(framed, screen().loc, "Screen", [{ op: "setProp", name: "layout", value: { kind: "string", value: "desktop" } }], options(framed));
   check("a tablet laid out as desktop is valid", validateDialect(tablet.code ?? "", { components }), []);

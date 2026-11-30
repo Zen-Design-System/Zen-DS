@@ -69,6 +69,7 @@ export const TYPE_SCALE_LIMITS: { base: { min: number; max: number }; ratio: { m
 export function projectTypeScale(scale: TypeScale): Record<string, TypeStep>;
 export const TYPE_SCALE_STEPS: string[];
 export const TYPE_SCALE_MODES: ProjectModes["typography"][];
+export function typeStepName(token: string): string;
 export function shippedTypeScale(mode: ProjectModes["typography"]): Record<string, TypeStep>;
 export const TYPE_STEP_LIMITS: Record<keyof TypeStep, { min: number; max: number }>;
 export function projectFontsUrl(theme: ProjectTheme): string | null;

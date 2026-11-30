@@ -4,10 +4,12 @@
 // out: builder pages have no Detach, and the engine's lazy chunk stays within its budget.
 import { posix } from "./posix.mjs";
 import { EditError, walk } from "./jsx-source.mjs";
+import { LOCAL_PAGE } from "./local-page.mjs";
 
 /** One indentation level of written code (also op "wrap"'s, jsx-source.mjs). */
 export const UNIT = "  ";
 export const PACKAGE = "@zen-ds/react";
+export { LOCAL_PAGE };
 const SKIP_KEYS = new Set(["loc", "start", "end", "extra", "range", "leadingComments", "trailingComments", "innerComments", "comments", "tokens", "errors"]);
 export const FUNCTION_TYPES = new Set(["FunctionDeclaration", "FunctionExpression", "ArrowFunctionExpression", "ObjectMethod", "ClassMethod", "ClassPrivateMethod"]);
 
@@ -123,8 +125,15 @@ export function importEdits(ast, text, eol, file, needed, remove, { action = "de
   const body = ast.program.body;
   const imports = body.filter((statement) => statement.type === "ImportDeclaration");
   const valueImports = imports.filter((statement) => statement.importKind !== "type");
-  const packageStyle = valueImports.some((statement) => statement.source.value === PACKAGE) || (/^src\/templates\//.test(file ?? "") && !valueImports.some((statement) => /(^|\/)components\//.test(statement.source.value)));
-  const moduleFor = (name) => (packageStyle ? PACKAGE : relModule(file ?? "src/platform/x.tsx", COMPONENT_FOLDER[name]));
+  // A builder page imports from the package, also when it has no package import yet: a drawn frame's page holds only the
+  // builder's (user 2026-11-30: "tạo frame không bật được các toggle này", a frame part refused for "./src/components/undefined").
+  const packageStyle = valueImports.some((statement) => statement.source.value === PACKAGE) || LOCAL_PAGE.test(file ?? "") || (/^src\/templates\//.test(file ?? "") && !valueImports.some((statement) => /(^|\/)components\//.test(statement.source.value)));
+  // Never a relative "./src/components/undefined": a name without a folder here is refused, named.
+  const moduleFor = (name) => {
+    if (packageStyle) return PACKAGE;
+    if (!COMPONENT_FOLDER[name]) refuse(`<${name}> cannot be imported here: this file imports components by folder and ${name} has none in the map; add the import in the code`);
+    return relModule(file ?? "src/platform/x.tsx", COMPONENT_FOLDER[name]);
+  };
   const sourceFits = (source, name) => source === PACKAGE || new RegExp(`(^|/)components/${COMPONENT_FOLDER[name]}(/index(\\.tsx?)?)?$`).test(source);
   const bindings = new Map();
   for (const statement of imports) {

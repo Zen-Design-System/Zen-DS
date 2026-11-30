@@ -14,6 +14,19 @@ How to maintain it:
 
 ## [0.4.0] — Unreleased
 
+- Zen Studio project settings › Typography: with no uploaded font, the Fonts list's Inter row has even padding on both
+  sides (it kept empty room for a disclosure and a ⋯ menu that only uploaded fonts have).
+- Zen Studio: a drawn frame made a screen takes its frame parts (Banner, Sidebar, Top bar…): its page imports the builder
+  only, and the parts were refused for a broken relative import; they now import from @zen-ds/react.
+- Zen Studio project settings: the preview's frame view has the editor's frame corner (Corner-Radius/Large of the Studio
+  chrome), whatever radius mode the project picks.
+- Zen Studio project settings › Typography: the Text styles table, the theme preview and the letter-spacing nudge include
+  the Button labels (XL, L, M, S, XS), as the Figma plugin's type scale writes them; the nudge has a Button group.
+- Zen Studio: ChatComposer's Chat-Control set on its component page draws each variant at its Figma width (Mobile
+  390, Desktop 596), not squeezed to a sliver with its icons on top of each other.
+- Zen Studio component pages: 17 more sets draw at their Figma width instead of squeezed (Slider Field, File Upload,
+  Accordion, Text Area, Autocomplete, Heading field, Calendar, Schedule and Timeline sets), found by a scan of every
+  board.
 - QA gate: `npm run qa` runs `icons:check` on every run (under a second). Before, only CI caught a file that names
   built-in icons without the core import.
 - Timeline re-synced with Figma: a Gantt task bar's title now starts after its 2px colour rule (10px, was 8), a group

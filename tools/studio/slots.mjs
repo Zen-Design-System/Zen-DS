@@ -76,6 +76,7 @@ import { parseExpression } from "@babel/parser";
 import { CHROME_MARK, EditError, applyEdits, changedRange, chromeFunctions, collapseJsxText, describeAttr, describeAttrsIn, findElement, formatAttr, insideAny, isAnnotatedFile, jsxName, parseLoc, parseSource, sha1, snippetLiterals, staticString, walk } from "./jsx-source.mjs";
 import { isPlaygroundFile } from "./shared-code.mjs";
 import { UNIT, pathTo, piece } from "./source-helpers.mjs";
+import { LOCAL_PAGE } from "./local-page.mjs";
 import { childRefusal, groupPlan, holdsElements, ungroupPlan, inScreenContent, manyPlan, moveToPlan, pasteCodePlan, pxOf, replacePlan } from "./arrange.mjs";
 import { ITEM_OPS, itemPlan } from "./items.mjs";
 import { PageVarsError, declareVarsEdit } from "./proto-vars-edit.mjs";
@@ -120,8 +121,8 @@ export function isSlotFile(rel) {
   return typeof rel === "string" && !rel.includes("?") && (/^src\/platform\/examples\/pages\/[^/]+\.tsx$/.test(rel) || /^src\/platform\/examples\/pages\/[^/]+\/[^/]+\.example\.tsx$/.test(rel) || /^src\/templates\/.+\.tsx$/.test(rel) || LOCAL_PAGE.test(rel));
 }
 
-/** A builder page kept in the browser (Studio builder GĐ2): "local:<id>.zen.tsx". */
-export const LOCAL_PAGE = /^local:[a-z0-9][a-z0-9-]*\.zen\.tsx$/;
+/** A builder page kept in the browser (Studio builder GĐ2): "local:<id>.zen.tsx" (local-page.mjs; importEdits reads it too). */
+export { LOCAL_PAGE };
 
 /**
  * Shared code (plan WP-B2): an annotated file that examples use but that is neither an example page, a template nor a
