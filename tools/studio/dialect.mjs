@@ -33,6 +33,8 @@ export const PAGE_DEVICES = ["phone", "tablet", "desktop"];
 export const SCREEN_STATES = ["empty", "loading", "error"];
 const SCREEN_STATE = /^[a-z][a-z0-9]*(-[a-z0-9]+)*$/;
 export const SCREEN_CANVASES = ["default", "alt", "flat"];
+/** A Screen's corner on the canvas (`radius`, user 2026-11-30): the Corner-Radius steps; none (no prop) is square. */
+export const SCREEN_RADII = ["none", "2xs", "xs", "sm", "md", "lg", "xl", "2xl", "3xl", "full"];
 /** A Screen's drawn size (props `width`, `height`, world px); the max is the frame width's (board/frameLayout.ts). */
 export const FRAME_SIZE = { min: 100, max: 4096 };
 /** A frame's place on the board (props `x`, `y`, world px from the board's origin): far enough for any canvas. */
@@ -616,6 +618,8 @@ export function parsePage(text, { components } = {}) {
         }
         const canvas = child.props.canvas;
         if (canvas && !(canvas.kind === "literal" && SCREEN_CANVASES.includes(canvas.value))) errors.push({ line: Number(child.loc.split(":")[0]), column: 0, message: `canvas is ${SCREEN_CANVASES.join(", ")}` });
+        const radius = child.props.radius;
+        if (radius && !(radius.kind === "literal" && SCREEN_RADII.includes(radius.value))) errors.push({ line: Number(child.loc.split(":")[0]), column: 0, message: `radius is ${SCREEN_RADII.join(", ")} (the frame's corner on the canvas)` });
         const state = child.props.state;
         if (state && !(state.kind === "literal" && typeof state.value === "string" && SCREEN_STATE.test(state.value))) errors.push({ line: Number(child.loc.split(":")[0]), column: 0, message: `state is a lowercase name (${SCREEN_STATES.join(", ")}, filtered…; no state = the default)` });
         number("width", FRAME_SIZE.min, FRAME_SIZE.max);

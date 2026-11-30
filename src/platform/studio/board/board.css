@@ -139,7 +139,8 @@
   box-sizing: border-box;
   width: var(--studio-frame-width, 640px);
   flex: 0 0 auto;
-  border-radius: var(--zen-corner-radius-large, 16px);
+  /* A Screen of a page you made sets its own (--studio-frame-radius: its `radius`, square by default, StudioFrame). */
+  border-radius: var(--studio-frame-radius, var(--zen-corner-radius-large, 16px));
   background: var(--zen-color-background-surface-default, #fff);
   /* The 1px Pale border stays one screen pixel at every zoom. */
   box-shadow: 0 0 0 calc(1px / var(--studio-zoom, 1)) var(--zen-color-border-neutral-pale-default, rgb(1 1 1 / 6%));

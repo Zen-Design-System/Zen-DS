@@ -233,12 +233,12 @@ button.studio-project-setup__font-row:focus-visible { outline: none; box-shadow:
 
 .studio-theme-preview { display: grid; max-width: 1280px; gap: var(--zen-spacing-gap-medium, 16px); margin-inline: auto; }
 .studio-theme-preview__tabs { display: flex; justify-content: center; }
-/* The frame view takes the editor's frame corner (board.css .studio-frame: Corner-Radius/Large of the Studio chrome),
-   read here, outside the project's ZenProvider whose radius mode would give its own (user 2026-11-30: "phần frame view
-   không bo góc đồng bộ như trong editor"). */
-.studio-theme-preview__columns { --studio-preview-frame-radius: var(--zen-corner-radius-large, 16px); display: grid; grid-template-columns: repeat(var(--studio-preview-columns, 1), minmax(0, 1fr)); gap: var(--zen-spacing-gap-large, 24px); }
+/* The frame view takes the editor's Screen corner (user 2026-11-30: "phần frame view không bo góc đồng bộ như trong
+   editor"): square, a Screen's default on the canvas (BuilderBoard.tsx, its `radius`; "an toàn là để mặc định là bo góc
+   =0"), set here, outside the project's ZenProvider whose radius mode would give its own. */
+.studio-theme-preview__columns { --studio-preview-frame-radius: 0; display: grid; grid-template-columns: repeat(var(--studio-preview-columns, 1), minmax(0, 1fr)); gap: var(--zen-spacing-gap-large, 24px); }
 .studio-theme-preview__columns[data-columns="2"] { --studio-preview-columns: 2; }
-.studio-theme-preview__column { display: grid; min-width: 0; align-content: start; gap: var(--zen-spacing-gap-small, 12px); padding: var(--zen-spacing-padding-large, 20px); border-radius: var(--studio-preview-frame-radius, 16px); box-shadow: inset 0 0 0 1px var(--zen-color-border-neutral-pale-default); }
+.studio-theme-preview__column { display: grid; min-width: 0; align-content: start; gap: var(--zen-spacing-gap-small, 12px); padding: var(--zen-spacing-padding-large, 20px); border-radius: var(--studio-preview-frame-radius, 0); box-shadow: inset 0 0 0 1px var(--zen-color-border-neutral-pale-default); }
 .studio-theme-preview__sectors { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--zen-spacing-gap-xsmall, 8px); margin: 0; padding: 0; list-style: none; }
 .studio-theme-preview__sectors > li { display: grid; justify-items: center; gap: var(--zen-spacing-gap-2-xsmall, 4px); }
 .studio-theme-preview__sector { display: block; width: 100%; height: 40px; border-radius: var(--zen-corner-radius-small, 8px); }

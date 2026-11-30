@@ -31,6 +31,8 @@ import { SectionPanel } from "../builder/SectionPanel";
 import { SlicePanel } from "../builder/SlicePanel";
 import { InspectorFields, InspectorRow, InspectorSection } from "./Section";
 import { RowSelectField } from "./rowFields";
+import { ScaleField } from "./controls/ScaleField";
+import { RADIUS_STEPS } from "../appearance/appearanceModel";
 import { frameFillOptions, surfacePalette } from "./palettes";
 import { SwatchControl } from "./PropField";
 import { SlotHost, useSlotFilled } from "./SlotHost";
@@ -200,6 +202,15 @@ function ScreenSection({ frameId }: { frameId: string }) {
     const op = next ? { op: "setProp" as const, name: "modes", value: { kind: "expression" as const, code: modeCode(next) } } : { op: "removeProp" as const, name: "modes" };
     void applyEdit({ file: pageFile(localPage), loc: node.loc, name: node.name, ops: [op] }, `Screen ${label}`);
   };
+  // The frame's corner, on the canvas only (user 2026-11-30: "cho phép chỉnh bo góc (chỉ về mặt hiển thị trên canvas)"):
+  // a Corner-Radius step as the Screen's `radius`; None, the default, is no prop and a square frame, as Figma's ("an toàn
+  // là để mặc định là bo góc =0").
+  const radius = literal(node, "radius") as string | undefined;
+  const writeRadius = (next: string) => {
+    if (next === (radius ?? "none")) return;
+    const op = next === "none" ? { op: "removeProp" as const, name: "radius" } : { op: "setProp" as const, name: "radius", value: { kind: "string" as const, value: next } };
+    void applyEdit({ file: pageFile(localPage), loc: node.loc, name: node.name, ops: [op] }, `Frame corner radius → ${next}`);
+  };
   // A drawn frame's Fill (user 2026-11-11: "các màu background đều được phép đổ … nếu nó là Screen thì mới giới hạn"):
   // any Color/Background token, as a Box's (inspector/palettes.ts surfacePalette); None leaves the Canvas.
   const writeSurface = (next: string) => {
@@ -330,6 +341,27 @@ function ScreenSection({ frameId }: { frameId: string }) {
           />
         )]}
       />}
+      <InspectorFields
+        name="radius"
+        labels={["Corner radius"]}
+        code="Screen radius"
+        // One field in the first column, as Appearance's Corner radius beside no Opacity.
+        fields={[(
+          <ScaleField
+            key="radius"
+            label="Corner radius"
+            prop="radius"
+            scale="radius"
+            options={[...RADIUS_STEPS]}
+            value={radius}
+            fallback="none"
+            disabled={!admin}
+            leading="icon-maximize-02-line"
+            onSet={writeRadius}
+            onReset={radius !== undefined ? () => writeRadius("none") : undefined}
+          />
+        ), null]}
+      />
     </InspectorSection>
     {plain ? null : <BreakpointSection frameId={frameId} node={node} tree={tree} />}
     </>

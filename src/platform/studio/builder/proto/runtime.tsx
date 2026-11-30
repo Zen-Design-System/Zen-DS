@@ -182,6 +182,10 @@ type ScreenProps = HTMLAttributes<HTMLDivElement> & {
   /** A plain frame (Figma's frame, user 2026-11-07): the Frame tool's, on desktop, no device of its own; the Studio's
    *  panels leave out what only a device's screen has. Nothing on the screen. */
   frame?: boolean;
+  /** The frame's corner on the canvas (user 2026-11-30: "cho phép chỉnh bo góc (chỉ về mặt hiển thị trên canvas)"): a
+   *  Corner-Radius step, none (square, as a Figma frame) by default. The board reads it (render/frames.ts); nothing on
+   *  the screen, in Present or Play. */
+  radius?: string;
 };
 
 /** The widths desktop Screens render at, from one observer for all of them (a page holds many Screens). */
@@ -292,7 +296,7 @@ function withScrollLink(topNavigation: ReactNode, scrollRef: RefObject<HTMLEleme
   return cloneElement(topNavigation as ReactElement<{ scrollRef?: RefObject<HTMLElement | null> }>, { scrollRef });
 }
 
-export function Screen({ id, title, device: drawnDevice = "desktop", layout, canvas = "default", surface, state, sidebar, header, topNavigation, bottomNavigation, children, style, x: _x, y: _y, width, height, modes, versionOf: _versionOf, frame: _frame, ...rest }: ScreenProps) {
+export function Screen({ id, title, device: drawnDevice = "desktop", layout, canvas = "default", surface, state, sidebar, header, topNavigation, bottomNavigation, children, style, x: _x, y: _y, width, height, modes, versionOf: _versionOf, frame: _frame, radius: _radius, ...rest }: ScreenProps) {
   const rootRef = useRef<HTMLDivElement>(null);
   const presentScroll = usePresentScroller(rootRef);
   useAbsoluteOverflow(rootRef, Boolean(presentScroll));

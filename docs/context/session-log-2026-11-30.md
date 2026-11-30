@@ -92,3 +92,19 @@ half its Figma FIXED width (component-widths.json).
     the Screen's keeps no AppShell alive when its last part goes.
 - **Tests.** builder selftest 110 (3 new canvas cases). Studio E2E FW-315 (new): a desktop page, Alt → both props, the
   AppShell paints Canvas/Alt, the field reads Alt, one Undo takes both back.
+
+## Screen › Corner radius on the canvas (user: "cho phép chỉnh bo góc (chỉ về mặt hiển thị trên canvas) của Screen Page", "an toàn là để mặc định là bo góc =0")
+
+- **What.** A Screen's `radius` (dialect `SCREEN_RADII`: the Corner-Radius steps) is read by the board only:
+  - `render/frames.ts` carries it on the screen frame;
+  - `BuilderBoard.tsx` passes `radiusValue(radius ?? "none")` to `StudioFrame`, which sets `--studio-frame-radius`;
+  - `board.css` reads it, else Corner-Radius/Large for the other frames (examples, overlays).
+  - Screens are square by default.
+- The runtime Screen drops the prop, so the app code, Present and Play do not change. Figma push lists it among the
+  Screen's board props (no "not pushed" note).
+- `FramePanel.tsx`: a Corner radius field (ScaleField, RADIUS_STEPS) in the Screen section for plain frames and device
+  Screens. None removes the prop.
+- Theme preview frame view: square (`--studio-preview-frame-radius: 0`), kept in step with the editor's default (11-30
+  morning: "đồng bộ như trong editor").
+- **Tests.** builder selftest 112 (radius valid, other value refused). Studio E2E FW-316 (new): square by default →
+  Large → None.

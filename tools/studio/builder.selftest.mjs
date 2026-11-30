@@ -196,6 +196,10 @@ check("the mock changed, the binding stayed", [/\{ name: "Tote bag" \}/.test(dat
     check("a Default Screen's new AppShell has no canvas", "canvas" in (shell(sidebar.code ?? "")?.props ?? {}), false);
     const altOff = frame(altOn.code ?? "", "sidebar", false).code ?? "";
     check("its last part off: the AppShell goes, the Screen stays Alt", [shell(altOff) === null, screen(altOff).props.canvas ?? null], [true, { kind: "literal", value: "alt" }]);
+    // A Screen's corner on the canvas (user 2026-11-30): a Corner-Radius step; anything else is refused.
+    const rounded = drawn.replace('device="desktop"', 'device="desktop" radius="lg"');
+    check("a Screen's radius on a Corner-Radius step is valid", validateDialect(rounded, { components }), []);
+    check("… another value is refused", validateDialect(drawn.replace('device="desktop"', 'device="desktop" radius="huge"'), { components }).map((error) => error.message), ["radius is none, 2xs, xs, sm, md, lg, xl, 2xl, 3xl, full (the frame's corner on the canvas)"]);
   }
   // importEdits never writes "./src/components/undefined": a folder-import file refuses a name its map lacks.
   {
