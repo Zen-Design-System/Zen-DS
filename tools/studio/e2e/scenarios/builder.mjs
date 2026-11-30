@@ -2122,7 +2122,7 @@ export const rows = [
     },
   },
   {
-    id: "FW-315", feature: "Screen › Canvas on a Screen with its AppShell (user 2026-11-30: \"đổi màu nền sang ALT nó không đổi\"): Alt writes canvas=\"alt\" on the AppShell and the Screen in one undo step, and the AppShell paints Canvas/Alt; one Undo takes both back", wp: "user 2026-11-30", timeout: 60_000,
+    id: "FW-315", feature: "Screen › Canvas on a Screen with its AppShell (user 2026-11-30: \"đổi màu nền sang ALT nó không đổi\"): Alt writes canvas=\"alt\" on the AppShell and the Screen in one undo step, and the AppShell paints Canvas/Alt; Default takes both away; one Undo takes both back", wp: "user 2026-11-30", timeout: 60_000,
     async run(ctx) {
       const { page, id } = await newPage(ctx, { device: "desktop" });
       const shellPaint = () => page.locator('[data-studio-frame="screen:screen-1"] .zen-app-shell').first().evaluate((el) => getComputedStyle(el).backgroundColor);
@@ -2139,10 +2139,17 @@ export const rows = [
       const alt = await page.evaluate(() => { const probe = document.createElement("div"); probe.style.background = "var(--zen-color-background-canvas-alt)"; document.querySelector(".studio-builder-screen")?.append(probe); const value = getComputedStyle(probe).backgroundColor; probe.remove(); return value; });
       await until(async () => (await shellPaint()) === alt, { message: `the AppShell painted Canvas/Alt (${alt})` });
       await until(async () => (await page.locator("#studio-right").getByRole("button", { name: /^Alt canvas,/ }).getAttribute("aria-pressed")) === "true", { message: "the field reads Alt" });
+      // Back to Default: both props go, the AppShell paints Canvas/Default again.
+      await page.locator("#studio-right").getByRole("button", { name: /^Default canvas,/ }).click();
+      await until(async () => (await pageText(page, id)) === before, { message: "Default takes both props away", timeout: 6000 });
+      await until(async () => (await shellPaint()) === paint, { message: "the AppShell back on Canvas/Default" });
+      // Alt again, then one Undo takes both back.
+      await page.locator("#studio-right").getByRole("button", { name: /^Alt canvas,/ }).click();
+      await until(async () => both(await pageText(page, id)), { message: "Alt written again", timeout: 6000 });
       await page.getByRole("button", { name: "Undo", exact: true }).first().click();
       await until(async () => (await pageText(page, id)) === before, { message: "one Undo takes both back", timeout: 6000 });
       await until(async () => (await shellPaint()) === paint, { message: "the AppShell back on its canvas" });
-      return `AppShell ${paint} → ${alt} → ${paint} (one Undo)`;
+      return `AppShell ${paint} → Alt ${alt} → Default → Alt → one Undo: ${paint}`;
     },
   },
   {
