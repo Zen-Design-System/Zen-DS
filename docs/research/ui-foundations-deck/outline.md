@@ -1,6 +1,6 @@
 # UI Foundations — curriculum outline (approved 2026-10-12, + DesignOps and AI workflow)
 
-The content source for the deck in Figma and for the HTML slides later. 5 parts, 17 lessons, 116 pages; page 1 is the
+The content source for the deck in Figma and for the HTML slides later. 5 parts, 17 lessons, 141 pages (Lesson 10 expanded to 30 pages on 2026-11-30); page 1 is the
 cover, page 2 the contents. Headlines are the English slide titles; "Ý chính · Minh hoạ" is the key point and the
 illustration (Zen DS components and tokens). Written in Vietnamese, as agreed with the user.
 
@@ -119,106 +119,131 @@ Trang 10 là trang mở Phần 2.
 | 60 | Jakob’s law | Người dùng quen sản phẩm khác, giữ quy ước |
 | 61 | Exercise: Platform check | Rà vùng chạm và điều hướng |
 
-## Phần 3 · Systems (tr. 62–94)
+## Phần 3 · Systems (tr. 62–119)
 Trang 62 là trang mở Phần 3.
 
-**Lesson 10 · Atomic design** (tr. 63–67). Dự án: phân rã 1 màn theo 5 cấp.
+**Lesson 10 · Atomic design** (tr. 63–92). Dự án: phân rã 1 màn theo 5 cấp, dựng 3 atom, 2 molecule và 1 organism. Ví dụ xuyên suốt: trang chủ một app đặt cà phê. Dàn ý chi tiết kèm sơ đồ: doc “Lesson 10 · Atomic design · Dàn ý 30 slide”.
 
 | Tr. | Headline | Ý chính · Minh hoạ |
 |---|---|---|
-| 63 | Build interfaces like LEGO | Mở bài |
-| 64 | Brad Frost’s five levels | Atoms → Pages (blog 2013, sách 2016) · sơ đồ lồng nhau |
-| 65 | Atomic, the Zen way | Icon/Badge → Text Field → Dialog, Top Nav · component Zen theo cấp |
-| 66 | A mental model, not a pipeline | Đi qua lại giữa các cấp · vòng lặp |
-| 67 | Exercise: Break a screen down | Tách 1 màn hình thành 5 cấp |
+| 63 | Build interfaces like LEGO | Mở bài: mục tiêu, phần việc dự án · các khối ghép thành một màn |
+| 64 | One product, too many buttons | Thiết kế từng trang sinh nhiều biến thể cho cùng một việc · inventory mẫu: “Mua”, “Đặt hàng”, “Thêm vào giỏ” lệch nhau |
+| 65 | Design systems, not pages | “We’re not designing pages, we’re designing systems of components” (Stephen Hay, Frost dẫn trong sách) · một bộ component lắp ra 3 trang |
+| 66 | Where the idea comes from | Brad Frost: blog “Atomic Web Design” (2013), sách *Atomic Design* (2016); hình ảnh hoá học · dòng thời gian |
+| 67 | Five stages at a glance | Atoms → Molecules → Organisms → Templates → Pages · sơ đồ 5 khối lồng nhau |
+| 68 | Atoms: the smallest useful parts | Nhỏ nhất mà còn chức năng · ví dụ gốc: label, ô nhập, nút |
+| 69 | Atoms in the coffee app | Nút “Thêm vào giỏ”, icon tim, badge “Mới”, giá “45.000 ₫”, ảnh đồ uống, avatar |
+| 70 | Atoms carry their states | Cỡ, cấp, trạng thái · Button Zen: XLarge đến XSmall, Primary, Accent, Secondary, Tertiary… |
+| 71 | Below atoms: design tokens | Màu, spacing, bo góc, chữ; atom chỉ dùng token (Lesson 13) · `--zen-*` → Button |
+| 72 | Molecules: atoms working as one | Nhóm atom cùng làm một việc · ví dụ gốc: label + ô nhập + nút = form tìm kiếm |
+| 73 | Molecules in the coffee app | Thanh tìm kiếm, bộ chọn số lượng (− 1 +), dòng giá, dòng đánh giá |
+| 74 | Molecules in Zen DS | Input, Search, List Item, Breadcrumbs, Pagination, Inline Message |
+| 75 | One molecule, one job | Một việc, dùng lại nhiều nơi · thanh tìm kiếm ở header, trang kết quả, trạng thái rỗng |
+| 76 | Organisms: sections of an interface | Một khu vực riêng · ví dụ gốc: header = logo + điều hướng chính + form tìm kiếm |
+| 77 | Organisms in the coffee app | Header, thẻ sản phẩm, lưới sản phẩm, thanh tab dưới, tóm tắt giỏ hàng |
+| 78 | Organisms in Zen DS | Top Navigation, Sidebar, Bottom Navigation, Dialog, Table, Empty State, Uploader |
+| 79 | Molecule or organism? | Có chứa molecule khác không? Có đứng riêng thành khu vực không? Cả đội thống nhất một cách gọi · thẻ sản phẩm giữa hai cột |
+| 80 | Templates: the skeleton | Bố cục và cấu trúc nội dung, chưa phải nội dung cuối · template trang chủ với nội dung giả |
+| 81 | Pages: real content, real test | Bản cụ thể của template với nội dung thật, nơi kiểm tra hệ thống · trang chủ thật cạnh template Mobile List của Zen |
+| 82 | Pages expose edge cases | Lỗi ở page quay về sửa atom, molecule · tên món dài, hết hàng, giỏ trống, mạng chậm |
+| 83 | A mental model, not a pipeline | Không tuyến tính, đi qua lại giữa các cấp · vòng 5 cấp hai chiều |
+| 84 | The part and the whole | Sửa một atom, mọi nơi đổi theo · trước và sau khi đổi bo góc Button |
+| 85 | Name for the people who use it | Không bắt buộc gọi Atoms, Molecules; cốt lõi là ghép nhỏ thành lớn · cây Zen (Primitives → Foundations → Library) cạnh cây 5 cấp |
+| 86 | Atomic in Figma | Variant, property, instance lồng, instance swap, frame auto layout · panel của Input Zen |
+| 87 | Atomic in code | `SearchBar` ghép `Input` và `Button`; Zen: `src/components` · code và cây thư mục |
+| 88 | Interface inventory | Chụp và gom mọi thành phần UI theo loại, tìm chỗ trùng (chương 4 sách) · bảng inventory app cà phê |
+| 89 | Worked example: one screen, five levels | Tách trọn trang chủ app cà phê · ảnh màn hình có chú thích theo cấp |
+| 90 | Common mistakes | Chia quá nhỏ, molecule ôm nhiều việc, organism gắn cứng nội dung, nhầm template với page, tranh luận về tên · 5 cặp nên/không nên |
+| 91 | Is it ready to reuse? | Tên rõ, đủ variant và state, chỉ dùng token, auto layout, ghi chú cách dùng · checklist |
+| 92 | Exercise: Break a screen down | Inventory 1 màn của dự án, xếp 5 cấp, dựng 3 atom + 2 molecule + 1 organism trong Figma |
 
-**Lesson 11 · Figma for systems** (bài mới, tr. 68–73). Dự án: 5 component đầu tiên.
-
-| Tr. | Headline | Ý chính · Minh hoạ |
-|---|---|---|
-| 68 | Components, variants, variables | Mở bài |
-| 69 | One main, many instances | Sửa một nơi, cập nhật mọi nơi · main → instance |
-| 70 | Variants and properties | Size, state, level, boolean, text, swap · lưới biến thể Button Zen |
-| 71 | Variables and modes | Light/dark, brand, density · bảng biến |
-| 72 | Publish a library | Publish, update, Dev Mode, Code Connect · sơ đồ |
-| 73 | Exercise: Your first five components | Button, Input, Checkbox, Badge, Card |
-
-**Lesson 12 · UI elements & patterns** (tr. 74–80). Dự án: ≥10 component và 3 pattern.
-
-| Tr. | Headline | Ý chính · Minh hoạ |
-|---|---|---|
-| 74 | From buttons to patterns | Mở bài |
-| 75 | Four families of components | Input, navigation, information, container · lưới component Zen |
-| 76 | Every component has states | Default → error/loading · các state của Button, Text Field |
-| 77 | Pattern: forms | Label trên field, lỗi dưới field, một cột · form Zen |
-| 78 | Pattern: empty, error, loading | Empty State, Skeleton, Inline Message |
-| 79 | Pattern: feedback | Toast, inline, dialog: khi nào dùng cái nào |
-| 80 | Exercise: Library + three patterns | |
-
-**Lesson 13 · Design tokens** (tr. 81–86). Dự án: token màu, spacing, radius.
-
-| Tr. | Headline | Ý chính · Minh hoạ |
-|---|---|---|
-| 81 | One language for design and code | Mở bài |
-| 82 | What is a token? | Giá trị mang tên, chuẩn W3C DTCG · hex → token → Button |
-| 83 | Four tiers | Primitive → Base (brand) → Semantic (mode) → Component (theme) · chuỗi token Zen |
-| 84 | Name it like a sentence | category-property-role-variant-state · giải phẫu tên token |
-| 85 | From Figma to code | Variables → JSON → CSS `--zen-*`, SwiftUI, Flutter · pipeline |
-| 86 | Exercise: Tokenise your foundations | |
-
-**Lesson 14 · Design systems** (tr. 87–94). Dự án: lắp ráp một design system mini.
+**Lesson 11 · Figma for systems** (bài mới, tr. 93–98). Dự án: 5 component đầu tiên.
 
 | Tr. | Headline | Ý chính · Minh hoạ |
 |---|---|---|
-| 87 | A product that serves products | Mở bài |
-| 88 | Style guide, UI kit, pattern library, design system | Vòng lồng nhau |
-| 89 | Anatomy of a design system file | Primitives → Foundations → Library |
-| 90 | Retrofit or greenfield? Build or borrow? | MUI/Ant, Headless, tự xây · thẻ ưu/nhược |
-| 91 | Six steps to build one | Audit → … → Maintain · Stepper |
-| 92 | Docs and governance | Do/don't, props, a11y, changelog · trang tài liệu mẫu |
-| 93 | Learn from the best | Material 3, Fluent 2, Carbon, Polaris, Atlassian, Zen DS |
-| 94 | Exercise: Assemble your mini system | |
+| 93 | Components, variants, variables | Mở bài |
+| 94 | One main, many instances | Sửa một nơi, cập nhật mọi nơi · main → instance |
+| 95 | Variants and properties | Size, state, level, boolean, text, swap · lưới biến thể Button Zen |
+| 96 | Variables and modes | Light/dark, brand, density · bảng biến |
+| 97 | Publish a library | Publish, update, Dev Mode, Code Connect · sơ đồ |
+| 98 | Exercise: Your first five components | Button, Input, Checkbox, Badge, Card |
 
-## Phần 4 · Workflow (tr. 95–110)
-Trang 95 là trang mở Phần 4. Hai bài này đặt sau Systems vì hai lý do. Phải có nền tảng mới đánh giá được đầu ra của AI, và phải có design system thì AI mới có cái để đọc.
-
-**Lesson 15 · DesignOps** (bài mới, tr. 96–103). Mục tiêu: hiểu DesignOps là gì; tổ chức file, handoff, nghi thức review; phát hành thay đổi và đo tác động. Dự án: playbook của nhóm.
+**Lesson 12 · UI elements & patterns** (tr. 99–105). Dự án: ≥10 component và 3 pattern.
 
 | Tr. | Headline | Ý chính · Minh hoạ |
 |---|---|---|
-| 96 | The work around the work | Mở bài · bàn làm việc: file, lịch, checklist |
-| 97 | What is DesignOps? | Điều phối con người, quy trình và tay nghề để giá trị thiết kế lớn lên cùng đội (NN/g, 2019; Merholz & Skinner, *Org Design for Design Orgs*, 2016). 3 vùng: làm cùng nhau, làm xong việc, tạo tác động · sơ đồ 3 vùng |
-| 98 | One file structure for everyone | Trang bìa, trang theo trạng thái (WIP, Ready for dev, Archive), quy ước đặt tên frame và layer · cây file Figma mẫu |
-| 99 | Handoff without the pain | Dev Mode, trạng thái Ready for dev, annotation, Code Connect, token · màn hình có chú thích đo |
-| 100 | Rituals: critique, review, design QA | Critique trong nhóm, review với PO và dev, QA trên bản build trước khi phát hành · lịch một tuần |
-| 101 | Ship changes safely | Branch → review → merge → changelog → thông báo; semver cho thư viện · dòng thời gian phát hành (Badge phiên bản) |
-| 102 | Measure what design changes | HEART của Google (Rodden và cộng sự, 2010), mức dùng design system, design debt · dashboard (Progress, Badge) |
-| 103 | Exercise: Write your team playbook | File mẫu + checklist handoff + changelog đầu tiên |
+| 99 | From buttons to patterns | Mở bài |
+| 100 | Four families of components | Input, navigation, information, container · lưới component Zen |
+| 101 | Every component has states | Default → error/loading · các state của Button, Text Field |
+| 102 | Pattern: forms | Label trên field, lỗi dưới field, một cột · form Zen |
+| 103 | Pattern: empty, error, loading | Empty State, Skeleton, Inline Message |
+| 104 | Pattern: feedback | Toast, inline, dialog: khi nào dùng cái nào |
+| 105 | Exercise: Library + three patterns | |
 
-**Lesson 16 · AI workflow for UI design** (bài mới, tr. 104–110). Mục tiêu: biết AI giúp ở bước nào, viết prompt như một brief, dùng AI để làm prototype, nối AI với design system, kiểm tra đầu ra. Dự án: một luồng làm cùng AI, có nhật ký prompt.
+**Lesson 13 · Design tokens** (tr. 106–111). Dự án: token màu, spacing, radius.
 
 | Tr. | Headline | Ý chính · Minh hoạ |
 |---|---|---|
-| 104 | AI is a teammate, not the designer | Mở bài |
-| 105 | Where AI fits in the process | Tổng hợp research, ý tưởng, nội dung, prototype, code, QA · double diamond (Lesson 03) đánh dấu các điểm dùng AI |
-| 106 | Prompt like a design brief | Vai trò, bối cảnh, ràng buộc, ví dụ, định dạng đầu ra · giải phẫu một prompt |
-| 107 | From prompt to prototype | Figma Make, First Draft, công cụ prompt-to-app: dùng để khám phá, không phải bản cuối · 3 phương án sinh ra, 1 được chọn |
-| 108 | Give AI your design system | MCP (chuẩn mở, Anthropic công bố năm 2024), Figma MCP server, Code Connect. Zen DS có MCP server, `AGENTS.md` và guideline máy đọc được · sơ đồ AI ↔ MCP ↔ Figma và code |
-| 109 | Check everything AI makes | Thông tin bịa, a11y và contrast, “AI look” na ná nhau, bản quyền hình ảnh, không dán dữ liệu cá nhân của người dùng · checklist (Checkbox) + harness Zen |
-| 110 | Exercise: One flow with AI | Nhật ký prompt, bản trước/sau, phần đã sửa và lý do |
+| 106 | One language for design and code | Mở bài |
+| 107 | What is a token? | Giá trị mang tên, chuẩn W3C DTCG · hex → token → Button |
+| 108 | Four tiers | Primitive → Base (brand) → Semantic (mode) → Component (theme) · chuỗi token Zen |
+| 109 | Name it like a sentence | category-property-role-variant-state · giải phẫu tên token |
+| 110 | From Figma to code | Variables → JSON → CSS `--zen-*`, SwiftUI, Flutter · pipeline |
+| 111 | Exercise: Tokenise your foundations | |
 
-## Phần 5 · Project (tr. 111–116)
-Trang 111 là trang mở Phần 5.
+**Lesson 14 · Design systems** (tr. 112–119). Dự án: lắp ráp một design system mini.
+
+| Tr. | Headline | Ý chính · Minh hoạ |
+|---|---|---|
+| 112 | A product that serves products | Mở bài |
+| 113 | Style guide, UI kit, pattern library, design system | Vòng lồng nhau |
+| 114 | Anatomy of a design system file | Primitives → Foundations → Library |
+| 115 | Retrofit or greenfield? Build or borrow? | MUI/Ant, Headless, tự xây · thẻ ưu/nhược |
+| 116 | Six steps to build one | Audit → … → Maintain · Stepper |
+| 117 | Docs and governance | Do/don't, props, a11y, changelog · trang tài liệu mẫu |
+| 118 | Learn from the best | Material 3, Fluent 2, Carbon, Polaris, Atlassian, Zen DS |
+| 119 | Exercise: Assemble your mini system | |
+
+## Phần 4 · Workflow (tr. 120–135)
+Trang 120 là trang mở Phần 4. Hai bài này đặt sau Systems vì hai lý do. Phải có nền tảng mới đánh giá được đầu ra của AI, và phải có design system thì AI mới có cái để đọc.
+
+**Lesson 15 · DesignOps** (bài mới, tr. 121–128). Mục tiêu: hiểu DesignOps là gì; tổ chức file, handoff, nghi thức review; phát hành thay đổi và đo tác động. Dự án: playbook của nhóm.
+
+| Tr. | Headline | Ý chính · Minh hoạ |
+|---|---|---|
+| 121 | The work around the work | Mở bài · bàn làm việc: file, lịch, checklist |
+| 122 | What is DesignOps? | Điều phối con người, quy trình và tay nghề để giá trị thiết kế lớn lên cùng đội (NN/g, 2019; Merholz & Skinner, *Org Design for Design Orgs*, 2016). 3 vùng: làm cùng nhau, làm xong việc, tạo tác động · sơ đồ 3 vùng |
+| 123 | One file structure for everyone | Trang bìa, trang theo trạng thái (WIP, Ready for dev, Archive), quy ước đặt tên frame và layer · cây file Figma mẫu |
+| 124 | Handoff without the pain | Dev Mode, trạng thái Ready for dev, annotation, Code Connect, token · màn hình có chú thích đo |
+| 125 | Rituals: critique, review, design QA | Critique trong nhóm, review với PO và dev, QA trên bản build trước khi phát hành · lịch một tuần |
+| 126 | Ship changes safely | Branch → review → merge → changelog → thông báo; semver cho thư viện · dòng thời gian phát hành (Badge phiên bản) |
+| 127 | Measure what design changes | HEART của Google (Rodden và cộng sự, 2010), mức dùng design system, design debt · dashboard (Progress, Badge) |
+| 128 | Exercise: Write your team playbook | File mẫu + checklist handoff + changelog đầu tiên |
+
+**Lesson 16 · AI workflow for UI design** (bài mới, tr. 129–135). Mục tiêu: biết AI giúp ở bước nào, viết prompt như một brief, dùng AI để làm prototype, nối AI với design system, kiểm tra đầu ra. Dự án: một luồng làm cùng AI, có nhật ký prompt.
+
+| Tr. | Headline | Ý chính · Minh hoạ |
+|---|---|---|
+| 129 | AI is a teammate, not the designer | Mở bài |
+| 130 | Where AI fits in the process | Tổng hợp research, ý tưởng, nội dung, prototype, code, QA · double diamond (Lesson 03) đánh dấu các điểm dùng AI |
+| 131 | Prompt like a design brief | Vai trò, bối cảnh, ràng buộc, ví dụ, định dạng đầu ra · giải phẫu một prompt |
+| 132 | From prompt to prototype | Figma Make, First Draft, công cụ prompt-to-app: dùng để khám phá, không phải bản cuối · 3 phương án sinh ra, 1 được chọn |
+| 133 | Give AI your design system | MCP (chuẩn mở, Anthropic công bố năm 2024), Figma MCP server, Code Connect. Zen DS có MCP server, `AGENTS.md` và guideline máy đọc được · sơ đồ AI ↔ MCP ↔ Figma và code |
+| 134 | Check everything AI makes | Thông tin bịa, a11y và contrast, “AI look” na ná nhau, bản quyền hình ảnh, không dán dữ liệu cá nhân của người dùng · checklist (Checkbox) + harness Zen |
+| 135 | Exercise: One flow with AI | Nhật ký prompt, bản trước/sau, phần đã sửa và lý do |
+
+## Phần 5 · Project (tr. 136–141)
+Trang 136 là trang mở Phần 5.
 
 **Lesson 17 · Project & showcase**
 
 | Tr. | Headline | Ý chính · Minh hoạ |
 |---|---|---|
-| 112 | Your product, your system | Mở bài |
-| 113 | The road so far | Mỗi bài tập là một mảnh của dự án · timeline |
-| 114 | What to hand in | Foundations, ≥10 component có state, 5–8 màn, prototype, case study, playbook (Lesson 15) và nhật ký AI (Lesson 16) · checklist |
-| 115 | How you’ll be graded | 4 tiêu chí, mỗi tiêu chí 25% |
-| 116 | Showcase day | Trình bày 10 phút + trang kết |
+| 137 | Your product, your system | Mở bài |
+| 138 | The road so far | Mỗi bài tập là một mảnh của dự án · timeline |
+| 139 | What to hand in | Foundations, ≥10 component có state, 5–8 màn, prototype, case study, playbook (Lesson 15) và nhật ký AI (Lesson 16) · checklist |
+| 140 | How you’ll be graded | 4 tiêu chí, mỗi tiêu chí 25% |
+| 141 | Showcase day | Trình bày 10 phút + trang kết |
 
 So với giáo án cũ, sườn này thêm 5 bài: **Visual principles**, **Platform guidelines**, **Figma for systems**, **DesignOps**, **AI workflow for UI design**.
 

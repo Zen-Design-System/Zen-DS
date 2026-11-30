@@ -5,7 +5,7 @@ user (Đìzai Studio, writes Vietnamese) asked to hand the work over: "bàn giao
 
 ## The task
 
-Rebuild the whole UI Foundations curriculum ("giáo án") as slides, from the user's material + Zen DS. 116 pages, the
+Rebuild the whole UI Foundations curriculum ("giáo án") as slides, from the user's material + Zen DS. 141 pages, the
 approved outline is [`outline.md`](outline.md). The user's latest words: "bắt đầu làm lại slide giáo án theo concept
 này" and "tăng letter spacing lên 1 tí cho title" (done in the mock: `-0.005em` → `0.02em`; carry it into Figma).
 Nothing of the new concept is built in Figma yet.
