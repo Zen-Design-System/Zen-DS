@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "../../../components/Icon";
 import { Heading, Text } from "../../../components/Text";
+import { radiusValue, type ZenCornerRadius } from "../../../components/_shared/scale";
 import { StudioFrame } from "../board/StudioFrame";
 import type { StudioExample } from "../board/frames";
 import { notifySourceUpdate } from "../select/picker";
@@ -262,7 +263,8 @@ function LayerFrame({ frame }: { frame: PageFrame & { example: StudioExample } }
 /**
  * A Screen or Overlay of the page as a Studio frame. A Screen shown on another breakpoint (the view switch on its label,
  * screenViews.ts) takes that device's width and renders on it as Present's simulator does (SimulatedDeviceContext: device
- * type, layout, bars, height); the page does not change. The frame carries the breakpoint it shows.
+ * type, layout, bars, height); the page does not change. The frame carries the breakpoint it shows. A Screen's corner is
+ * its `radius`, square by default as a Figma frame (user 2026-11-30: "an toàn là để mặc định là bo góc =0").
  */
 function BuilderFrame({ frame, edit }: { frame: PageFrame & { example: StudioExample }; edit: ScreenCanvasEdit | null }) {
   const view = useScreenView(frame.id);
@@ -274,7 +276,7 @@ function BuilderFrame({ frame, edit }: { frame: PageFrame & { example: StudioExa
   const breakpoint = shape ? shownBreakpoint(shape, view) : undefined;
   const primary = shape ? (shape.device === "desktop" ? "desktop" : shownBreakpoint(shape, undefined)) : undefined;
   return (
-    <StudioFrame id={frame.id} kind="example" label={frame.label} width={frame.width} example={frame.example} breakpoint={breakpoint} primaryBreakpoint={primary} view={device?.width}>
+    <StudioFrame id={frame.id} kind="example" label={frame.label} width={frame.width} example={frame.example} breakpoint={breakpoint} primaryBreakpoint={primary} view={device?.width} radius={frame.kind === "screen" ? radiusValue((frame.radius ?? "none") as ZenCornerRadius) : undefined}>
       <ScreenCanvasContext value={active ? edit : null}>
         <SimulatedDeviceContext value={device ?? null}>{frame.example.render()}</SimulatedDeviceContext>
       </ScreenCanvasContext>

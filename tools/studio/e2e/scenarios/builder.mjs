@@ -2154,6 +2154,28 @@ export const rows = [
     },
   },
   {
+    id: "FW-316", feature: "Screen › Corner radius, on the canvas only (user 2026-11-30: \"cho phép chỉnh bo góc (chỉ về mặt hiển thị trên canvas)\", \"mặc định là bo góc =0\"): a new Screen's frame is square; Large writes radius=\"lg\" and the frame and its Screen take Corner-Radius/Large; None takes the prop away, square again", wp: "user 2026-11-30", timeout: 60_000,
+    async run(ctx) {
+      const { page, id } = await newPage(ctx, { device: "desktop" });
+      const frame = page.locator('[data-studio-frame="screen:screen-1"]');
+      const corner = (selector) => (selector ? frame.locator(selector).first() : frame).evaluate((el) => getComputedStyle(el).borderTopLeftRadius);
+      const written = async () => ((await pageText(page, id)) ?? "").match(/\bradius="lg"/g)?.length ?? 0;
+      await until(async () => (await corner()) === "0px", { message: "a new Screen's frame is square" });
+      const before = await written();
+      await showLeftTab(page, "layers");
+      await page.locator('[data-layer-id^="frame:screen:"]').first().click();
+      await pickOption(page, "radius", scaleStep("lg", "radius"));
+      await until(async () => (await written()) === before + 1, { message: 'radius="lg" on the Screen', timeout: 6000 })
+        .catch(async (error) => { throw new Error(`${error.message} · status: ${await statusText(page)}`); });
+      const large = await page.evaluate(() => { const probe = document.createElement("div"); probe.style.borderRadius = "var(--zen-corner-radius-large)"; document.querySelector(".studio-builder-board")?.append(probe); const value = getComputedStyle(probe).borderTopLeftRadius; probe.remove(); return value; });
+      await until(async () => (await corner()) === large && (await corner(".studio-builder-screen")) === large, { message: `the frame and its Screen at Corner-Radius/Large (${large})` });
+      await pickOption(page, "radius", scaleStep("none", "radius"));
+      await until(async () => (await written()) === before, { message: "None takes the prop away", timeout: 6000 });
+      await until(async () => (await corner()) === "0px", { message: "square again" });
+      return `square → Large ${large} → None: square`;
+    },
+  },
+  {
     id: "B-60", feature: "A Line chart's comparison and a Heatmap's columns from the Inspector: + Line adds the comparison (the line's numbers), its numbers sit beside the line's, + Period extends both, − removes the comparison; a Heatmap's + Column adds the next weekday to every row, − removes one; the panel stays on its grid", wp: "chart data 2026-10-30", timeout: 120_000,
     async run(ctx) {
       const { expectPanelFits } = await import("./figma.mjs");

@@ -14,6 +14,9 @@ How to maintain it:
 
 ## [0.4.0] — Unreleased
 
+- Zen Studio › Screen › Corner radius: a Screen's frame on the canvas is square by default, as a Figma frame. Its corner
+  can be set on a Corner-Radius step (the Screen's `radius`), shown on the canvas only, not in the app code, Present,
+  Play or the Figma push. The project settings' frame view is square too.
 - Zen Studio › Screen › Canvas: Alt or Flat now shows on a Screen with its AppShell. The AppShell painted Canvas/Default
   over the Screen; the field now writes the AppShell's canvas too, in one undo step, and a new AppShell takes the
   Screen's canvas.

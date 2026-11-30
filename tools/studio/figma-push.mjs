@@ -2890,7 +2890,8 @@ export function figmaFromPage(text, { mapping, nestedLayers = {}, newId, pages: 
   // The Screen's own variable modes go on its frame (Studio Variables v2).
   const screenModes = frameModes(plain(screen.props.modes));
   if (screenModes) root.modes = { ...screenModes, ...(root.modes ?? {}) };
-  for (const element of loose ? [doc.board] : [doc.board, screen]) for (const name of Object.keys(element.props)) if (!["id", "title", "device", "layout", "canvas", "height", "modes", "state", "onDelay", ...OVERLAY_PROPS, ...chromeProps, ...(typeof drawnWidth === "number" ? ["frame", "width"] : [])].includes(name) && !DRAWN_BY_PULL.has(name)) notes.push(`${element.name} ${name}: not pushed`);
+  // A Screen's `radius` is the Studio canvas's frame corner only (user 2026-11-30): never pushed, and no note says so.
+  for (const element of loose ? [doc.board] : [doc.board, screen]) for (const name of Object.keys(element.props)) if (!["id", "title", "device", "layout", "canvas", "radius", "height", "modes", "state", "onDelay", ...OVERLAY_PROPS, ...chromeProps, ...(typeof drawnWidth === "number" ? ["frame", "width"] : [])].includes(name) && !DRAWN_BY_PULL.has(name)) notes.push(`${element.name} ${name}: not pushed`);
   // Figma's overlay settings (position, background, close on click outside) are read-only to a plugin: a hand step.
   if (overlay) {
     const position = literalOf(screen.props.position);

@@ -17,7 +17,7 @@ export const literalOf = (node: PageNode, prop: string) => { const value = node.
  * `width`: a drawn Screen's own width, else its device's; `height`: a Section's (a Screen grows to its content past its
  * own). `loc`: the frame's element in the page text.
  */
-export type PageFrame = { id: string; label: string; width: number; height?: number; kind: "screen" | "overlay" | "section" | "slice" | "layer"; device: PageDevice; place: { x: number; y: number } | null; loc: string };
+export type PageFrame = { id: string; label: string; width: number; height?: number; kind: "screen" | "overlay" | "section" | "slice" | "layer"; device: PageDevice; place: { x: number; y: number } | null; loc: string; /** A Screen's corner on the canvas (its `radius`, a Corner-Radius step; none = square). */ radius?: string };
 
 /** Whether a Board child is a Section (Figma's section: drawn behind the frames, never a frame of the flow). */
 export const isSectionNode = (node: PageNode) => node.name === "Section";
@@ -60,5 +60,6 @@ export function frameOf(node: PageNode, device: PageDevice = "desktop"): PageFra
   const own = (literalOf(node, "device") as PageDevice | undefined) ?? "desktop";
   const title = String(literalOf(node, "title") ?? id);
   const width = numberOf(node, "width") ?? DEVICE_WIDTH[own] ?? DEVICE_WIDTH.desktop;
-  return { id: `screen:${id}${typeof state === "string" ? `:${state}` : ""}`, label: title, width, kind: "screen", device: own, place, loc: node.loc };
+  const radius = literalOf(node, "radius");
+  return { id: `screen:${id}${typeof state === "string" ? `:${state}` : ""}`, label: title, width, kind: "screen", device: own, place, loc: node.loc, ...(typeof radius === "string" ? { radius } : {}) };
 }

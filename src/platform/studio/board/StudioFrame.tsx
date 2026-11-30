@@ -18,7 +18,7 @@ import "./board.css";
  * ZenPortal (Popover, Tooltip, the toast stack). Both sit in the world, so they zoom with the frame and take its theme;
  * the components place them in the frame's own px (layer-space.ts, Menu, useAnchoredPosition).
  */
-export function StudioFrame({ id, kind, label, width, hug, example, breakpoint, primaryBreakpoint, view, children }: { id: string; kind: StudioFrameKind; label: string; width: number; /** As wide as what it holds (a layer on the canvas without a width). */ hug?: boolean; example?: StudioExample; breakpoint?: string; primaryBreakpoint?: string; view?: number; children: ReactNode }) {
+export function StudioFrame({ id, kind, label, width, hug, example, breakpoint, primaryBreakpoint, view, radius, children }: { id: string; kind: StudioFrameKind; label: string; width: number; /** As wide as what it holds (a layer on the canvas without a width). */ hug?: boolean; example?: StudioExample; breakpoint?: string; primaryBreakpoint?: string; view?: number; /** The frame's corner (a border-radius value; a Screen's `radius`), else the board's Corner-Radius/Large. */ radius?: string; children: ReactNode }) {
   const key = useStudio((state) => pageKey(state.page, state.collection, state.localPage));
   const override = useStudio((state) => state.frameOverrides[key]?.[id]);
   const primary = useStudio((state) => state.selection?.kind === "frame" && state.selection.frameId === id);
@@ -38,7 +38,7 @@ export function StudioFrame({ id, kind, label, width, hug, example, breakpoint, 
   // that (the old width menu) no longer applies. A Screen shown on another breakpoint (builder/screenViews.ts) takes the
   // view's width (`view`), keeps its place and draws above the frames beside it until the view ends.
   const viewWidth = /^(screen|overlay):/.test(id) ? view : override?.width;
-  const style = { "--studio-frame-width": `${resolveFrameWidth(width, viewWidth)}px` } as CSSProperties;
+  const style = { "--studio-frame-width": `${resolveFrameWidth(width, viewWidth)}px`, ...(radius !== undefined ? { "--studio-frame-radius": radius } : {}) } as CSSProperties;
   return (
     <div
       ref={ref}
