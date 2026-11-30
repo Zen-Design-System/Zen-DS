@@ -32,6 +32,7 @@ import { SlicePanel } from "../builder/SlicePanel";
 import { InspectorFields, InspectorRow, InspectorSection } from "./Section";
 import { RowSelectField } from "./rowFields";
 import { ScaleField } from "./controls/ScaleField";
+import { InspectorHostContext } from "./controls/hostContext";
 import { RADIUS_STEPS } from "../appearance/appearanceModel";
 import { frameFillOptions, surfacePalette } from "./palettes";
 import { SwatchControl } from "./PropField";
@@ -85,6 +86,8 @@ function ScreenSection({ frameId }: { frameId: string }) {
   const screenId = frameId.split(":")[1];
   const literal = (node: PageNode, prop: string) => { const value = node.props[prop]; return value?.kind === "literal" ? value.value : undefined; };
   const node = tree?.board?.children.find((child): child is PageNode => child.kind === "element" && child.name === "Screen" && literal(child, "id") === screenId);
+  // The frame on the canvas: Corner radius measures its steps there ("Large 16px", in the frame's radius mode).
+  const frameElement = useStudioFrames().find((entry) => entry.id === frameId)?.element ?? null;
   if (!localPage || !node) return null;
   const device = (literal(node, "device") as PageDevice | undefined) ?? "desktop";
   const surface = literal(node, "surface") as string | undefined;
@@ -347,19 +350,20 @@ function ScreenSection({ frameId }: { frameId: string }) {
         code="Screen radius"
         // One field in the first column, as Appearance's Corner radius beside no Opacity.
         fields={[(
-          <ScaleField
-            key="radius"
-            label="Corner radius"
-            prop="radius"
-            scale="radius"
-            options={[...RADIUS_STEPS]}
-            value={radius}
-            fallback="none"
-            disabled={!admin}
-            leading="icon-maximize-02-line"
-            onSet={writeRadius}
-            onReset={radius !== undefined ? () => writeRadius("none") : undefined}
-          />
+          <InspectorHostContext key="radius" value={frameElement}>
+            <ScaleField
+              label="Corner radius"
+              prop="radius"
+              scale="radius"
+              options={[...RADIUS_STEPS]}
+              value={radius}
+              fallback="none"
+              disabled={!admin}
+              leading="icon-maximize-02-line"
+              onSet={writeRadius}
+              onReset={radius !== undefined ? () => writeRadius("none") : undefined}
+            />
+          </InspectorHostContext>
         ), null]}
       />
     </InspectorSection>

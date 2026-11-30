@@ -103,7 +103,8 @@ half its Figma FIXED width (component-widths.json).
 - The runtime Screen drops the prop, so the app code, Present and Play do not change. Figma push lists it among the
   Screen's board props (no "not pushed" note).
 - `FramePanel.tsx`: a Corner radius field (ScaleField, RADIUS_STEPS) in the Screen section for plain frames and device
-  Screens. None removes the prop.
+  Screens. None removes the prop. It measures its steps on the frame (InspectorHostContext = the frame element), so the
+  list reads "Large 16px" as Appearance's does. The first FW-316 run caught it showing names only.
 - Theme preview frame view: square (`--studio-preview-frame-radius: 0`), kept in step with the editor's default (11-30
   morning: "đồng bộ như trong editor").
 - **Tests.** builder selftest 112 (radius valid, other value refused). Studio E2E FW-316 (new): square by default →
