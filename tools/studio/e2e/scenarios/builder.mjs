@@ -2122,6 +2122,38 @@ export const rows = [
     },
   },
   {
+    id: "FW-315", feature: "Screen › Canvas on a Screen with its AppShell (user 2026-11-30: \"đổi màu nền sang ALT nó không đổi\"): Alt writes canvas=\"alt\" on the AppShell and the Screen in one undo step, and the AppShell paints Canvas/Alt; Default takes both away; one Undo takes both back", wp: "user 2026-11-30", timeout: 60_000,
+    async run(ctx) {
+      const { page, id } = await newPage(ctx, { device: "desktop" });
+      const shellPaint = () => page.locator('[data-studio-frame="screen:screen-1"] .zen-app-shell').first().evaluate((el) => getComputedStyle(el).backgroundColor);
+      await until(async () => (await page.locator('[data-studio-frame="screen:screen-1"] .zen-app-shell').count()) > 0, { message: "the AppShell on the Screen" });
+      await showLeftTab(page, "layers");
+      await page.locator('[data-layer-id^="frame:screen:"]').first().click();
+      const paint = await shellPaint();
+      await page.locator("#studio-right").getByRole("button", { name: /^Alt canvas,/ }).click();
+      // The Screen's and the AppShell's tags hold their parts' components (their \`/>\`): the prop is counted on its own.
+      const both = (text) => (text ?? "").match(/\bcanvas="alt"/g)?.length === 2;
+      await until(async () => both(await pageText(page, id)), { message: 'canvas="alt" on the Screen and its AppShell', timeout: 6000 })
+        .catch(async (error) => { throw new Error(`${error.message} · status: ${await statusText(page)}`); });
+      const alt = await page.evaluate(() => { const probe = document.createElement("div"); probe.style.background = "var(--zen-color-background-canvas-alt)"; document.querySelector(".studio-builder-screen")?.append(probe); const value = getComputedStyle(probe).backgroundColor; probe.remove(); return value; });
+      await until(async () => (await shellPaint()) === alt, { message: `the AppShell painted Canvas/Alt (${alt})` });
+      await until(async () => (await page.locator("#studio-right").getByRole("button", { name: /^Alt canvas,/ }).getAttribute("aria-pressed")) === "true", { message: "the field reads Alt" });
+      // Back to Default: both props go, the AppShell paints Canvas/Default again. (The page's first write also draws its
+      // phone parts from the desktop header, phoneLinked: the text is compared from here on.)
+      await page.locator("#studio-right").getByRole("button", { name: /^Default canvas,/ }).click();
+      await until(async () => !/\bcanvas=/.test((await pageText(page, id)) ?? ""), { message: "Default takes both props away", timeout: 6000 });
+      await until(async () => (await shellPaint()) === paint, { message: "the AppShell back on Canvas/Default" });
+      const plain = await pageText(page, id);
+      // Alt again, then one Undo takes both back.
+      await page.locator("#studio-right").getByRole("button", { name: /^Alt canvas,/ }).click();
+      await until(async () => both(await pageText(page, id)), { message: "Alt written again", timeout: 6000 });
+      await page.getByRole("button", { name: "Undo", exact: true }).first().click();
+      await until(async () => (await pageText(page, id)) === plain, { message: "one Undo takes both back", timeout: 6000 });
+      await until(async () => (await shellPaint()) === paint, { message: "the AppShell back on its canvas" });
+      return `AppShell ${paint} → Alt ${alt} → Default → Alt → one Undo: ${paint}`;
+    },
+  },
+  {
     id: "B-60", feature: "A Line chart's comparison and a Heatmap's columns from the Inspector: + Line adds the comparison (the line's numbers), its numbers sit beside the line's, + Period extends both, − removes the comparison; a Heatmap's + Column adds the next weekday to every row, − removes one; the panel stays on its grid", wp: "chart data 2026-10-30", timeout: 120_000,
     async run(ctx) {
       const { expectPanelFits } = await import("./figma.mjs");
