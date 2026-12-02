@@ -27,5 +27,11 @@ chuyển bên canvas thành floating segmented".
   - on the project's Canvas/Default;
   - a 1px Pale ring.
   - The gallery switch moved out of ThemePreview (`GALLERY` exported).
-- **Narrow (≤ 900px):** one scrolling column. The actions wrap in the flow above the frames.
+- **Narrow (≤ 900px):** one scrolling column: the pane, then the canvas.
+  - Both bars stack in the flow above the frames. Floating, the wrapped actions covered the first frame, and the
+    galleries sat a long scroll away at the foot.
+  - The divider before Cancel hides, so a wrapped first row does not end on it.
+- **Screenshots on a private server** (New project opened, then Cancel):
+  - 1512 and 1280: the bars do not meet (1280: actions 791–1256, galleries 554–1074 at the foot).
+  - 390: no sideways scroll; the bars are tidy above the form's frames.
 - **E2E:** S-13 reads the gallery from the "Preview" group's pressed button (was the "Preview" tablist).

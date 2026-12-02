@@ -280,9 +280,14 @@ button.studio-project-setup__font-row:focus-visible { outline: none; box-shadow:
      bars float at the canvas's top and foot and scroll with it. */
   .studio-project-setup { grid-template-columns: minmax(0, 1fr); align-content: start; overflow: auto; }
   .studio-project-setup__settings, .studio-project-setup__panel, .studio-project-setup__preview { min-height: auto; overflow: visible; }
-  .studio-project-setup__canvas { position: static; overflow: visible; padding: var(--zen-spacing-padding-medium, 16px) var(--zen-spacing-padding-medium, 16px) var(--studio-setup-float-room); }
-  /* The actions wrap above the frames, in the flow (floating, a wrapped bar would cover the first frame). */
-  .studio-project-setup__float[data-place="top-end"] { position: relative; top: auto; right: auto; flex-wrap: wrap; justify-content: center; margin: var(--zen-spacing-padding-medium, 16px) var(--zen-spacing-padding-medium, 16px) 0; border-radius: var(--zen-corner-radius-xlarge, 20px); }
+  .studio-project-setup__canvas { position: static; overflow: visible; padding: var(--zen-spacing-padding-medium, 16px); }
+  /* Both bars stack in the flow above the frames: floating, the wrapped actions covered the first frame and the galleries
+     sat a long scroll away at the foot. The galleries' Segmented scrolls sideways in its pill. */
+  .studio-project-setup__float:is([data-place="top-end"], [data-place="bottom"]) { position: relative; inset: auto; width: auto; max-width: none; justify-content: center; margin: var(--zen-spacing-padding-medium, 16px) var(--zen-spacing-padding-medium, 16px) 0; }
+  .studio-project-setup__float[data-place="top-end"] { flex-wrap: wrap; border-radius: var(--zen-corner-radius-xlarge, 20px); }
+  .studio-project-setup__float[data-place="bottom"] { margin-top: var(--zen-spacing-gap-xsmall, 8px); }
+  /* Wrapped, the divider before Cancel ended the first row alone. */
+  .studio-project-setup__float[data-place="top-end"] > .studio-canvas-tools__divider:last-of-type { display: none; }
   .studio-theme-preview__columns[data-columns="2"] { --studio-preview-columns: 1; }
   .studio-projects { padding: var(--zen-spacing-padding-4-xlarge, 48px) var(--zen-spacing-padding-medium, 16px) var(--zen-spacing-padding-medium, 16px); }
 }
