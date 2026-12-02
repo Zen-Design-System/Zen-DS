@@ -101,3 +101,7 @@ User: "chỗ này nên bỏ tên project chỗ điều hướng. chỉ còn butt
   in Body/Extra/Bold, TopNavigation's bar title style.
 - The dialog takes `aria-label` "<name> · Settings" instead of `aria-labelledby`, so assistive tech still hears the
   project and the 7 E2E locators by that name keep working. The unused title id goes.
+- Measured on a private server: Body/Extra/Bold drew at 500, because every Zen text style's weight is an emphasis
+  variable and the Studio chrome is Emphasis=Light (Bold 500). The title takes `data-emphasis="medium"`, Zen's default
+  mode where Bold is 600. That is a mode, not a hand-set weight.
+  - Now 600 15px, centred on the pane (centre 178 at 1512, 195 at 390), 86 / 103px clear of Back.

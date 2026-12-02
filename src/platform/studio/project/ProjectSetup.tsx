@@ -158,10 +158,11 @@ function SetupLayer({ setup: current }: { setup: Exclude<Setup, null> }) {
     <div ref={layerRef} className="studio-project-setup" role="dialog" aria-modal="true" aria-label={editing ? `${project?.name} · Settings` : "New project"} tabIndex={-1} onKeyDown={onKeyDown}>
       <ChromeScope as="aside" className="studio-project-setup__settings" aria-label="Project settings">
         {/* Back and the page's name centred in Body/Extra/Bold, as TopNavigation's bar title (user 2026-12-02: "bỏ tên
-            project chỗ điều hướng. chỉ còn button back và chữ settings canh giữa bold lên"). */}
+            project chỗ điều hướng. chỉ còn button back và chữ settings canh giữa bold lên"). The Studio chrome's Light
+            emphasis draws Bold at 500, so the name takes Zen's Medium emphasis (Bold = 600), a mode, not a set weight. */}
         <header className="studio-project-setup__head">
           <IconButton icon="icon-arrow-left-line" aria-label="Close" appearance="flat" level="secondary" size="sm" onClick={closeProjectSetup} />
-          <Heading level={2} textStyle="Body/Extra/Bold" className="studio-project-setup__title">{editing ? "Settings" : "New project"}</Heading>
+          <Heading level={2} textStyle="Body/Extra/Bold" data-emphasis="medium" className="studio-project-setup__title">{editing ? "Settings" : "New project"}</Heading>
         </header>
         {/* The items hug their labels, as Figma's Tab-Bar: shared equally, "Typography" was squeezed to its text (user
             2026-11-27: "Kích thướt tab kì quá"). */}
