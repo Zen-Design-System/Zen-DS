@@ -115,6 +115,11 @@ export const datePickerWeekdayInitials = (locale: string) => {
   const format = new Intl.DateTimeFormat(locale, { weekday: "narrow" });
   return Array.from({ length: 7 }, (_, index) => format.format(new Date(2026, 0, 5 + index)));
 };
+/** Monday-first full weekday names in `locale` (Monday … Sunday, vi Thứ Hai … Chủ Nhật): the day grid's column headers. */
+export const datePickerWeekdayNames = (locale: string) => {
+  const format = new Intl.DateTimeFormat(locale, { weekday: "long" });
+  return Array.from({ length: 7 }, (_, index) => format.format(new Date(2026, 0, 5 + index)));
+};
 
 /**
  * The header's month label: the two parts it shows (month name, year), the accessible "Month YYYY" ("September 2026"),
@@ -214,6 +219,15 @@ export function datePickerMonthDays(month: Date) {
     return day < 1 || day > count ? null : new Date(first.getFullYear(), first.getMonth(), day);
   });
 }
+/** The month's days in weeks of seven, one per row of the day grid (`null` is a Blank item). */
+export function datePickerMonthWeeks(month: Date) {
+  const days = datePickerMonthDays(month);
+  return Array.from({ length: days.length / 7 }, (_, week) => days.slice(week * 7, week * 7 + 7));
+}
+/** A day the shown selection covers (the grid cell's `aria-selected`): the selected day, a range's ends and the days
+ * between them. */
+export const datePickerDaySelected = (state: DatePickerItemState) =>
+  state === "single-selected" || state === "range-selected-start" || state === "range-selected-end" || state === "in-range";
 /** The months a calendar shows from `current`: one (single), two side by side (dual) or `monthCount` stacked (at least one). */
 export function datePickerMonths(calendar: "single" | "dual" | "stacked", current: Date, monthCount: number) {
   if (calendar === "stacked") return Array.from({ length: Math.max(1, monthCount) }, (_, index) => datePickerAddMonths(current, index));

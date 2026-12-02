@@ -55,3 +55,14 @@ chuyển bên canvas thành floating segmented".
   - The Vue behaviour scenarios that used Tab to reach the next day now use the arrows. The DatePicker scenario runs
     →, ↓, End, →, Page Down, Shift+Page Up and ↑ four times across three months.
 - SSR parity: DatePicker, DateField and DatePickerSheet 95/95.
+- Gate 1 (`--isolated --files=…`, page date-picker): PASS. Vitest 122/122, audit 1512/390/320, dark mode, Studio E2E
+  484/0. Behaviour gave 4 new warnings: "day … is removed from the Tab order". The keyboard check counts roving tabindex
+  only inside APG composite roles, and the day grid had none.
+- Fix at its owner: each month is now an APG grid. `.zen-date-picker__calendar` is `role="grid"`, named by its month
+  (`aria-multiselectable` for a range). The weekday row is `role="row"` with `columnheader`s named in full
+  (`datePickerWeekdayNames`). `.zen-date-picker__grid` is a `rowgroup` holding a `.zen-date-picker__week` row per week
+  (`datePickerMonthWeeks`). Each day sits in a `.zen-date-picker__cell` `gridcell`, which takes `aria-selected` on the
+  days the selection covers (`datePickerDaySelected`).
+  - CSS: each week is the 7-column grid, the old grid is a flex column with the same 2px row gap, the cell is a flex box
+    with `min-width: 0`, and the range strip's week ends use `:first-child` / `:last-child` cells.
+  - The contract's cell selector follows the new nesting (`_date-picker-shared.mjs`). SSR parity is 95/95 again.

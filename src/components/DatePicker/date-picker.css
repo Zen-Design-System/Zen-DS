@@ -23,10 +23,12 @@ span.zen-date-picker__month { cursor: default; }
 /* Type=Display (no Back / Next): the month and year start the row (Header 458:34317). */
 .zen-date-picker__header[data-type="display"] .zen-date-picker__month { justify-content: flex-start; }
 .zen-date-picker__calendar { display: flex; flex-direction: column; gap: var(--zen-spacing-gap-3-xsmall, 2px); }
-.zen-date-picker__weekdays, .zen-date-picker__grid { display: grid; width: 100%; grid-template-columns: repeat(7, minmax(0, var(--zen-select-item-size-medium, 32px))); justify-content: center; }
+.zen-date-picker__weekdays, .zen-date-picker__week { display: grid; width: 100%; grid-template-columns: repeat(7, minmax(0, var(--zen-select-item-size-medium, 32px))); justify-content: center; }
+/* The grid's rows (a week each) and cells (role row / gridcell) hold the days without boxes of their own. */
+.zen-date-picker__grid { display: flex; flex-direction: column; row-gap: var(--zen-spacing-gap-3-xsmall, 2px); }
+.zen-date-picker__cell { display: flex; align-items: flex-start; min-width: 0; }
 /* Narrower than seven cells (Comfortable's 40 on a 320px phone): the columns give way and the days stay square. */
-.zen-date-picker__grid > .zen-date-picker__day:not([data-device="mobile"]) { max-width: 100%; height: auto; aspect-ratio: 1; }
-.zen-date-picker__grid { row-gap: var(--zen-spacing-gap-3-xsmall, 2px); }
+.zen-date-picker__cell > .zen-date-picker__day:not([data-device="mobile"]) { max-width: 100%; height: auto; aspect-ratio: 1; }
 .zen-date-picker__weekdays { padding-block: var(--zen-spacing-padding-2-xsmall, 4px); color: var(--zen-color-content-neutral-light, rgb(0 0 0 / 49%)); text-align: center; }
 /* .Primitives/Date-Picker/Item 455:33517 has two layers: the root paints the In-Range strip and its Container (the
    label span) paints the day with Corner-Radius/Action/Small (Medium, 32) or Action/XSmall (Small, 24), so a selected
@@ -42,8 +44,8 @@ span.zen-date-picker__month { cursor: default; }
 .zen-date-picker__day[data-state="range-selected-start"] { --zen-date-picker-day-radius-start: var(--zen-date-picker-day-radius); }
 .zen-date-picker__day[data-state="range-selected-end"] { --zen-date-picker-day-radius-end: var(--zen-date-picker-day-radius); }
 /* Calendar-Table 460:34664 clips each Row at Corner-Radius/XSmall, so the strip rounds where a week starts and ends. */
-.zen-date-picker__grid > .zen-date-picker__day:nth-child(7n + 1):is([data-state="in-range"], [data-state="range-selected-end"]) { --zen-date-picker-day-radius-start: var(--zen-corner-radius-xsmall, 4px); }
-.zen-date-picker__grid > .zen-date-picker__day:nth-child(7n):is([data-state="in-range"], [data-state="range-selected-start"]) { --zen-date-picker-day-radius-end: var(--zen-corner-radius-xsmall, 4px); }
+.zen-date-picker__cell:first-child > .zen-date-picker__day:is([data-state="in-range"], [data-state="range-selected-end"]) { --zen-date-picker-day-radius-start: var(--zen-corner-radius-xsmall, 4px); }
+.zen-date-picker__cell:last-child > .zen-date-picker__day:is([data-state="in-range"], [data-state="range-selected-start"]) { --zen-date-picker-day-radius-end: var(--zen-corner-radius-xsmall, 4px); }
 /* In-Range-Hover lifts the Container out of the strip on Color/Background/Inverse/Solid/Default. */
 .zen-date-picker__day[data-state="in-range"]:hover:not(:disabled) > span { background: var(--zen-color-background-inverse-solid-default); }
 .zen-date-picker__day[data-state="today"] > span { box-shadow: inset 0 0 0 2px var(--zen-date-picker-item-border-today); }
@@ -109,7 +111,7 @@ span.zen-date-picker__month { cursor: default; }
 .zen-date-picker[data-device="mobile"] .zen-date-picker__panel { width: 100%; gap: var(--zen-spacing-gap-xlarge, 32px); }
 .zen-date-picker[data-device="mobile"][data-calendar="dual"] .zen-date-picker__panels { flex-direction: column; gap: var(--zen-spacing-gap-medium, 16px); }
 .zen-date-picker[data-device="mobile"][data-calendar="dual"] .zen-date-picker__panel { gap: var(--zen-spacing-gap-xsmall, 8px); }
-.zen-date-picker[data-device="mobile"] :is(.zen-date-picker__weekdays, .zen-date-picker__grid) { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.zen-date-picker[data-device="mobile"] :is(.zen-date-picker__weekdays, .zen-date-picker__week) { grid-template-columns: repeat(7, minmax(0, 1fr)); }
 /* Stacked (Date-Picker/Mobile Variant=Multiple 9923:3574): months one under another as the mobile dual calendar (Gap/Medium
    between months, Gap/XSmall under each Display header); the one weekday row stays at the top of the scrolling box
    (Option 2 of .Primitives/Date-Picker 9923:2323), on the surface the calendar sits on. */

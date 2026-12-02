@@ -18,7 +18,8 @@ How to maintain it:
   canvas beside it (a Pale field with the dot grid), its Light and Dark views named frames on it. Undo, Redo, Reset,
   the Light · Dark · Both switch, Cancel and Save float at the canvas's top right; the galleries (Cards … Typography)
   are a floating Segmented at its foot.
-- DatePicker (React and Vue): the day grid takes the WAI-ARIA APG keys. One day is in the tab order (the selected day,
+- DatePicker (React and Vue): each month is a WAI-ARIA APG date grid (rows, cells, weekday column headers, aria-selected)
+  and takes its keys. One day is in the tab order (the selected day,
   else today, else the first that can be picked); the arrow keys move it a day or a week, Home / End to the week's ends,
   Page Up / Down a month and Shift+Page Up / Down a year, turning the month when the day leaves it, and the keys stop at
   minDate / maxDate. Tab no longer walks through every day. DateField and DatePickerSheet calendars get the same keys.

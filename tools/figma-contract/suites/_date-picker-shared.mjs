@@ -91,7 +91,7 @@ export function tableMap(route, scope, { t = 0, when = () => true, size = ["size
   }
   for (let r = 0; r < 6; r += 1) {
     for (let c = 0; c < 7; c += 1) {
-      const cell = `${scope} > .zen-date-picker__grid > :nth-child(${r * 7 + c + 1})`;
+      const cell = `${scope} > .zen-date-picker__grid > :nth-child(${r + 1}) > :nth-child(${c + 1}) > .zen-date-picker__day`;
       const day = `${route} > Row#${r} > Day#${c}`;
       const has = (vp, props) => when(vp, props) && state(props, r, c) !== undefined;
       entries.push(
