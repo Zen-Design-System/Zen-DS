@@ -14,6 +14,8 @@ How to maintain it:
 
 ## [0.4.0] — Unreleased
 
+- Zen Studio project settings: the pane's head shows Back and "Settings" centred in Body/Extra/Bold (the project's
+  name is no longer shown there; the page keeps it as its accessible name).
 - Input: an inline SelectField's popover Search types from the start again. The field's own value stays at the end; the
   inline alignment had reached the Search inside its popover.
 - Zen Studio project settings: a field's colour (or component theme) sits at its left edge, before its label, and the
