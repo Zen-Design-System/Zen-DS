@@ -67,8 +67,10 @@ button.zen-input-label__tooltip { padding: 0; border: 0; background: none; curso
    Disabled: Content/Disabled) and the value sits at the end; a Select's chevron and a Color swatch stay after it. */
 .zen-input__inline-label { position: relative; z-index: 1; flex: none; max-width: 60%; overflow: hidden; color: var(--zen-color-content-neutral-light, rgb(0 0 0 / 49%)); text-overflow: ellipsis; white-space: nowrap; cursor: text; }
 .zen-input-field[data-state="disabled"] .zen-input__inline-label { color: var(--zen-color-content-disabled, rgb(0 0 0 / 27%)); cursor: not-allowed; }
-.zen-input-field[data-layout="inline"] .zen-input__native { text-align: end; }
-.zen-input-field[data-layout="inline"] .zen-select__trigger { justify-content: flex-end; }
+/* The field's own value only (child combinators): an inline Select's popover sits inside the field, and a field in it
+   (its Search) keeps its own start alignment (user 2026-12-02: "label Search trong thanh search align bị sai"). */
+.zen-input-field[data-layout="inline"] > .zen-input__control > .zen-input__native { text-align: end; }
+.zen-input-field[data-layout="inline"] > .zen-input__control > .zen-select__trigger { justify-content: flex-end; }
 /* SelectField `placeholder` while nothing is selected: Content/Placeholder, like a text field's placeholder. */
 .zen-select__placeholder { color: var(--zen-color-content-placeholder, #00000045); }
 .zen-input-field[data-state="disabled"] .zen-select__placeholder { color: var(--zen-color-content-disabled, #00000045); }

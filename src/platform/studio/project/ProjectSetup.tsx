@@ -259,6 +259,10 @@ const STEP_COLUMNS = "minmax(0, 1fr) 44px 44px 56px 24px";
 
 /** A colour's dot, leading its field and its options. */
 const dot = (color: string | undefined) => <span className="studio-project-setup__dot" style={{ background: color }} aria-hidden="true" />;
+/** A field's colour (or theme) at its left edge, before its inline label (user 2026-12-02: "watch màu trong input nên để
+ *  bên trái", option "Sát mép trái ô"): the library draws `leading` after an inline label (Figma Input/Inline-Field). The
+ *  hex fields go unlabelled, not inline, so ColorField's own swatch leads the hex ("■ #3A9C4C"). */
+const lead = (visual: ReactNode, text: string) => <span className="studio-project-setup__lead">{visual}{text}</span>;
 
 /* ── Color ─────────────────────────────────────────────────────────────────────────────────────────────────────── */
 
@@ -292,13 +296,13 @@ function ColorSettings({ theme, swatches, onChange }: { theme: ProjectTheme; swa
     const setStatus = (next: StatusSource) => set("status", { ...theme.status, [role]: next });
     return (
       <Fields key={role} name={`status-${role}`} columns="minmax(0, 1fr) 112px" fields={[
-        <SelectField key="ramp" size="sm" layout="inline" label={STATUS_LABEL[role]} value={own ? "custom" : source} popoverSearch leading={dot(anchor)}
+        <SelectField key="ramp" size="sm" layout="inline" label={lead(dot(anchor), STATUS_LABEL[role])} value={own ? "custom" : source} popoverSearch
           onValueChange={(value) => { if (value !== "custom") setStatus(value as RampName); }}
           options={[
             ...(own ? [{ value: "custom", label: "Custom", leading: dot(anchor) }] : []),
             ...PRIMARY_RAMPS.map((ramp) => ({ value: ramp, label: RAMP_LABEL[ramp], leading: dot(RAMPS[ramp]), ...(ramp === STATUS_ROLES[role] ? { meta: "Zen" } : {}) })),
           ]} />,
-        <ColorField key="color" size="sm" layout="inline" aria-label={`${STATUS_LABEL[role]} color`} value={anchor} colorPicker savedColors={savedColors}
+        <ColorField key="color" size="sm" aria-label={`${STATUS_LABEL[role]} color`} value={anchor} colorPicker savedColors={savedColors}
           onValueChange={(value) => {
             if (!/^#[0-9a-f]{6}$/i.test(value) || value.toUpperCase() === anchor.toUpperCase()) return;
             const next = rampOrHex(value);
@@ -317,7 +321,7 @@ function ColorSettings({ theme, swatches, onChange }: { theme: ProjectTheme; swa
           colors={PRIMARY_RAMPS.map((ramp) => ({ value: RAMPS[ramp], label: ramp }))}
           onValueChange={(value) => { const ramp = PRIMARY_RAMPS.find((name) => RAMPS[name] === value); if (ramp) setPrimary({ ramp }); }} />
         <Fields fields={[
-          <ColorField key="primary" size="sm" layout="inline" label="Color" value={primaryHex} colorPicker savedColors={savedColors}
+          <ColorField key="primary" size="sm" aria-label="Primary color" value={primaryHex} colorPicker savedColors={savedColors}
             onValueChange={(value) => { if (/^#[0-9a-f]{6}$/i.test(value) && value.toUpperCase() !== primaryHex.toUpperCase()) setPrimary(rampOrHex(value)); }} />,
         ]} />
         <RampStrip palette={palettes.primary.lightSolid} label="Primary, Light" />
@@ -329,7 +333,7 @@ function ColorSettings({ theme, swatches, onChange }: { theme: ProjectTheme; swa
           options={[{ id: "gray", label: "Gray" }, { id: "tint", label: "Tinted" }, { id: "custom", label: "Custom" }]} />
         {neutralKind === "custom" ? (
           <Fields fields={[
-            <ColorField key="neutral" size="sm" layout="inline" label="Color" value={palettes.neutral.anchor} colorPicker savedColors={savedColors}
+            <ColorField key="neutral" size="sm" aria-label="Neutral color" value={palettes.neutral.anchor} colorPicker savedColors={savedColors}
               onValueChange={(value) => { if (/^#[0-9a-f]{6}$/i.test(value)) set("neutral", { hex: value.toUpperCase() }); }} />,
           ]} />
         ) : null}
@@ -349,7 +353,7 @@ function ColorSettings({ theme, swatches, onChange }: { theme: ProjectTheme; swa
         </ol>
         {theme.chart.map((slot, index) => (
           <Fields key={index} columns="minmax(0, 1fr) 112px" fields={[
-            <SelectField key="family" size="sm" layout="inline" label={`Sector ${index + 3}`} value={slot.family} popoverSearch leading={dot(swatches?.sectors[index + 2])}
+            <SelectField key="family" size="sm" layout="inline" label={lead(dot(swatches?.sectors[index + 2]), `Sector ${index + 3}`)} value={slot.family} popoverSearch
               onValueChange={(value) => set("chart", theme.chart.map((item, at) => (at === index ? { ...item, family: value as SupportFamily } : item)))}
               options={SUPPORT_FAMILIES.map((family) => ({ value: family, label: SUPPORT_LABELS[family], leading: familyDot(family, slot.tone) }))} />,
             <Segmented key="tone" aria-label={`Sector ${index + 3} tone`} size="sm" fullWidth value={slot.tone}
@@ -381,7 +385,7 @@ function ComponentSettings({ theme, swatches, onChange }: { theme: ProjectTheme;
       </Section>
       <Section title="Components">
         <Fields name="component-theme" fields={[
-          <SelectField key="theme" size="sm" layout="inline" label="Theme" aria-label="Component theme" value={theme.modes.componentTheme} leading={themeArt(theme.modes.componentTheme)}
+          <SelectField key="theme" size="sm" layout="inline" label={lead(themeArt(theme.modes.componentTheme), "Theme")} aria-label="Component theme" value={theme.modes.componentTheme}
             onValueChange={(value) => setMode("componentTheme", value as ProjectModes["componentTheme"])}
             options={MODE_VALUES.componentTheme.map((mode) => ({ value: mode, label: previewValueLabel("componentTheme", mode), leading: themeArt(mode) }))} />,
         ]} />

@@ -14,6 +14,10 @@ How to maintain it:
 
 ## [0.4.0] — Unreleased
 
+- Input: an inline SelectField's popover Search types from the start again. The field's own value stays at the end; the
+  inline alignment had reached the Search inside its popover.
+- Zen Studio project settings: a field's colour (or component theme) sits at its left edge, before its label, and the
+  hex fields lead with their swatch ("■ #3A9C4C").
 - Zen Studio project settings are laid out as the editor: the settings sit in a Border pane, and the preview is a
   canvas beside it (a Pale field with the dot grid), its Light and Dark views named frames on it. Undo, Redo, Reset,
   the Light · Dark · Both switch, Cancel and Save float at the canvas's top right; the galleries (Cards … Typography)

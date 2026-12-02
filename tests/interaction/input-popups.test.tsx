@@ -291,3 +291,13 @@ describe("DateField draft picks (backlog batch 5, 2026-10-05)", () => {
   });
 
 });
+describe("An inline SelectField's popover Search keeps its own alignment", () => {
+  it("the Search types from the start while the field's value sits at the end (user 2026-12-02: \"label Search trong thanh search align bị sai\")", async () => {
+    const screen = await render(<ZenProvider><SelectField layout="inline" size="sm" label="Role" value="editor" popoverSearch options={roles} /></ZenProvider>);
+    await screen.getByRole("button", { name: /^Role\b/ }).click();
+    const search = screen.getByRole("searchbox");
+    await expect.element(search).toBeVisible();
+    expect(getComputedStyle(search.element()).textAlign).toMatch(/^(start|left)$/);
+    expect(getComputedStyle(query(".zen-select__trigger")!).justifyContent).toBe("flex-end");
+  });
+});
