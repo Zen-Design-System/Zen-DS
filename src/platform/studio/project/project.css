@@ -99,8 +99,10 @@
   border-radius: var(--zen-corner-radius-xlarge, 20px);
   background: var(--zen-color-background-surface-default);
 }
-.studio-project-setup__head { display: flex; align-items: center; gap: var(--zen-spacing-gap-2-xsmall, 4px); padding: var(--zen-spacing-padding-xsmall, 8px) var(--zen-spacing-padding-small, 12px) 0; }
-.studio-project-setup__title { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Back at the start, the page's name centred on the pane (equal side tracks), as a top bar's title. */
+.studio-project-setup__head { display: grid; align-items: center; gap: var(--zen-spacing-gap-2-xsmall, 4px); grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); padding: var(--zen-spacing-padding-xsmall, 8px) var(--zen-spacing-padding-small, 12px) 0; }
+.studio-project-setup__head > :first-child { justify-self: start; }
+.studio-project-setup__title { min-width: 0; overflow: hidden; text-align: center; text-overflow: ellipsis; white-space: nowrap; }
 .studio-project-setup__tabs { padding: var(--zen-spacing-padding-small, 12px) var(--zen-spacing-padding-medium, 16px) var(--zen-spacing-padding-xsmall, 8px); }
 /* Unselected labels in Neutral/Base, as the Studio's other tabs (inspector.css): 4.5:1 or more (user 2026-11-11). */
 .studio-project-setup__tabs { --zen-tab-content-default: var(--zen-color-content-neutral-base); }
