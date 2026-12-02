@@ -25,7 +25,9 @@ import { uploadOf } from "../builder/assets/uploads";
 import { openProjectHome } from "./activeProject";
 import { DRAFT_BRAND, createProject, setDraftStyles, updateProject, useProject, useProjects } from "./projectStore";
 import { FONT_ACCEPT, WEIGHT_NAMES, fontGaps, listedSample, loadFontSamples, removeFont, renameFont, setFaceWeight, uploadFonts, weightOptions } from "./projectFonts";
-import { ThemePreview, type GalleryId } from "./ThemePreview";
+import { GALLERY, ThemePreview, type GalleryId } from "./ThemePreview";
+// The floating bars are the editor's tools pill (canvas.css .studio-canvas-tools), loaded with it.
+import "../canvas/canvas.css";
 import "./project.css";
 
 /*
@@ -151,58 +153,67 @@ function SetupLayer({ setup: current }: { setup: Exclude<Setup, null> }) {
 
   const themes = view === "both" ? (["light", "dark"] as const) : ([view] as const);
   return (
+    // Laid out as the editor (user 2026-12-02: "chia kiểu y hệt trong editor", "cho hẳn bên phải thành canvas"): the
+    // settings in a Border pane, the preview a canvas beside it, its actions and gallery switch floating on it.
     <div ref={layerRef} className="studio-project-setup" role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1} onKeyDown={onKeyDown}>
-      <ChromeScope as="header" className="studio-project-setup__bar">
-        <IconButton icon="icon-arrow-left-line" aria-label="Close" appearance="flat" level="secondary" size="sm" onClick={closeProjectSetup} />
-        <Heading id={titleId} level={2} textStyle="Body/Base/Bold" className="studio-project-setup__title">{editing ? `${project?.name} · Settings` : "New project"}</Heading>
-        <div className="studio-project-setup__history">
+      <ChromeScope as="aside" className="studio-project-setup__settings" aria-label="Project settings">
+        <header className="studio-project-setup__head">
+          <IconButton icon="icon-arrow-left-line" aria-label="Close" appearance="flat" level="secondary" size="sm" onClick={closeProjectSetup} />
+          <Heading id={titleId} level={2} textStyle="Body/Base/Bold" className="studio-project-setup__title">{editing ? `${project?.name} · Settings` : "New project"}</Heading>
+        </header>
+        {/* The items hug their labels, as Figma's Tab-Bar: shared equally, "Typography" was squeezed to its text (user
+            2026-11-27: "Kích thướt tab kì quá"). */}
+        <div className="studio-project-setup__tabs">
+          <Tabs aria-label="Settings" variant="subtle" size="sm" idPrefix={panelId} value={group} onValueChange={(id) => openGroup(id as GroupId)} items={GROUPS.map(({ id, label }) => ({ id, label }))} />
+        </div>
+        <TabPanel idPrefix={panelId} id={group} className="studio-project-setup__panel">
+        {group === "general" ? (
+          <>
+            <Section title="Project">
+              <Fields name="name" fields={[
+                <InputField key="name" size="sm" layout="inline" label="Name" placeholder="Untitled project" value={name} autoFocus={!editing} onFocus={(event) => { if (!editing) event.currentTarget.select(); }}
+                  error={nameError ?? undefined} onChange={(event) => { setName(event.target.value); if (nameError) setNameError(null); }}
+                  onKeyDown={(event) => { if (event.key === "Enter" && !event.nativeEvent.isComposing) { event.preventDefault(); void save(); } }} />,
+              ]} />
+            </Section>
+            <Section title="Language" note={<SectionNote text="Dates and built-in words on its pages" more="On the canvas, in Play, on a phone, in Figma and in the export. Drafts stay in English." />}>
+              <Fields name="locale" fields={[
+                <SelectField key="locale" size="sm" layout="inline" label="Language" value={locale} onValueChange={(value) => setLocale(value as ProjectLocale)}
+                  options={(Object.keys(PROJECT_LOCALES) as ProjectLocale[]).map((code) => ({ value: code, label: PROJECT_LOCALES[code] }))} />,
+              ]} />
+            </Section>
+          </>
+        ) : null}
+        {/* A change never switches the preview's tab (user, 2026-11-07: "Đổi chọn không nên nhảy trang preview"). */}
+        {group === "color" ? <ColorSettings theme={theme} swatches={swatches} onChange={change} /> : null}
+        {group === "typography" ? <TypographySettings theme={theme} onChange={change} /> : null}
+        {group === "components" ? <ComponentSettings theme={theme} swatches={swatches} onChange={change} /> : null}
+        </TabPanel>
+      </ChromeScope>
+      <main className="studio-project-setup__preview" aria-label="Preview">
+        {/* Floating on the canvas, first in the tab order after the settings (user 2026-12-02: "phần button và segment
+            góc bên phải thành floating"). */}
+        <ChromeScope className="studio-project-setup__float" data-place="top-end" role="toolbar" aria-label="Settings actions">
           <IconButton icon="icon-reverse-left-line" aria-label="Undo" appearance="flat" level="secondary" size="sm" disabled={!history.past.length} onClick={undo} />
           <IconButton icon="icon-reverse-right-line" aria-label="Redo" appearance="flat" level="secondary" size="sm" disabled={!history.future.length} onClick={redo} />
           <IconButton icon="icon-refresh-ccw-01-line" aria-label="Reset to Zen" tooltip="Reset to Zen" appearance="flat" level="secondary" size="sm" onClick={() => change(defaultProjectTheme())} />
-        </div>
-        <Segmented aria-label="Preview" size="sm" value={view} onValueChange={(value) => setView(value as typeof view)} options={[{ id: "light", label: "Light" }, { id: "dark", label: "Dark" }, { id: "both", label: "Both" }]} />
-        <div className="studio-project-setup__actions">
+          <span className="studio-canvas-tools__divider" aria-hidden="true" />
+          <Segmented aria-label="Mode" level="primary" value={view} onValueChange={(value) => setView(value as typeof view)} options={[{ id: "light", label: "Light" }, { id: "dark", label: "Dark" }, { id: "both", label: "Both" }]} />
+          <span className="studio-canvas-tools__divider" aria-hidden="true" />
           <Button level="tertiary" size="sm" onClick={closeProjectSetup}>Cancel</Button>
           {/* Words while the project is written: about 2 s with no sign before (walk 2026-10-29 W-01). */}
           <Button level="primary" size="sm" disabled={busy} aria-busy={busy || undefined} onClick={() => void save()}>{busy ? (editing ? "Saving…" : "Creating…") : editing ? "Save" : "Create project"}</Button>
-        </div>
-      </ChromeScope>
-      <div className="studio-project-setup__body">
-        <ChromeScope as="aside" className="studio-project-setup__settings" aria-label="Project settings">
-          {/* The items hug their labels, as Figma's Tab-Bar: shared equally, "Typography" was squeezed to its text (user
-              2026-11-27: "Kích thướt tab kì quá"). */}
-          <div className="studio-project-setup__tabs">
-            <Tabs aria-label="Settings" variant="subtle" size="sm" idPrefix={panelId} value={group} onValueChange={(id) => openGroup(id as GroupId)} items={GROUPS.map(({ id, label }) => ({ id, label }))} />
-          </div>
-          <TabPanel idPrefix={panelId} id={group} className="studio-project-setup__panel">
-          {group === "general" ? (
-            <>
-              <Section title="Project">
-                <Fields name="name" fields={[
-                  <InputField key="name" size="sm" layout="inline" label="Name" placeholder="Untitled project" value={name} autoFocus={!editing} onFocus={(event) => { if (!editing) event.currentTarget.select(); }}
-                    error={nameError ?? undefined} onChange={(event) => { setName(event.target.value); if (nameError) setNameError(null); }}
-                    onKeyDown={(event) => { if (event.key === "Enter" && !event.nativeEvent.isComposing) { event.preventDefault(); void save(); } }} />,
-                ]} />
-              </Section>
-              <Section title="Language" note={<SectionNote text="Dates and built-in words on its pages" more="On the canvas, in Play, on a phone, in Figma and in the export. Drafts stay in English." />}>
-                <Fields name="locale" fields={[
-                  <SelectField key="locale" size="sm" layout="inline" label="Language" value={locale} onValueChange={(value) => setLocale(value as ProjectLocale)}
-                    options={(Object.keys(PROJECT_LOCALES) as ProjectLocale[]).map((code) => ({ value: code, label: PROJECT_LOCALES[code] }))} />,
-                ]} />
-              </Section>
-            </>
-          ) : null}
-          {/* A change never switches the preview's tab (user, 2026-11-07: "Đổi chọn không nên nhảy trang preview"). */}
-          {group === "color" ? <ColorSettings theme={theme} swatches={swatches} onChange={change} /> : null}
-          {group === "typography" ? <TypographySettings theme={theme} onChange={change} /> : null}
-          {group === "components" ? <ComponentSettings theme={theme} swatches={swatches} onChange={change} /> : null}
-          </TabPanel>
         </ChromeScope>
-        <main className="studio-project-setup__preview" aria-label="Preview">
-          <ThemePreview brand={DRAFT_BRAND} modes={theme.modes} type={theme.type} themes={themes} gallery={gallery} onGalleryChange={setGallery} />
+        {/* The galleries as a floating Segmented at the canvas's foot, where the editor's tools float ("các tab chuyển
+            bên canvas thành floating segmented"); the actions keep the top. */}
+        <ChromeScope className="studio-project-setup__float" data-place="bottom">
+          <Segmented aria-label="Preview" level="primary" value={gallery} onValueChange={(id) => setGallery(id as GalleryId)} options={GALLERY.map((item) => ({ id: item.id, label: item.label }))} />
+        </ChromeScope>
+        <div className="studio-project-setup__canvas">
+          <ThemePreview brand={DRAFT_BRAND} modes={theme.modes} type={theme.type} themes={themes} gallery={gallery} />
           <DraftProbes theme={theme} onRead={setSwatches} />
-        </main>
-      </div>
+        </div>
+      </main>
     </div>
   );
 }

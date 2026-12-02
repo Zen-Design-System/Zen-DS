@@ -14,6 +14,10 @@ How to maintain it:
 
 ## [0.4.0] — Unreleased
 
+- Zen Studio project settings are laid out as the editor: the settings sit in a Border pane, and the preview is a
+  canvas beside it (a Pale field with the dot grid), its Light and Dark views named frames on it. Undo, Redo, Reset,
+  the Light · Dark · Both switch, Cancel and Save float at the canvas's top right; the galleries (Cards … Typography)
+  are a floating Segmented at its foot.
 - DatePicker (React and Vue): the day grid takes the WAI-ARIA APG keys. One day is in the tab order (the selected day,
   else today, else the first that can be picked); the arrow keys move it a day or a week, Home / End to the week's ends,
   Page Up / Down a month and Shift+Page Up / Down a year, turning the month when the day leaves it, and the keys stop at

@@ -42,7 +42,8 @@ import type { ProjectModes, ProjectType } from "../../../../tools/studio/project
  */
 
 type Theme = "light" | "dark";
-const GALLERY = [
+/** The preview's galleries, in the canvas's floating switch (ProjectSetup.tsx). */
+export const GALLERY = [
   { id: "cards", label: "Cards" },
   { id: "charts", label: "Charts" },
   { id: "dashboard", label: "Dashboard" },
@@ -499,9 +500,10 @@ function Gallery({ id, theme, revision }: { id: GalleryId; theme: Theme; revisio
   return <ComponentsGallery theme={theme} />;
 }
 
-/** The gallery in the draft's modes; `themes`: one column per colour mode. The theme page holds the tab (a chart
- *  colour change opens Charts). */
-export function ThemePreview({ brand, modes, type, themes, gallery, onGalleryChange }: { brand: string; modes: ProjectModes; type?: ProjectType; themes: ReadonlyArray<Theme>; gallery: GalleryId; onGalleryChange: (gallery: GalleryId) => void }) {
+/** The gallery in the draft's modes; `themes`: one frame per colour mode, named above it as the editor's frames are
+ *  (user 2026-12-02: "chia kiểu y hệt trong editor"). The theme page holds the gallery and its switch (a chart colour
+ *  change opens Charts). */
+export function ThemePreview({ brand, modes, type, themes, gallery }: { brand: string; modes: ProjectModes; type?: ProjectType; themes: ReadonlyArray<Theme>; gallery: GalleryId }) {
   const revision = `${modes.typography} ${JSON.stringify(type?.scale ?? null)}`;
   const columnsRef = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState<Size>("lg");
@@ -516,15 +518,14 @@ export function ThemePreview({ brand, modes, type, themes, gallery, onGalleryCha
   }, [themes.length]);
   return (
     <div className="studio-theme-preview">
-      <div className="studio-theme-preview__tabs">
-        <Tabs aria-label="Preview" variant="subtle" size="sm" value={gallery} onValueChange={(id) => onGalleryChange(id as GalleryId)} items={GALLERY.map((item) => ({ id: item.id, label: item.label }))} />
-      </div>
       <div ref={columnsRef} className="studio-theme-preview__columns" data-columns={themes.length}>
         {themes.map((theme) => (
-          <ZenProvider key={theme} className="studio-theme-preview__column" brand={brand as ZenBrand} theme={theme} componentTheme={modes.componentTheme} density={modes.density} radius={modes.radius} typography={modes.typography} emphasis={modes.emphasis} contrast="standard" breakpoint="desktop" syncDocument={false}>
-            {themes.length > 1 ? <Text as="p" textStyle="Caption/Medium" tone="light">{theme === "light" ? "Light" : "Dark"}</Text> : null}
-            <SizeContext value={size}><Gallery id={gallery} theme={theme} revision={revision} /></SizeContext>
-          </ZenProvider>
+          <section key={theme} className="studio-theme-preview__frame" aria-label={theme === "light" ? "Light" : "Dark"}>
+            <Text as="p" textStyle="Caption/Medium" tone="light" className="studio-theme-preview__label" aria-hidden="true">{theme === "light" ? "Light" : "Dark"}</Text>
+            <ZenProvider className="studio-theme-preview__column" brand={brand as ZenBrand} theme={theme} componentTheme={modes.componentTheme} density={modes.density} radius={modes.radius} typography={modes.typography} emphasis={modes.emphasis} contrast="standard" breakpoint="desktop" syncDocument={false}>
+              <SizeContext value={size}><Gallery id={gallery} theme={theme} revision={revision} /></SizeContext>
+            </ZenProvider>
+          </section>
         ))}
       </div>
     </div>

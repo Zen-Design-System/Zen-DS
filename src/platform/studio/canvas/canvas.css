@@ -98,8 +98,10 @@
    the canvas area (studio.css: the panes are beside it).
    Children of the canvas area (CanvasChrome), above the examples' overlay layer (z 20, studio.css) so an open Dialog's
    scrim never covers them; below the panels (22). Popover surfaces: the popover border and shadow, so they keep an
-   edge over the dark canvas too (a shadow alone does not). */
-.studio-canvas-tools {
+   edge over the dark canvas too (a shadow alone does not). Project settings' bars float on its preview canvas in the same
+   pill (project.css places them). */
+.studio-canvas-tools,
+.studio-project-setup__float {
   position: absolute;
   z-index: 21;
   display: flex;
