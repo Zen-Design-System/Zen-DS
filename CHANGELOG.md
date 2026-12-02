@@ -14,6 +14,10 @@ How to maintain it:
 
 ## [0.4.0] — Unreleased
 
+- DatePicker (React and Vue): the day grid takes the WAI-ARIA APG keys. One day is in the tab order (the selected day,
+  else today, else the first that can be picked); the arrow keys move it a day or a week, Home / End to the week's ends,
+  Page Up / Down a month and Shift+Page Up / Down a year, turning the month when the day leaves it, and the keys stop at
+  minDate / maxDate. Tab no longer walks through every day. DateField and DatePickerSheet calendars get the same keys.
 - Zen Studio › Screen › Corner radius: a Screen's frame on the canvas is square by default, as a Figma frame. Its corner
   can be set on a Corner-Radius step (the Screen's `radius`), shown on the canvas only, not in the app code, Present,
   Play or the Figma push. The project settings' frame view is square too.

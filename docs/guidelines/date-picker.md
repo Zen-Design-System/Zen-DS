@@ -32,7 +32,7 @@ Pick a date or a date range. DatePicker is the calendar panel itself and is visi
 Generated from the TypeScript source; full JSON in `docs/api/date-picker.json`.
 
 ### DatePicker
-Figma `Date-Picker/Single-Calendar` (895:31954) and `Date-Picker/Dual-Calendar` on the shared token and Button primitives. The single calendar's month/year opens the Select-Month-Year state. It is also the calendar surface used by Input/Date-Field. With `showActions` (Figma Actions, `.Primitives/Date-Picker/Action` 460:38871) picks are a draft: Submit applies it through `onApply(value, range)`, Cancel drops it (`onCancel`) and the calendar shows the applied `value` / `range` again. As a popover (`onClose` / `onOpenChange` / `anchorRef`) it is the Single-Calendar surface: Color/Background/Popover/ Default, Color/Border/Popover/Subtle, Corner-Radius/3XLarge, Spacing/Padding/Medium and Effect/Popover. Inline (none of those) it sits in the flow of its container with no surface, as Figma's in-place calendar (`.Primitives/Date-Picker/ Calendar` 478:30561, `Date-Picker/Mobile` 9923:3576: no fill, stroke or effect), so it never casts a popover shadow. Semantics follow: the popover is a `role="dialog"`, the inline calendar a `role="group"` (part of the page, not a window over it); both are named "Choose date" / "Choose dates" unless `aria-label` / `aria-labelledby` name them. Today's day carries `aria-current="date"`.
+Figma `Date-Picker/Single-Calendar` (895:31954) and `Date-Picker/Dual-Calendar` on the shared token and Button primitives. The single calendar's month/year opens the Select-Month-Year state. It is also the calendar surface used by Input/Date-Field. With `showActions` (Figma Actions, `.Primitives/Date-Picker/Action` 460:38871) picks are a draft: Submit applies it through `onApply(value, range)`, Cancel drops it (`onCancel`) and the calendar shows the applied `value` / `range` again. As a popover (`onClose` / `onOpenChange` / `anchorRef`) it is the Single-Calendar surface: Color/Background/Popover/ Default, Color/Border/Popover/Subtle, Corner-Radius/3XLarge, Spacing/Padding/Medium and Effect/Popover. Inline (none of those) it sits in the flow of its container with no surface, as Figma's in-place calendar (`.Primitives/Date-Picker/ Calendar` 478:30561, `Date-Picker/Mobile` 9923:3576: no fill, stroke or effect), so it never casts a popover shadow. Semantics follow: the popover is a `role="dialog"`, the inline calendar a `role="group"` (part of the page, not a window over it); both are named "Choose date" / "Choose dates" unless `aria-label` / `aria-labelledby` name them. Today's day carries `aria-current="date"`. One day is in the tab order (the selected day, else today, else the first that can be picked); the arrow keys move it a day or a week, Home / End to the week's ends, Page Up / Down a month and Shift+Page Up / Down a year, turning the month when the day leaves it (WAI-ARIA APG date grid).
 
 | Prop | Type | Default | Description |
 | --- | --- | --- | --- |
@@ -212,9 +212,12 @@ interface DatePickerTime { from: string | null; to: string | null; fromAllDay?: 
 ## Keyboard
 | Keys | Action |
 | --- | --- |
-| Tab / Shift+Tab | Move between navigation buttons and days |
+| Tab / Shift+Tab | Move between the navigation buttons, the one day in the tab order (the selected day, else today, else the first that can be picked), the times and the actions |
+| ← / → | The previous / next day, turning the month when the day leaves it |
+| ↑ / ↓ | Days: the same day a week before / after; month-year wheel: scroll one step |
+| Home / End | The first / last day of the week (Monday / Sunday) |
+| Page Up / Page Down | The same day a month before / after (the month's last when it is shorter); with Shift, a year |
 | Enter / Space | Pick the focused day |
-| ↑ / ↓ | Month-year wheel: scroll one step |
 | Escape | Select-Month-Year: back to the days; a popover closes and focus returns to its trigger (a Dialog around it stays open); inline on the day view, Escape is left to the page |
 
 ## ✅ Do
@@ -238,6 +241,7 @@ interface DatePickerTime { from: string | null; to: string | null; fromAllDay?: 
 
 ## Accessibility
 - Nav buttons are labelled; each day is a button named with its full date in the locale ("Wednesday, September 30, 2026").
+- One day is in the tab order and the arrow keys, Home / End and Page Up / Down move it, as the WAI-ARIA APG date picker grid; the keys stop at minDate / maxDate.
 - An inline calendar is role="group" and a popover calendar role="dialog"; both are named "Choose date" ("Choose dates" dual) unless aria-label or aria-labelledby names them. Name each inline calendar after what it sets when a form shows more than one. Today's day carries aria-current="date", selected or not.
 - Event dots are drawn, not read: a day with `events` adds the count to its name ("Thursday, October 1, 2026, 2 events").
 

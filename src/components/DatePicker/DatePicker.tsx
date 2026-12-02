@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, type ButtonHTMLAttributes, type PointerEvent as ReactPointerEvent, type ReactNode, type Ref, type RefObject } from "react";
+import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, type ButtonHTMLAttributes, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode, type Ref, type RefObject } from "react";
 import { Icon } from "../Icon";
 import { Button, IconButton } from "../Button";
 import { Checkbox } from "../Checkbox";
@@ -19,9 +19,10 @@ import { dataAttributes } from "../_shared/data-attributes";
 import {
   DATE_PICKER_WHEEL_DRAG_START, datePickerActionsHaveFocus, datePickerAddMonths, datePickerAnchorBox, datePickerAriaLabel, datePickerCommitTime,
   DATE_PICKER_WHEEL_PITCH, datePickerDateKey, datePickerDayState, datePickerDomBreakpoint, datePickerEventCounts, datePickerFocusDayAfterAction,
-  datePickerFocusMonthButton, datePickerFocusTrigger, datePickerFocusWheel, datePickerFrom24, datePickerHeaderModel, datePickerIsDisabled,
-  datePickerItemModel, datePickerMonthDays, datePickerMonthNames, datePickerMonthStart, datePickerMonths, datePickerNavIcon, datePickerNextRange,
-  datePickerPrefersReducedMotion, datePickerSameSelection, datePickerSelectionKey, datePickerTimeKey, datePickerWheelDelta, datePickerWheelEase,
+  datePickerFocusMonthButton, datePickerFocusTabbableDay, datePickerFocusTrigger, datePickerFocusWheel, datePickerFrom24, datePickerHeaderModel,
+  datePickerIsDisabled, datePickerItemModel, datePickerKeyTarget, datePickerMonthDays, datePickerMonthNames, datePickerMonthShowing,
+  datePickerMonthStart, datePickerMonths, datePickerNavIcon, datePickerNextRange, datePickerPrefersReducedMotion, datePickerSameSelection,
+  datePickerSelectionKey, datePickerTabbableDay, datePickerTimeKey, datePickerWheelDelta, datePickerWheelEase,
   datePickerWheelKeyStep, datePickerWheelReleaseTarget, datePickerWheelResolve, datePickerWheelRows, datePickerWheelTrimSamples,
   datePickerWeekdayInitials, type DatePickerDevice, type DatePickerEvent, type DatePickerItemState, type DatePickerRange,
   type DatePickerSelection, type DatePickerTime, type DatePickerWheelSample,
@@ -554,7 +555,9 @@ export interface DatePickerProps {
  * Calendar` 478:30561, `Date-Picker/Mobile` 9923:3576: no fill, stroke or effect), so it never casts a popover shadow.
  * Semantics follow: the popover is a `role="dialog"`, the inline calendar a `role="group"` (part of the page, not a
  * window over it); both are named "Choose date" / "Choose dates" unless `aria-label` / `aria-labelledby` name them.
- * Today's day carries `aria-current="date"`. */
+ * Today's day carries `aria-current="date"`. One day is in the tab order (the selected day, else today, else the first
+ * that can be picked); the arrow keys move it a day or a week, Home / End to the week's ends, Page Up / Down a month and
+ * Shift+Page Up / Down a year, turning the month when the day leaves it (WAI-ARIA APG date grid). */
 export function DatePicker({
   open = true,
   value,
@@ -694,8 +697,16 @@ export function DatePicker({
       document.removeEventListener("keydown", handleKeyDown);
     };
   }, [open, hasClose, anchorRef]);
+  // The day the arrow keys last moved to (it holds the tab stop), and whether it takes focus once it is drawn.
+  const [activeDay, setActiveDay] = useState<Date | null>(null);
+  const focusActiveDay = useRef(false);
+  useEffect(() => {
+    if (!focusActiveDay.current) return;
+    focusActiveDay.current = false;
+    datePickerFocusTabbableDay(rootRef.current);
+  });
   // Every opening starts on the day view and on the applied value (closing without Submit drops the draft).
-  useEffect(() => { if (!open) { setView("days"); setSwitched(false); setDraft(null); setDraftTime(null); } }, [open]);
+  useEffect(() => { if (!open) { setView("days"); setSwitched(false); setDraft(null); setDraftTime(null); setActiveDay(null); } }, [open]);
   // …and on its month: a date typed into the field while the calendar was closed (or set by the app) is where it opens,
   // else today's month. Before paint, so the old month never flashes. A controlled `month` stays the caller's.
   // Only when it opens (deps: open): browsing months while open is the user's.
@@ -766,6 +777,17 @@ export function DatePicker({
   const complete = selectionMode !== "range" || !shown.range || shown.range.end !== null;
   const isDisabled = (date: Date) => datePickerIsDisabled(date, minDate, maxDate);
   const stateFor = (date: Date): DatePickerItemState => datePickerDayState(date, { selectionMode, rangeStart, rangeEnd, selected, today, minDate, maxDate });
+  // One day is in the tab order; the arrow keys, Home / End and Page Up / Down move it (APG date grid), across months too.
+  const tabbableDay = datePickerTabbableDay(months, [activeDay, ...(selectionMode === "range" ? [rangeStart, rangeEnd] : [selected]), today], minDate, maxDate);
+  const moveDay = (from: Date, event: ReactKeyboardEvent<HTMLButtonElement>) => {
+    const target = datePickerKeyTarget(event, from, minDate, maxDate);
+    if (!target) return;
+    event.preventDefault();
+    const firstMonth = datePickerMonthShowing(currentMonth, months.length, target);
+    if (firstMonth !== currentMonth) setMonth(firstMonth);
+    setActiveDay(target);
+    focusActiveDay.current = true;
+  };
   const dual = calendar === "dual" || calendar === "stacked";
   const stacked = calendar === "stacked";
   const weekdayRow = (className?: string) => <div className={["zen-date-picker__weekdays", className].filter(Boolean).join(" ")} aria-hidden={stacked || undefined}>{weekdays.map((day, dayIndex) => <span key={`${day}-${dayIndex}`}>{day}</span>)}</div>;
@@ -824,7 +846,7 @@ export function DatePicker({
                     />, index)}
                     <div className={`zen-date-picker__calendar ${typographyStyles["Body/Small/Medium"]}`}>
                       {stacked ? null : weekdayRow()}
-                      <div className="zen-date-picker__grid">{datePickerMonthDays(month).map((date, dayIndex) => date ? <DatePickerItem key={date.toISOString()} device={device} day={date.getDate()} date={date} state={stateFor(date)} event={eventCounts.get(datePickerDateKey(date))} aria-current={datePickerDateKey(date) === datePickerDateKey(today) ? "date" : undefined} disabled={isDisabled(date)} onClick={() => selectDate(date)} /> : <DatePickerItem key={`blank-${dayIndex}`} device={device} state="blank" />)}</div>
+                      <div className="zen-date-picker__grid">{datePickerMonthDays(month).map((date, dayIndex) => date ? <DatePickerItem key={date.toISOString()} device={device} day={date.getDate()} date={date} state={stateFor(date)} event={eventCounts.get(datePickerDateKey(date))} aria-current={datePickerDateKey(date) === datePickerDateKey(today) ? "date" : undefined} disabled={isDisabled(date)} tabIndex={datePickerDateKey(date) === tabbableDay ? 0 : -1} onClick={() => selectDate(date)} onKeyDown={(event) => moveDay(date, event)} /> :<DatePickerItem key={`blank-${dayIndex}`} device={device} state="blank" />)}</div>
                     </div>
                   </div>
                 ))}

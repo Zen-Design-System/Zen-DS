@@ -2159,15 +2159,27 @@
     "keyboard": [
       [
         "Tab / Shift+Tab",
-        "Move between navigation buttons and days"
+        "Move between the navigation buttons, the one day in the tab order (the selected day, else today, else the first that can be picked), the times and the actions"
+      ],
+      [
+        "← / →",
+        "The previous / next day, turning the month when the day leaves it"
+      ],
+      [
+        "↑ / ↓",
+        "Days: the same day a week before / after; month-year wheel: scroll one step"
+      ],
+      [
+        "Home / End",
+        "The first / last day of the week (Monday / Sunday)"
+      ],
+      [
+        "Page Up / Page Down",
+        "The same day a month before / after (the month's last when it is shorter); with Shift, a year"
       ],
       [
         "Enter / Space",
         "Pick the focused day"
-      ],
-      [
-        "↑ / ↓",
-        "Month-year wheel: scroll one step"
       ],
       [
         "Escape",
@@ -2195,6 +2207,7 @@
     ],
     "a11y": [
       "Nav buttons are labelled; each day is a button named with its full date in the locale (\"Wednesday, September 30, 2026\").",
+      "One day is in the tab order and the arrow keys, Home / End and Page Up / Down move it, as the WAI-ARIA APG date picker grid; the keys stop at minDate / maxDate.",
       "An inline calendar is role=\"group\" and a popover calendar role=\"dialog\"; both are named \"Choose date\" (\"Choose dates\" dual) unless aria-label or aria-labelledby names them. Name each inline calendar after what it sets when a form shows more than one. Today's day carries aria-current=\"date\", selected or not.",
       "Event dots are drawn, not read: a day with `events` adds the count to its name (\"Thursday, October 1, 2026, 2 events\")."
     ],
