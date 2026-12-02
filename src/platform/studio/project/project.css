@@ -68,44 +68,42 @@
 
 /* ── the theme page ──────────────────────────────────────────────────────────────────────────────────────────── */
 
-/* zen-allow-canvas-layer: the theme page is a full-window page of its own, as Present is */
+/* Laid out as the editor (studio.css, B4; user 2026-12-02: "chia kiểu y hệt trong editor", "cho hẳn bên phải thành
+   canvas"): on the flat window colour, the settings in a Border pane and the preview a canvas beside it, Spacing/Padding/
+   XSmall apart and from the window's edges. The window never scrolls.
+   zen-allow-canvas-layer: the theme page is a full-window page of its own, as Present is */
 .studio-project-setup {
   position: fixed;
   z-index: 30;
   inset: 0;
-  display: flex;
-  flex-direction: column;
-  background: var(--zen-color-background-canvas-default, #f7f7f7);
+  display: grid;
+  box-sizing: border-box;
+  grid-template-columns: 340px minmax(0, 1fr);
+  gap: var(--zen-spacing-gap-xsmall, 8px);
+  padding: var(--zen-spacing-padding-xsmall, 8px);
+  background: var(--zen-color-background-canvas-flat, #fff);
   color: var(--zen-color-content-neutral-strongest, #111);
 }
 .studio-project-setup:focus { outline: none; }
-.studio-project-setup__bar {
-  display: flex;
-  min-height: 48px;
-  box-sizing: border-box;
-  align-items: center;
-  gap: var(--zen-spacing-gap-xsmall, 8px);
-  padding: 0 var(--zen-spacing-padding-small, 12px);
-  background: var(--zen-color-background-surface-default);
-  box-shadow: 0 1px 0 var(--zen-color-border-neutral-pale-default);
-}
-.studio-project-setup__title { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.studio-project-setup__history { display: flex; gap: var(--zen-spacing-gap-3-xsmall, 2px); }
-.studio-project-setup__actions { display: flex; gap: var(--zen-spacing-gap-xsmall, 8px); margin-inline-start: var(--zen-spacing-gap-xsmall, 8px); }
-/* One settings panel with its tabs on top (v3, 2026-11-10: as shadcn /create, Radix's Theme panel, tweakcn), the preview
-   taking the rest of the window. The tabs stay put; the open tab's sections scroll under them, 20px apart, no rules
-   between them, every control on one right edge. */
-.studio-project-setup__body { display: grid; min-height: 0; flex: 1; grid-template-columns: 340px minmax(0, 1fr); }
+/* One settings pane (B4's AppShell Pane Theme=Border, as the editor's: Surface, a Pale hairline, Corner-Radius/XLarge, no
+   shadow): its name and Close on top, then its tabs (v3, 2026-11-10: as shadcn /create, Radix's Theme panel, tweakcn).
+   The tabs stay put; the open tab's sections scroll under them, 20px apart, no rules between them, every control on one
+   right edge. */
 .studio-project-setup__settings {
   display: flex;
   min-height: 0;
+  box-sizing: border-box;
   flex-direction: column;
+  overflow: clip;
+  border: 1px solid var(--zen-color-border-neutral-pale-default);
+  border-radius: var(--zen-corner-radius-xlarge, 20px);
   background: var(--zen-color-background-surface-default);
-  box-shadow: 1px 0 0 var(--zen-color-border-neutral-pale-default);
 }
+.studio-project-setup__head { display: flex; align-items: center; gap: var(--zen-spacing-gap-2-xsmall, 4px); padding: var(--zen-spacing-padding-xsmall, 8px) var(--zen-spacing-padding-small, 12px) 0; }
+.studio-project-setup__title { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .studio-project-setup__tabs { padding: var(--zen-spacing-padding-small, 12px) var(--zen-spacing-padding-medium, 16px) var(--zen-spacing-padding-xsmall, 8px); }
 /* Unselected labels in Neutral/Base, as the Studio's other tabs (inspector.css): 4.5:1 or more (user 2026-11-11). */
-:is(.studio-project-setup__tabs, .studio-theme-preview__tabs) { --zen-tab-content-default: var(--zen-color-content-neutral-base); }
+.studio-project-setup__tabs { --zen-tab-content-default: var(--zen-color-content-neutral-base); }
 .studio-project-setup__panel {
   display: flex;
   min-height: 0;
@@ -116,7 +114,43 @@
   padding: var(--zen-spacing-padding-xsmall, 8px) var(--zen-spacing-padding-medium, 16px) var(--zen-spacing-padding-xlarge, 24px);
 }
 .studio-project-setup__panel:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--zen-color-focus-neutral-solid); }
-.studio-project-setup__preview { min-height: 0; overflow: auto; padding: var(--zen-spacing-padding-xlarge, 24px); }
+/* The preview is a canvas, as the editor's (studio.css .studio-canvas-area, canvas.css): the Pale field with its dot grid,
+   Corner-Radius/XLarge; the colour modes are frames on it. It scrolls under its floating actions and gallery switch. */
+.studio-project-setup__preview { position: relative; min-width: 0; min-height: 0; overflow: clip; border-radius: var(--zen-corner-radius-xlarge, 20px); background: var(--zen-color-background-neutral-pale-default); }
+.studio-project-setup__canvas {
+  /* zen-allow-raw-spacing: room for a floating bar (its 32px controls, Spacing/Padding/2XSmall around them) and its 16px
+     inset, so the first frame's name and the last row clear the bars. */
+  --studio-setup-float-room: calc(40px + 2 * var(--zen-spacing-padding-medium, 16px));
+  position: absolute;
+  inset: 0;
+  overflow: auto;
+  padding: var(--studio-setup-float-room) var(--zen-spacing-padding-4-xlarge, 48px);
+  /* The editor's dot grid at 100% (canvas.css .studio-grid: 1px Neutral/Subtle dots 24px apart), scrolling with the frames. */
+  background-image: radial-gradient(circle at center, var(--zen-color-background-neutral-subtle-default, rgb(1 1 1 / 11%)) 1px, transparent 1.5px);
+  background-attachment: local;
+  background-size: 24px 24px;
+}
+/* A bar floating on the canvas, as the editor's tools (canvas.css .studio-canvas-tools): the popover's surface, outline and
+   shadow on a pill. A Segmented in it takes the pill as its track. */
+.studio-project-setup__float {
+  position: absolute;
+  z-index: 1;
+  display: flex;
+  box-sizing: border-box;
+  align-items: center;
+  gap: var(--zen-spacing-gap-3-xsmall, 2px);
+  padding: var(--zen-spacing-padding-2-xsmall, 4px);
+  border-radius: var(--zen-corner-radius-rounded, 1000px);
+  outline: 1px solid var(--zen-popover-border, rgb(1 1 1 / 11%));
+  background: var(--zen-popover-background, #fff);
+  box-shadow: var(--zen-style-effect-popover-shadow-unclipped);
+  backdrop-filter: var(--zen-style-effect-popover-backdrop-filter);
+}
+.studio-project-setup__float[data-place="top-end"] { top: var(--zen-spacing-padding-medium, 16px); right: var(--zen-spacing-padding-medium, 16px); }
+/* Centred on the canvas by auto margins (not translateX(-50%), which can land the 1px outline on a half pixel). */
+.studio-project-setup__float[data-place="bottom"] { right: 0; bottom: var(--zen-spacing-padding-medium, 16px); left: 0; width: max-content; max-width: calc(100% - 2 * var(--zen-spacing-padding-medium, 16px)); margin-inline: auto; }
+.studio-project-setup__float > .zen-segmented { padding: 0; background: transparent; }
+.studio-project-setup__divider { width: 1px; height: var(--zen-spacing-gap-medium, 16px); flex: none; margin-inline: var(--zen-spacing-gap-2-xsmall, 4px); background: var(--zen-color-border-neutral-pale-default); }
 .studio-project-setup__section { display: grid; min-width: 0; gap: var(--zen-spacing-gap-xsmall, 8px); }
 .studio-project-setup__section-head { display: flex; min-height: 24px; align-items: center; justify-content: space-between; gap: var(--zen-spacing-gap-xsmall, 8px); }
 .studio-project-setup__note { margin: 0; }
@@ -232,13 +266,16 @@ button.studio-project-setup__font-row:focus-visible { outline: none; box-shadow:
 /* ── the preview gallery ─────────────────────────────────────────────────────────────────────────────────────── */
 
 .studio-theme-preview { display: grid; max-width: 1280px; gap: var(--zen-spacing-gap-medium, 16px); margin-inline: auto; }
-.studio-theme-preview__tabs { display: flex; justify-content: center; }
 /* The frame view takes the editor's Screen corner (user 2026-11-30: "phần frame view không bo góc đồng bộ như trong
    editor"): square, a Screen's default on the canvas (BuilderBoard.tsx, its `radius`; "an toàn là để mặc định là bo góc
    =0"), set here, outside the project's ZenProvider whose radius mode would give its own. */
 .studio-theme-preview__columns { --studio-preview-frame-radius: 0; display: grid; grid-template-columns: repeat(var(--studio-preview-columns, 1), minmax(0, 1fr)); gap: var(--zen-spacing-gap-large, 24px); }
 .studio-theme-preview__columns[data-columns="2"] { --studio-preview-columns: 2; }
-.studio-theme-preview__column { display: grid; min-width: 0; align-content: start; gap: var(--zen-spacing-gap-small, 12px); padding: var(--zen-spacing-padding-large, 20px); border-radius: var(--studio-preview-frame-radius, 0); box-shadow: inset 0 0 0 1px var(--zen-color-border-neutral-pale-default); }
+/* A colour mode is a frame on the canvas, as the editor's (board.css .studio-frame, FrameChrome's name): its name above in
+   Caption/Medium, then the frame on the project's Canvas with the 1px Pale ring. */
+.studio-theme-preview__frame { display: grid; min-width: 0; align-content: start; gap: var(--zen-spacing-gap-2-xsmall, 4px); }
+.studio-theme-preview__label { margin: 0; }
+.studio-theme-preview__column { display: grid; min-width: 0; align-content: start; gap: var(--zen-spacing-gap-small, 12px); padding: var(--zen-spacing-padding-large, 20px); border-radius: var(--studio-preview-frame-radius, 0); background: var(--zen-color-background-canvas-default); box-shadow: 0 0 0 1px var(--zen-color-border-neutral-pale-default); }
 .studio-theme-preview__sectors { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--zen-spacing-gap-xsmall, 8px); margin: 0; padding: 0; list-style: none; }
 .studio-theme-preview__sectors > li { display: grid; justify-items: center; gap: var(--zen-spacing-gap-2-xsmall, 4px); }
 .studio-theme-preview__sector { display: block; width: 100%; height: 40px; border-radius: var(--zen-corner-radius-small, 8px); }
@@ -253,11 +290,13 @@ button.studio-project-setup__font-row:focus-visible { outline: none; box-shadow:
 .studio-theme-preview__step { height: 28px; }
 
 @media (max-width: 900px) {
-  /* One scrolling column: the settings, then the preview (each its own height, not squeezed into the window's). */
-  .studio-project-setup__body { grid-template-columns: minmax(0, 1fr); align-content: start; overflow: auto; }
+  /* One scrolling column: the settings pane, then the canvas (each its own height, not squeezed into the window's); the
+     bars float at the canvas's top and foot and scroll with it. */
+  .studio-project-setup { grid-template-columns: minmax(0, 1fr); align-content: start; overflow: auto; }
   .studio-project-setup__settings, .studio-project-setup__panel, .studio-project-setup__preview { min-height: auto; overflow: visible; }
-  .studio-project-setup__preview { padding: var(--zen-spacing-padding-medium, 16px); }
+  .studio-project-setup__canvas { position: static; overflow: visible; padding: var(--zen-spacing-padding-medium, 16px) var(--zen-spacing-padding-medium, 16px) var(--studio-setup-float-room); }
+  /* The actions wrap above the frames, in the flow (floating, a wrapped bar would cover the first frame). */
+  .studio-project-setup__float[data-place="top-end"] { position: relative; top: auto; right: auto; flex-wrap: wrap; justify-content: center; margin: var(--zen-spacing-padding-medium, 16px) var(--zen-spacing-padding-medium, 16px) 0; border-radius: var(--zen-corner-radius-xlarge, 20px); }
   .studio-theme-preview__columns[data-columns="2"] { --studio-preview-columns: 1; }
-  .studio-project-setup__bar { flex-wrap: wrap; padding-block: var(--zen-spacing-padding-xsmall, 8px); }
   .studio-projects { padding: var(--zen-spacing-padding-4-xlarge, 48px) var(--zen-spacing-padding-medium, 16px) var(--zen-spacing-padding-medium, 16px); }
 }

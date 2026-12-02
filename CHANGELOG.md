@@ -14,6 +14,10 @@ How to maintain it:
 
 ## [0.4.0] — Unreleased
 
+- Zen Studio project settings are laid out as the editor: the settings sit in a Border pane, and the preview is a
+  canvas beside it (a Pale field with the dot grid), its Light and Dark views named frames on it. Undo, Redo, Reset,
+  the Light · Dark · Both switch, Cancel and Save float at the canvas's top right; the galleries (Cards … Typography)
+  are a floating Segmented at its foot.
 - Zen Studio › Screen › Corner radius: a Screen's frame on the canvas is square by default, as a Figma frame. Its corner
   can be set on a Corner-Radius step (the Screen's `radius`), shown on the canvas only, not in the app code, Present,
   Play or the Figma push. The project settings' frame view is square too.

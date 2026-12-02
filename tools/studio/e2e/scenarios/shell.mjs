@@ -505,7 +505,8 @@ export const rows = [
           return settings;
         };
         const settings = await openSettings();
-        const previewTab = () => settings.getByRole("tablist", { name: "Preview" }).getByRole("tab", { selected: true }).innerText();
+        // The galleries are the canvas's floating Segmented (user 2026-12-02): the pressed segment names the one shown.
+        const previewTab = () => settings.getByRole("group", { name: "Preview" }).getByRole("button", { pressed: true }).innerText();
         const openGroup = async (name, tab) => {
           await settings.getByRole("tablist", { name: "Settings" }).getByRole("tab", { name }).click();
           await until(async () => (await previewTab()).trim() === tab, { message: `${name} shows the ${tab} preview` });
