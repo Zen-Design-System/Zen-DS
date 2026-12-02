@@ -130,27 +130,13 @@
   background-attachment: local;
   background-size: 24px 24px;
 }
-/* A bar floating on the canvas, as the editor's tools (canvas.css .studio-canvas-tools): the popover's surface, outline and
-   shadow on a pill. A Segmented in it takes the pill as its track. */
-.studio-project-setup__float {
-  position: absolute;
-  z-index: 1;
-  display: flex;
-  box-sizing: border-box;
-  align-items: center;
-  gap: var(--zen-spacing-gap-3-xsmall, 2px);
-  padding: var(--zen-spacing-padding-2-xsmall, 4px);
-  border-radius: var(--zen-corner-radius-rounded, 1000px);
-  outline: 1px solid var(--zen-popover-border, rgb(1 1 1 / 11%));
-  background: var(--zen-popover-background, #fff);
-  box-shadow: var(--zen-style-effect-popover-shadow-unclipped);
-  backdrop-filter: var(--zen-style-effect-popover-backdrop-filter);
-}
+/* A bar floating on the canvas is the editor's tools pill (canvas.css .studio-canvas-tools: the popover's surface,
+   outline and shadow); placed here. A Segmented in it takes the pill as its track. */
 .studio-project-setup__float[data-place="top-end"] { top: var(--zen-spacing-padding-medium, 16px); right: var(--zen-spacing-padding-medium, 16px); }
 /* Centred on the canvas by auto margins (not translateX(-50%), which can land the 1px outline on a half pixel). */
 .studio-project-setup__float[data-place="bottom"] { right: 0; bottom: var(--zen-spacing-padding-medium, 16px); left: 0; width: max-content; max-width: calc(100% - 2 * var(--zen-spacing-padding-medium, 16px)); margin-inline: auto; }
 .studio-project-setup__float > .zen-segmented { padding: 0; background: transparent; }
-.studio-project-setup__divider { width: 1px; height: var(--zen-spacing-gap-medium, 16px); flex: none; margin-inline: var(--zen-spacing-gap-2-xsmall, 4px); background: var(--zen-color-border-neutral-pale-default); }
+
 .studio-project-setup__section { display: grid; min-width: 0; gap: var(--zen-spacing-gap-xsmall, 8px); }
 .studio-project-setup__section-head { display: flex; min-height: 24px; align-items: center; justify-content: space-between; gap: var(--zen-spacing-gap-xsmall, 8px); }
 .studio-project-setup__note { margin: 0; }

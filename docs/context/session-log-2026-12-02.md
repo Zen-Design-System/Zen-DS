@@ -13,8 +13,9 @@ chuyển bên canvas thành floating segmented".
     then the tabs and the panel.
   - The preview is a canvas: the Pale field, XLarge corners and the editor's dot grid (1px Neutral/Subtle every 24px),
     scrolling with the frames.
-- **Floating bars** take the editor's tools look (canvas.css `.studio-canvas-tools`): popover surface, outline and
-  shadow on a pill.
+- **Floating bars** are the editor's tools pill: canvas.css's `.studio-canvas-tools` rule also selects
+  `.studio-project-setup__float`, the dividers are `.studio-canvas-tools__divider`, and ProjectSetup imports canvas.css.
+  project.css only places them. Giám sát: "dùng đúng kiểu nổi đang có ở editor (B4), không tạo kiểu mới".
   - Top right: Undo, Redo, Reset to Zen | Mode (Light · Dark · Both, `aria-label` "Mode", was "Preview") | Cancel,
     Save.
   - Foot, centred: the galleries as a Segmented (`aria-label` "Preview", Level=Primary, the pill as its track), where

@@ -26,6 +26,8 @@ import { openProjectHome } from "./activeProject";
 import { DRAFT_BRAND, createProject, setDraftStyles, updateProject, useProject, useProjects } from "./projectStore";
 import { FONT_ACCEPT, WEIGHT_NAMES, fontGaps, listedSample, loadFontSamples, removeFont, renameFont, setFaceWeight, uploadFonts, weightOptions } from "./projectFonts";
 import { GALLERY, ThemePreview, type GalleryId } from "./ThemePreview";
+// The floating bars are the editor's tools pill (canvas.css .studio-canvas-tools), loaded with it.
+import "../canvas/canvas.css";
 import "./project.css";
 
 /*
@@ -195,9 +197,9 @@ function SetupLayer({ setup: current }: { setup: Exclude<Setup, null> }) {
           <IconButton icon="icon-reverse-left-line" aria-label="Undo" appearance="flat" level="secondary" size="sm" disabled={!history.past.length} onClick={undo} />
           <IconButton icon="icon-reverse-right-line" aria-label="Redo" appearance="flat" level="secondary" size="sm" disabled={!history.future.length} onClick={redo} />
           <IconButton icon="icon-refresh-ccw-01-line" aria-label="Reset to Zen" tooltip="Reset to Zen" appearance="flat" level="secondary" size="sm" onClick={() => change(defaultProjectTheme())} />
-          <span className="studio-project-setup__divider" aria-hidden="true" />
+          <span className="studio-canvas-tools__divider" aria-hidden="true" />
           <Segmented aria-label="Mode" level="primary" value={view} onValueChange={(value) => setView(value as typeof view)} options={[{ id: "light", label: "Light" }, { id: "dark", label: "Dark" }, { id: "both", label: "Both" }]} />
-          <span className="studio-project-setup__divider" aria-hidden="true" />
+          <span className="studio-canvas-tools__divider" aria-hidden="true" />
           <Button level="tertiary" size="sm" onClick={closeProjectSetup}>Cancel</Button>
           {/* Words while the project is written: about 2 s with no sign before (walk 2026-10-29 W-01). */}
           <Button level="primary" size="sm" disabled={busy} aria-busy={busy || undefined} onClick={() => void save()}>{busy ? (editing ? "Saving…" : "Creating…") : editing ? "Save" : "Create project"}</Button>
