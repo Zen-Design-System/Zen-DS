@@ -36,6 +36,43 @@ chuyển bên canvas thành floating segmented".
   - 390: no sideways scroll; the bars are tidy above the form's frames.
 - **E2E:** S-13 reads the gallery from the "Preview" group's pressed button (was the "Preview" tablist).
 
+## DatePicker: the day grid takes the APG keys (S)
+
+- Why: the user approved it on 12-02 (left over from the Vue W3 session on 11-29: the day grid had no arrow keys, and
+  Tab walked through every day).
+- Model (`src/components/DatePicker/model.ts`, shared with Vue):
+  - `datePickerKeyTarget`: arrows a day or a week, Home / End to Monday / Sunday, Page Up / Down a month and with Shift a
+    year (a shorter month takes its last day), held to minDate / maxDate; Alt, Ctrl and Meta are left to the browser.
+  - `datePickerMonthShowing`: the shown months turn as little as it takes (one month in a dual calendar).
+  - `datePickerTabbableDay`: the roving tab stop (the moved day, the selection, today, else the first day that can be
+    picked).
+  - `datePickerFocusDayAfterAction` now focuses that day.
+- React `DatePicker.tsx` and Vue `DatePicker.ts`: each day button takes `tabindex` 0 / -1 and a keydown handler; focus
+  follows after the render (React effect, Vue `nextTick`).
+- Docs: the keyboard table and a11y line in `guidelines.source.mjs`; `npm run guidelines:build`.
+- Tests:
+  - New `tests/interaction/date-picker-keys.test.tsx`.
+  - The Vue behaviour scenarios that used Tab to reach the next day now use the arrows. The DatePicker scenario runs
+    →, ↓, End, →, Page Down, Shift+Page Up and ↑ four times across three months.
+- SSR parity: DatePicker, DateField and DatePickerSheet 95/95.
+- Gate 1 (`--isolated --files=…`, page date-picker): PASS. Vitest 122/122, audit 1512/390/320, dark mode, Studio E2E
+  484/0. Behaviour gave 4 new warnings: "day … is removed from the Tab order". The keyboard check counts roving tabindex
+  only inside APG composite roles, and the day grid had none.
+- Fix at its owner: each month is now an APG grid. `.zen-date-picker__calendar` is `role="grid"`, named by its month
+  (`aria-multiselectable` for a range). The weekday row is `role="row"` with `columnheader`s named in full
+  (`datePickerWeekdayNames`). `.zen-date-picker__grid` is a `rowgroup` holding a `.zen-date-picker__week` row per week
+  (`datePickerMonthWeeks`). Each day sits in a `.zen-date-picker__cell` `gridcell`, which takes `aria-selected` on the
+  days the selection covers (`datePickerDaySelected`).
+  - CSS: each week is the 7-column grid, the old grid is a flex column with the same 2px row gap, the cell is a flex box
+    with `min-width: 0`, and the range strip's week ends use `:first-child` / `:last-child` cells.
+  - The contract's cell selector follows the new nesting (`_date-picker-shared.mjs`). SSR parity is 95/95 again.
+- Visual diff (before from a detached main worktree at 213f7acf, after from the branch, both `--isolated`; date-picker
+  and schedule at 1512 and 390): 32 identical, 0 changed.
+- Gate 2: one error in Behaviour. On the dual "Time off request" calendar, one month's grid had no day in the tab order:
+  one tab stop for the whole calendar left the other month's grid unreachable. Fix: each month's grid is its own tab stop
+  (`datePickerTabbableDay(month, …)`); the keys still cross months, and focus goes to the moved day's panel
+  (`datePickerMonthOffset`). After an inline Submit / Cancel, focus goes to a selected tab stop, else the first.
+
 ## Settings: popover Search alignment and swatches on the left (Bug)
 
 User, on the settings page: "label Search trong thanh search align bị sai" (an inline SelectField's popover Search showed

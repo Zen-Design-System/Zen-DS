@@ -3,8 +3,9 @@
  * a Wednesday), so the Today ring and the month it opens on never depend on the clock.
  *
  * - The header's Back / Next change the month (a new month redraws its panel, so focus falls to the page); a day takes a
- *   click, Tab moves to the next day and Enter picks it. React's day grid has no arrow keys (Tab moves through the days);
- *   the arrow keys move the month and year wheels of Select-Month-Year, Submit sets the month and Escape steps back.
+ *   click, the arrow keys, End and Page Up / Down (with Shift a year) move the one day in the tab order, turning the month
+ *   when it leaves it, and Enter picks it. In Select-Month-Year the arrow keys move the month and year wheels, Submit sets
+ *   the month and Escape steps back.
  * - A range takes two clicks (the second completes it), a third starts a new one.
  * - With actions a pick is a draft: Cancel drops it and Submit applies it; both then turn disabled and focus moves to the
  *   calendar (the selected day, else the first day).
@@ -76,7 +77,7 @@ const VueSignUp = defineComponent({
 
 export const scenarios: Scenario[] = [
   {
-    name: "DatePicker: Back and Next change the month, a day takes a click, Tab moves to the next and Enter picks it",
+    name: "DatePicker: Back and Next change the month, a day takes a click, the arrow keys move it across months and Enter picks it",
     react: (record) => (
       <R.DatePicker today={today} aria-label="Start date" onValueChange={(date) => record("valueChange", date)} onMonthChange={(month) => record("monthChange", month)} />
     ),
@@ -90,7 +91,13 @@ export const scenarios: Scenario[] = [
       { click: named("Next month") },
       { click: named("Previous month") },
       { click: named("Tuesday, September 15, 2026") },
-      { press: "{Tab}" },
+      { press: "{ArrowRight}" },
+      { press: "{ArrowDown}" },
+      { press: "{End}" },
+      { press: "{ArrowRight}" },
+      { press: "{PageDown}" },
+      { press: "{Shift>}{PageUp}{/Shift}" },
+      { press: "{ArrowUp}{ArrowUp}{ArrowUp}{ArrowUp}" },
       { press: "{Enter}" },
     ],
   },
