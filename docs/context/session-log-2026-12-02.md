@@ -66,3 +66,9 @@ chuyển bên canvas thành floating segmented".
   - CSS: each week is the 7-column grid, the old grid is a flex column with the same 2px row gap, the cell is a flex box
     with `min-width: 0`, and the range strip's week ends use `:first-child` / `:last-child` cells.
   - The contract's cell selector follows the new nesting (`_date-picker-shared.mjs`). SSR parity is 95/95 again.
+- Visual diff (before from a detached main worktree at 213f7acf, after from the branch, both `--isolated`; date-picker
+  and schedule at 1512 and 390): 32 identical, 0 changed.
+- Gate 2: one error in Behaviour. On the dual "Time off request" calendar, one month's grid had no day in the tab order:
+  one tab stop for the whole calendar left the other month's grid unreachable. Fix: each month's grid is its own tab stop
+  (`datePickerTabbableDay(month, …)`); the keys still cross months, and focus goes to the moved day's panel
+  (`datePickerMonthOffset`). After an inline Submit / Cancel, focus goes to a selected tab stop, else the first.

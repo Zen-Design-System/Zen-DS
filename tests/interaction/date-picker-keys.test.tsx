@@ -1,6 +1,6 @@
 /**
- * DatePicker day grid keys (WAI-ARIA APG date picker grid): one day in the tab order (the selected day, else today, else
- * the first that can be picked); the arrow keys move a day or a week, Home / End to the week's ends, Page Up / Down a
+ * DatePicker day grid keys (WAI-ARIA APG date picker grid): one day of each month in the tab order (the selected day, else
+ * today, else the month's first that can be picked); the arrow keys move a day or a week, Home / End to the week's ends, Page Up / Down a
  * month and Shift+Page Up / Down a year, turning the month when the day leaves it; the keys stop at minDate / maxDate.
  */
 import { describe, expect, it, vi } from "vitest";
@@ -46,12 +46,12 @@ describe("DatePicker day keys (model)", () => {
     expect(datePickerMonthShowing(september, 2, new Date(2026, 7, 31)).toDateString()).toBe(new Date(2026, 7, 1).toDateString());
   });
 
-  it("puts the moved day, else the selection, else today, else the first day that can be picked in the tab order", () => {
-    const months = [new Date(2026, 8, 1)];
-    expect(datePickerTabbableDay(months, [null, new Date(2026, 8, 15), today])).toBe(new Date(2026, 8, 15).getTime());
-    expect(datePickerTabbableDay(months, [new Date(2026, 9, 2), null, today])).toBe(today.getTime());
-    expect(datePickerTabbableDay(months, [null, null, today], new Date(2026, 9, 1))).toBeNull();
-    expect(datePickerTabbableDay([new Date(2026, 9, 1)], [null, null, today], new Date(2026, 9, 5))).toBe(new Date(2026, 9, 5).getTime());
+  it("puts a month's moved day, else its selection, else today, else its first day that can be picked in the tab order", () => {
+    const september = new Date(2026, 8, 1);
+    expect(datePickerTabbableDay(september, [null, new Date(2026, 8, 15), today])).toBe(new Date(2026, 8, 15).getTime());
+    expect(datePickerTabbableDay(september, [new Date(2026, 9, 2), null, today])).toBe(today.getTime());
+    expect(datePickerTabbableDay(september, [null, null, today], new Date(2026, 9, 1))).toBeNull();
+    expect(datePickerTabbableDay(new Date(2026, 9, 1), [null, null, today], new Date(2026, 9, 5))).toBe(new Date(2026, 9, 5).getTime());
   });
 });
 
@@ -83,14 +83,16 @@ describe("DatePicker day keys", () => {
     expect(onValueChange).toHaveBeenCalledWith(new Date(2027, 8, 4));
   });
 
-  it("starts on today, stops at minDate / maxDate, and a dual calendar turns one month at a time", async () => {
+  it("gives each month a tab stop, stops at minDate / maxDate, and a dual calendar turns one month at a time", async () => {
     const screen = await render(<ZenProvider><DatePicker calendar="dual" today={today} minDate={new Date(2026, 8, 28)} maxDate={new Date(2026, 10, 3)} /></ZenProvider>);
-    expect(tabbable()).toEqual([name(today)]);
+    expect(tabbable()).toEqual([name(today), name(new Date(2026, 9, 1))]);
+    expect(screen.getByRole("grid", { name: "September 2026" }).element()).toBeTruthy();
     await userEvent.click(screen.getByRole("button", { name: name(today), exact: true }));
     await userEvent.keyboard("{ArrowUp}");
     await expect.poll(focused).toBe(name(new Date(2026, 8, 28)));
     await userEvent.keyboard("{PageDown}");
     await expect.poll(focused).toBe(name(new Date(2026, 9, 28)));
+    expect(tabbable()).toEqual([name(today), name(new Date(2026, 9, 28))]);
     // November is past the two months shown: the calendar turns one month, to October and November.
     await userEvent.keyboard("{PageDown}");
     await expect.poll(focused).toBe(name(new Date(2026, 10, 3)));

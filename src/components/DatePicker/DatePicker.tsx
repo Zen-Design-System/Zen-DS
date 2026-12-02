@@ -20,7 +20,7 @@ import {
   DATE_PICKER_WHEEL_DRAG_START, datePickerActionsHaveFocus, datePickerAddMonths, datePickerAnchorBox, datePickerAriaLabel, datePickerCommitTime,
   DATE_PICKER_WHEEL_PITCH, datePickerDateKey, datePickerDaySelected, datePickerDayState, datePickerDomBreakpoint, datePickerEventCounts, datePickerFocusDayAfterAction,
   datePickerFocusMonthButton, datePickerFocusTabbableDay, datePickerFocusTrigger, datePickerFocusWheel, datePickerFrom24, datePickerHeaderModel,
-  datePickerIsDisabled, datePickerItemModel, datePickerKeyTarget, datePickerMonthNames, datePickerMonthShowing, datePickerMonthWeeks,
+  datePickerIsDisabled, datePickerItemModel, datePickerKeyTarget, datePickerMonthNames, datePickerMonthOffset, datePickerMonthShowing, datePickerMonthWeeks,
   datePickerMonthStart, datePickerMonths, datePickerNavIcon, datePickerNextRange, datePickerPrefersReducedMotion, datePickerSameSelection,
   datePickerSelectionKey, datePickerTabbableDay, datePickerTimeKey, datePickerWheelDelta, datePickerWheelEase,
   datePickerWheelKeyStep, datePickerWheelReleaseTarget, datePickerWheelResolve, datePickerWheelRows, datePickerWheelTrimSamples,
@@ -556,8 +556,8 @@ export interface DatePickerProps {
  * Semantics follow: the popover is a `role="dialog"`, the inline calendar a `role="group"` (part of the page, not a
  * window over it); both are named "Choose date" / "Choose dates" unless `aria-label` / `aria-labelledby` name them.
  * Today's day carries `aria-current="date"`. Each month is a `role="grid"` named by its month (weekday column headers, a
- * row per week, `aria-selected` on the days the selection covers). One day is in the tab order (the selected day, else
- * today, else the first that can be picked); the arrow keys move it a day or a week, Home / End to the week's ends,
+ * row per week, `aria-selected` on the days the selection covers). One day of each month is in the tab order (the selected day,
+ * else today, else the month's first that can be picked); the arrow keys move it a day or a week, Home / End to the week's ends,
  * Page Up / Down a month and Shift+Page Up / Down a year, turning the month when the day leaves it (WAI-ARIA APG date
  * grid). */
 export function DatePicker({
@@ -700,13 +700,14 @@ export function DatePicker({
       document.removeEventListener("keydown", handleKeyDown);
     };
   }, [open, hasClose, anchorRef]);
-  // The day the arrow keys last moved to (it holds the tab stop), and whether it takes focus once it is drawn.
+  // The day the arrow keys last moved to (it holds its month's tab stop), and the panel it takes focus in once it is drawn.
   const [activeDay, setActiveDay] = useState<Date | null>(null);
-  const focusActiveDay = useRef(false);
+  const focusActiveDay = useRef<number | null>(null);
   useEffect(() => {
-    if (!focusActiveDay.current) return;
-    focusActiveDay.current = false;
-    datePickerFocusTabbableDay(rootRef.current);
+    if (focusActiveDay.current === null) return;
+    const panel = focusActiveDay.current;
+    focusActiveDay.current = null;
+    datePickerFocusTabbableDay(rootRef.current, panel);
   });
   // Every opening starts on the day view and on the applied value (closing without Submit drops the draft).
   useEffect(() => { if (!open) { setView("days"); setSwitched(false); setDraft(null); setDraftTime(null); setActiveDay(null); } }, [open]);
@@ -780,8 +781,10 @@ export function DatePicker({
   const complete = selectionMode !== "range" || !shown.range || shown.range.end !== null;
   const isDisabled = (date: Date) => datePickerIsDisabled(date, minDate, maxDate);
   const stateFor = (date: Date): DatePickerItemState => datePickerDayState(date, { selectionMode, rangeStart, rangeEnd, selected, today, minDate, maxDate });
-  // One day is in the tab order; the arrow keys, Home / End and Page Up / Down move it (APG date grid), across months too.
-  const tabbableDay = datePickerTabbableDay(months, [activeDay, ...(selectionMode === "range" ? [rangeStart, rangeEnd] : [selected]), today], minDate, maxDate);
+  // One day per month is in the tab order; the arrow keys, Home / End and Page Up / Down move it (APG date grid), across
+  // months too.
+  const tabCandidates = [activeDay, ...(selectionMode === "range" ? [rangeStart, rangeEnd] : [selected]), today];
+  const tabbableDays = months.map((month) => datePickerTabbableDay(month, tabCandidates, minDate, maxDate));
   const moveDay = (from: Date, event: ReactKeyboardEvent<HTMLButtonElement>) => {
     const target = datePickerKeyTarget(event, from, minDate, maxDate);
     if (!target) return;
@@ -789,7 +792,7 @@ export function DatePicker({
     const firstMonth = datePickerMonthShowing(currentMonth, months.length, target);
     if (firstMonth !== currentMonth) setMonth(firstMonth);
     setActiveDay(target);
-    focusActiveDay.current = true;
+    focusActiveDay.current = datePickerMonthOffset(firstMonth, target);
   };
   const dual = calendar === "dual" || calendar === "stacked";
   const stacked = calendar === "stacked";
@@ -801,7 +804,7 @@ export function DatePicker({
     </div>
   );
   // A month is an APG grid: a row per week, a cell per day (aria-selected on the days the selection covers).
-  const dayCell = (date: Date | null, dayIndex: number) => {
+  const dayCell = (date: Date | null, dayIndex: number, tabbableDay: number | null) => {
     if (!date) return <span key={`blank-${dayIndex}`} className="zen-date-picker__cell" role="gridcell"><DatePickerItem device={device} state="blank" /></span>;
     const state = stateFor(date);
     return (
@@ -866,7 +869,7 @@ export function DatePicker({
                     <div className={`zen-date-picker__calendar ${typographyStyles["Body/Small/Medium"]}`} role="grid" aria-label={datePickerHeaderModel(month, device === "mobile", locale).fullLabel} aria-multiselectable={selectionMode === "range" || undefined}>
                       {stacked ? null : weekdayRow(true)}
                       <div className="zen-date-picker__grid" role="rowgroup">
-                        {datePickerMonthWeeks(month).map((week, weekIndex) => <div key={weekIndex} className="zen-date-picker__week" role="row">{week.map(dayCell)}</div>)}
+                        {datePickerMonthWeeks(month).map((week, weekIndex) => <div key={weekIndex} className="zen-date-picker__week" role="row">{week.map((date, dayIndex) => dayCell(date, dayIndex, tabbableDays[index]))}</div>)}
                       </div>
                     </div>
                   </div>

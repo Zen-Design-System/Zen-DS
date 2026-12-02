@@ -322,30 +322,27 @@ export function datePickerKeyTarget(
   return target;
 }
 
+/** Months from `from` to `to`, by their month: 0 for the same month, negative before it (a shown month's panel index). */
+export const datePickerMonthOffset = (from: Date, to: Date) => (to.getFullYear() - from.getFullYear()) * 12 + to.getMonth() - from.getMonth();
+
 /** The first of `count` shown months that puts `date` on screen: `current` when it already is, else moved by as few
  * months as it takes. */
 export function datePickerMonthShowing(current: Date, count: number, date: Date) {
-  const offset = (date.getFullYear() - current.getFullYear()) * 12 + date.getMonth() - current.getMonth();
+  const offset = datePickerMonthOffset(current, date);
   if (offset < 0) return datePickerMonthStart(date);
   if (offset >= count) return datePickerAddMonths(date, 1 - count);
   return current;
 }
 
 /**
- * The key of the one day in the tab order (APG roving tabindex; the arrow keys reach the others): the first of
- * `candidates` (the day the keys last moved to, the selection, today) that is shown and can be picked, else the first day
- * of the shown months that can. Null when none can.
+ * The key of a month's one day in the tab order (APG roving tabindex: each month's grid is one tab stop, the arrow keys
+ * reach its other days and the next months): the first of `candidates` (the day the keys last moved to, the selection,
+ * today) in `month` that can be picked, else the month's first day that can. Null when none can.
  */
-export function datePickerTabbableDay(months: Date[], candidates: Array<Date | null | undefined>, minDate?: Date, maxDate?: Date) {
-  const shown = new Set(months.map((month) => month.getFullYear() * 12 + month.getMonth()));
-  const pickable = (date: Date) => shown.has(date.getFullYear() * 12 + date.getMonth()) && !datePickerIsDisabled(date, minDate, maxDate);
-  const candidate = candidates.find((date): date is Date => Boolean(date && pickable(date)));
-  if (candidate) return datePickerDateKey(candidate);
-  for (const month of months) {
-    const first = datePickerMonthDays(month).find((date): date is Date => Boolean(date && pickable(date)));
-    if (first) return datePickerDateKey(first);
-  }
-  return null;
+export function datePickerTabbableDay(month: Date, candidates: Array<Date | null | undefined>, minDate?: Date, maxDate?: Date) {
+  const pickable = (date: Date | null | undefined): date is Date => Boolean(date && datePickerMonthOffset(month, date) === 0 && !datePickerIsDisabled(date, minDate, maxDate));
+  const day = candidates.find(pickable) ?? datePickerMonthDays(month).find(pickable);
+  return day ? datePickerDateKey(day) : null;
 }
 
 /** The calendar's accessible name: none when `aria-labelledby` names it, else `aria-label`, else "Choose date(s)". */
@@ -408,13 +405,16 @@ export const datePickerFocusMonthButton = (root: HTMLElement | null | undefined)
 export const datePickerFocusWheel = (root: HTMLElement | null | undefined) => root?.querySelector<HTMLElement>(".zen-date-picker__wheel")?.focus({ preventScroll: true });
 /** Whether focus is on the calendar's Cancel / Submit row. */
 export const datePickerActionsHaveFocus = (root: HTMLElement | null | undefined) => Boolean(root?.querySelector(".zen-date-picker__actions")?.contains(document.activeElement));
-/** Focus the calendar's day in the tab order (datePickerTabbableDay): after the arrow keys moved it (scrolled into view, as
- * in a stacked calendar), or after an inline Submit / Cancel. */
-export const datePickerFocusTabbableDay = (root: HTMLElement | null | undefined, options?: FocusOptions) =>
-  root?.querySelector<HTMLElement>(".zen-date-picker__panels .zen-date-picker__day[tabindex='0']")?.focus(options);
-/** After an inline Submit / Cancel turned both actions disabled: focus the day in the tab order (the selected day, else
- * the first day that can be picked), so keyboard focus does not fall back to the page. */
-export const datePickerFocusDayAfterAction = (root: HTMLElement) => datePickerFocusTabbableDay(root, { preventScroll: true });
+/** After the arrow keys moved the day: focus the tab stop (datePickerTabbableDay) of the month at `panel`, scrolled into
+ * view (a stacked calendar). */
+export const datePickerFocusTabbableDay = (root: HTMLElement | null | undefined, panel: number) =>
+  root?.querySelectorAll(".zen-date-picker__panels .zen-date-picker__calendar")[panel]?.querySelector<HTMLElement>(".zen-date-picker__day[tabindex='0']")?.focus();
+/** After an inline Submit / Cancel turned both actions disabled: focus a selected day in the tab order, else the first
+ * month's tab stop, so keyboard focus does not fall back to the page. */
+export function datePickerFocusDayAfterAction(root: HTMLElement) {
+  const days = root.querySelector(".zen-date-picker__panels");
+  (days?.querySelector<HTMLElement>(".zen-date-picker__cell[aria-selected='true'] > .zen-date-picker__day[tabindex='0']") ?? days?.querySelector<HTMLElement>(".zen-date-picker__day[tabindex='0']"))?.focus({ preventScroll: true });
+}
 
 /* ───────────── DatePickerSheet ───────────── */
 
