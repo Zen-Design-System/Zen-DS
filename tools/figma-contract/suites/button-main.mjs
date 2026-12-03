@@ -6,17 +6,13 @@ export default buttonSuite({
   appearance: "main",
   iconOnly: false,
   figmaExceptions: [
+    // Open (QUESTIONS.md, Button Surface blur): a node takes one effect style, and Default/Hover/Focused need both
+    // Shadow/Action/Basic and the Effect/Overlay blur, which no style combines (a new style is the designer's call).
     ...["Default", "Hover", "Focused"].map((State) => ({
       vp: { Level: "Surface", State },
       layer: "Container",
       prop: "blur",
-      note: "Main Surface binds Effect/Overlay (blur) only on Pressed/Disabled and Icon-Main Surface never does; code keeps the Effect/Overlay blur on every Surface state.",
+      note: "Main Surface binds Effect/Overlay (blur) only on Pressed/Disabled: Default/Hover/Focused carry Shadow/Action/Basic, and no effect style has both; code keeps the Effect/Overlay blur on every Surface state.",
     })),
-    {
-      vp: { Level: "Surface", State: "Hover" },
-      layer: "Container",
-      prop: "fill",
-      note: "Main Surface Hover binds Color/Background/Surface/Pressed; Icon-Main Surface Hover binds Surface/Hover — code uses Surface/Hover for both.",
-    },
   ],
 });

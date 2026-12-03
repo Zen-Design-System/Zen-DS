@@ -88,23 +88,3 @@ export const placeholderLineHeight = (layer) => [
   "Inter 600 20px/normal ls=-0.6px none", // Heading/4 (XLarge)
   "Inter 500 12px/normal ls=-0.12px none", // Body/Small/Medium (Text-Area Small)
 ].map((code) => ({ vp: {}, layer, prop: "text", code, note: "Chrome forces line-height: initial on ::placeholder; the placeholder glyphs sit on the typed text's rows." }));
-
-/**
- * Figma-side inconsistency (ask the designer): Select-, Date- and Number-Field Small bind the root gap to Spacing/Gap/XSmall
- * (8) where Text-Field and Text-Area Small bind Input/Spacing/Small/Outside-Field-Gap (4); the other sizes are 8 either way.
- * Code keeps the Input token on every field, so everything under the label sits 4px higher. `extra`: [layer, prop, code].
- */
-export const smallGapExceptions = (extra = []) => [
-  ["(root)", "h", 52], ["(root)", "h", 72], ["Field", "y", 20], ["Field > Container", "y", 20], ["Field > Container > Content > Text", "y", 26],
-  ["Field > Container > Content > Cursor", "cy", 36], ["Help-Text", "y", 56], ["Help-Text > Content > icon-alert-octagon-line", "y", 58],
-  ["Help-Text > Content > Message", "y", 56], ...extra,
-].map(([layer, prop, code]) => ({ vp: { Size: "Small" }, layer, prop, code, note: "Small root gap binds Spacing/Gap/XSmall (8) here but Input/Spacing/Small/Outside-Field-Gap (4) in Text-Field/Text-Area; code keeps the Input token." }));
-
-/**
- * Open question (QUESTIONS.md "Input / Search Disabled"): Number-Align-Left/Center Disabled still draw their steppers as
- * Button State=Default; code disables them (Button Tertiary Disabled: no fill, a Content/Disabled icon). `buttons`: the
- * Button/Icon-Main layer paths.
- */
-export const disabledStepperExceptions = (buttons) => buttons.flatMap((button) => [
-  ["Container", "rgba(255, 255, 255, 0)"], ["Container > Leading-Icon > Vector", "rgba(0, 0, 0, 0.267)"], ["Container > Leading-Icon > Vector", "rgba(254, 254, 254, 0.37)"],
-].map(([part, code]) => ({ vp: { State: "Disabled" }, layer: `${button} > ${part}`, prop: "fill", code, note: "Disabled draws State=Default steppers (QUESTIONS.md); code disables them." })));

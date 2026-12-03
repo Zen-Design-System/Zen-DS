@@ -2,7 +2,7 @@
 // layout (suites/_input-shared.mjs) with the value on the trigger button (placeholder: .zen-select__placeholder) and the
 // Trailing Leading-Trailing's chevron (Dropdown) at the end of the field. The trigger is a button, so the Typing variant's
 // Cursor has no caret to compare (not mapped).
-import { fieldMap, fieldProps, helpMap, placeholderLineHeight, smallGapExceptions } from "./_input-shared.mjs";
+import { fieldMap, fieldProps, helpMap, placeholderLineHeight } from "./_input-shared.mjs";
 
 const trailing = "Field > Container > Trailing";
 export default {
@@ -14,16 +14,7 @@ export default {
     const { defaultValue, ...props } = fieldProps(vp, spec);
     return { ...props, options: [{ label: defaultValue ?? "Option", value: "v" }], defaultValue: defaultValue === undefined ? undefined : "v" };
   },
-  figmaExceptions: [
-    ...placeholderLineHeight("Field > Container > Content > Text"),
-    ...smallGapExceptions(),
-    // Figma-side inconsistency (ask the designer): Select-Field Small alone puts a Leading-Trailing Size=Medium (20px
-    // chevron, 4px taller than the 16px glyph) in its Trailing; Date-Field Small and Field-Only Small use Size=Small (16).
-    ...[[trailing, 16], [`${trailing} > Elements > Dropdown`, 16]].flatMap(([layer, px]) => [["w", px], ["h", px], ["x", 288], ["y", 28]].map(([prop, code]) => ({
-      vp: { Size: "Small" }, layer, prop, code, note: "Select-Field Small uses Leading-Trailing Size=Medium (20px chevron); Date-Field and Field-Only Small use Size=Small (16px), as code.",
-    }))),
-    { vp: { Size: "Small" }, layer: "Field > Container > Content > Text", prop: "w", code: 270, note: "The text fills what the 16px chevron leaves (see Trailing)." },
-  ],
+  figmaExceptions: placeholderLineHeight("Field > Container > Content > Text"),
   map: [
     ...fieldMap({ native: ".zen-select__trigger", placeholder: ".zen-select__placeholder", cursor: false }),
     ...helpMap(),

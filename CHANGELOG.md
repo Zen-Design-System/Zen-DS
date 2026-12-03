@@ -14,6 +14,10 @@ How to maintain it:
 
 ## [0.4.0] — Unreleased
 
+- Figma library (not yet published): Toggle, Segmented, Search, Number, Autocomplete, Checkbox / Radio, Select / Date
+  fields, Leading-Trailing, DatePicker and Time-Picker now draw what code renders (Disabled states, Small field gaps,
+  stepper icons, weekend days, selected-day dots). Code is unchanged; the Figma parity suites lost the exceptions these
+  differences needed.
 - Zen Studio project settings: the pane's head shows Back and "Settings" centred in Body/Extra/Bold (the project's
   name is no longer shown there; the page keeps it as its accessible name).
 - Input: an inline SelectField's popover Search types from the start again. The field's own value stays at the end; the

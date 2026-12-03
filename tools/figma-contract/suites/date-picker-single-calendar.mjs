@@ -23,11 +23,6 @@ export default {
     const props = calendarProps([child(calendarNode, "Calendar-Table")]);
     return { ...box, ...props, selectionMode: "single" };
   },
-  // As in the Calendar set: Type=Single's last Saturday and Sunday (30, 31) are State=Default in Figma; code greys them.
-  figmaExceptions: [5, 6].flatMap((c) => ["rgba(0, 0, 0, 0.486)", "rgba(255, 255, 255, 0.596)"].map((code) => ({
-    vp: { State: "Default" }, layer: `${calendar} > Calendar#0 > Calendar-Table > Row#4 > Day#${c} > Container > Label`, prop: "color", code,
-    note: "Figma slip: the Single's last weekend (30, 31) is State=Default; Calendar-Table 460:34664 and the Dual draw them Weekend",
-  }))),
   map: [
     { figma: "", dom: ":root", check: ["size", "fill", "radius", "fx"], fxBackdrop: true },
     { figma: "", dom: ":root", check: ["stroke"] },

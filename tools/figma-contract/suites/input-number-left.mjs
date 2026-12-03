@@ -2,7 +2,7 @@
 // Text-Field layout (suites/_input-shared.mjs) with the number left-aligned and .Primitives/Input/Number/Trailing at the end:
 // two 24px Button/Icon-Main 2XSmall Tertiary steppers (− +), Spacing/Gap/2XSmall apart. The buttons' own look is the
 // Icon-Main suite's; here their box, place, fill and icon.
-import { disabledStepperExceptions, fieldMap, fieldProps, helpMap, placeholderLineHeight, smallGapExceptions } from "./_input-shared.mjs";
+import { fieldMap, fieldProps, helpMap, placeholderLineHeight } from "./_input-shared.mjs";
 
 const trailing = "Field > Container > Trailing";
 const stepper = (i) => `.zen-number__steppers > .zen-button:nth-child(${i + 1})`;
@@ -18,13 +18,8 @@ export default {
   },
   figmaExceptions: [
     ...placeholderLineHeight("Field > Container > Content > Text"),
-    ...smallGapExceptions([
-      [trailing, "y", 24],
-      ...[0, 1].flatMap((i) => [[`${trailing} > Button/Icon-Main#${i}`, "y", 24], [`${trailing} > Button/Icon-Main#${i} > Container > Leading-Icon`, "y", 30]]),
-    ]),
     // Documented code decision (NumberField JSDoc): Read-Only hides the steppers, as Number-Align-Center Read-Only draws none.
     { vp: { State: "Read-Only" }, layer: trailing, prop: "exists", note: "NumberField hides the steppers in Read-Only (JSDoc); Number-Align-Center Read-Only has none either." },
-    ...disabledStepperExceptions([0, 1].map((i) => `${trailing} > Button/Icon-Main#${i}`)),
   ],
   map: [
     ...fieldMap(),
