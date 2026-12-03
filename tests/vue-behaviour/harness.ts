@@ -168,6 +168,14 @@ async function perform(host: HTMLElement, before: Set<Element>, step: Step) {
 /** Renders the scenario with one library and returns a snapshot before the first step and after each step. */
 export async function play(scenario: Scenario, side: "react" | "vue") {
   await park();
+  // Both sides start in a test frame that has the page's focus. A test file's new frame starts without it, and a Tab out of
+  // the last control leaves it, so React's run and Vue's could otherwise start differently (a first {Tab} then went
+  // elsewhere on one side only under load: top-navigation-menu, review, gate 2026-12-03).
+  if (!document.hasFocus()) window.focus();
+  // Inter loaded before the screen mounts: React plays first in a test file's new frame, and a layer measured while the
+  // font still loads (an icon tooltip's width) sits elsewhere than the same layer Vue measures once it has loaded
+  // (top-navigation-menu under load: left 390px vs 388.5px).
+  await Promise.all([...document.fonts].map((face) => face.load()));
   const before = new Set(document.body.children);
   const host = document.createElement("div");
   host.setAttribute("style", "padding: 24px; width: 480px");
