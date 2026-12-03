@@ -4,7 +4,7 @@ import "../Icon/core";
 import { ZenPortal } from "../Portal";
 import { useZenLabels } from "../_shared/zen-context";
 import { usePresence } from "../Motion";
-import { describeFocusedTrigger, hoverWait, iconTooltipEnabled, iconTooltipLayerAttributes, iconTooltipPosition, markTooltipClosed, tooltipDescribedBy, tooltipFloatingAttributes, tooltipLabelClass, tooltipShift, tooltipSizeKey, tooltipSurfaceAttributes, trackIconTooltip, tooltipTrigger, TOOLTIP_EXIT_MS, TOOLTIP_HOVER_DELAY, type IconTooltipPosition, type TooltipColor, type TooltipPlacement, type TooltipSize } from "./model";
+import { describeFocusedTrigger, hoverWait, iconTooltipEnabled, iconTooltipLayerAttributes, iconTooltipPosition, markTooltipClosed, tooltipDescribedBy, tooltipFloatingAttributes, tooltipLabelClass, tooltipShift, tooltipSizeKey, tooltipSurfaceAttributes, tooltipTrigger, TOOLTIP_EXIT_MS, TOOLTIP_HOVER_DELAY, type IconTooltipPosition, type TooltipColor, type TooltipPlacement, type TooltipSize } from "./model";
 import { useControllableState } from "../_shared/use-controllable-state";
 import "./tooltip.css";
 import { dataAttributes } from "../_shared/data-attributes";
@@ -215,11 +215,8 @@ function IconTooltipLayer({ anchor, placement, closing = false, children }: { an
   const layer = useRef<HTMLSpanElement>(null);
   const [position, setPosition] = useState<IconTooltipPosition | null>(null);
   useLayoutEffect(() => {
-    const el = layer.current; if (!el) return undefined;
-    const first = iconTooltipPosition(anchor, el, placement);
-    setPosition(first);
-    // Follows the anchor while open (it can move, the label can change: trackIconTooltip).
-    return trackIconTooltip(anchor, el, placement, first, setPosition);
+    const el = layer.current; if (!el) return;
+    setPosition(iconTooltipPosition(anchor, el, placement));
   }, [anchor, placement]);
   return (
     <ZenPortal>
