@@ -137,7 +137,9 @@ function snapshot(host: HTMLElement, before: Set<Element>, events: string[]) {
   const tree: CanonicalNode = { tag: "#root", attrs: [], children: [...childrenOf(host.childNodes), ...childrenOf(portalled)] };
   canonicalIds(tree);
   const focus = document.activeElement === document.body || !document.activeElement ? "<body>" : host.contains(document.activeElement) ? "in the screen" : "outside the screen";
-  return [...serialize(tree), `— focus: ${focus}`, `— events: ${events.length ? events.join(" · ") : "none"}`].join("\n");
+  // A test frame without the page's focus gets no keys: say so, or such a step only shows as a screen that did not change.
+  const frameFocus = document.hasFocus() ? "" : " (the test frame has no focus)";
+  return [...serialize(tree), `— focus: ${focus}${frameFocus}`, `— events: ${events.length ? events.join(" · ") : "none"}`].join("\n");
 }
 
 /** The screen first, then what it portalled (a menu's items, a dialog's buttons). */
@@ -149,7 +151,13 @@ function find(host: HTMLElement, before: Set<Element>, selector: string, nth = 0
 }
 
 async function perform(host: HTMLElement, before: Set<Element>, step: Step) {
-  if ("press" in step) return userEvent.keyboard(step.press);
+  if ("press" in step) {
+    // Playwright types into the page's focused frame. Vitest focuses the test frame first only while nothing in it holds
+    // focus; a frame that lost the page's focus with an element still focused (the page keeps the frames of earlier test
+    // files) would send the keys elsewhere.
+    if (!document.hasFocus()) window.focus();
+    return userEvent.keyboard(step.press);
+  }
   if ("wait" in step) return new Promise<void>((resolve) => setTimeout(resolve, step.wait));
   if ("upload" in step) return userEvent.upload(find(host, before, step.upload, step.nth), step.files.map((name) => new File(["Zen"], name, { type: "text/plain" })));
   if ("hover" in step) return userEvent.hover(find(host, before, step.hover, step.nth));
@@ -160,6 +168,14 @@ async function perform(host: HTMLElement, before: Set<Element>, step: Step) {
 /** Renders the scenario with one library and returns a snapshot before the first step and after each step. */
 export async function play(scenario: Scenario, side: "react" | "vue") {
   await park();
+  // Both sides start in a test frame that has the page's focus. A test file's new frame starts without it, and a Tab out of
+  // the last control leaves it, so React's run and Vue's could otherwise start differently (a first {Tab} then went
+  // elsewhere on one side only under load: top-navigation-menu, review, gate 2026-12-03).
+  if (!document.hasFocus()) window.focus();
+  // Inter loaded before the screen mounts: React plays first in a test file's new frame, and a layer measured while the
+  // font still loads (an icon tooltip's width) sits elsewhere than the same layer Vue measures once it has loaded
+  // (top-navigation-menu under load: left 390px vs 388.5px).
+  await Promise.all([...document.fonts].map((face) => face.load()));
   const before = new Set(document.body.children);
   const host = document.createElement("div");
   host.setAttribute("style", "padding: 24px; width: 480px");
