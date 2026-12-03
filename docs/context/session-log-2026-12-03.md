@@ -126,6 +126,25 @@ combined effect style). Live file `9nZv4uW2LT21yuHabMTCh1`; the library is not p
   `disabled` box) back to the Mark's Unselected/Default. Rebound on both Check-Sides, re-captured; 48/48 group A suites.
   Lesson: after a State toggle on a nested instance, re-capture and run the suite of every set that holds it.
 
+## vue-behaviour flake: the test frame's focus (tier S)
+
+Group A's gate failed twice on one vue-behaviour scenario each (top-navigation-menu, review: "after step 1, press
+{Tab}"); each passed alone. Vitest 5 gives each worker its own browser context and page; within a page the files run one
+after another, each in a new iframe, and the earlier frames stay until the next batch. A first run that wrote
+`document.hasFocus()` into the snapshot showed the cause: a file's new frame starts without the page's focus (and a Tab
+out of the last control leaves it), so React's run often started unfocused and Vue's focused. A first `{Tab}` then works
+only when Vitest's `keyboard` focuses the frame first, which it does only while nothing in the frame is focused.
+
+Then 3 full `npm test` runs (slot 23:16): run 1 failed on top-navigation-menu, and the new one-line message named the real
+difference: both sides focused, but the icon tooltip at `left: 390px` (React) vs `388.5px` (Vue). React plays first in a
+file's fresh frame, and the tooltip measures its width once, while Inter may still be loading; Vue measures it loaded.
+Runs 2 and 3 passed.
+
+Fix (tests only): `play()` loads every font face and focuses the test frame before mounting, so both sides start alike;
+a press focuses the frame when it lost the page's focus; the snapshot says when the frame has no focus; a failure's
+message names the first differing line of React's and Vue's snapshots and both focus lines (the gate's report keeps only
+that line). vue-behaviour alone: 135/135.
+
 ## Icon tooltip follows its anchor (tier S)
 
 From the vue-behaviour flake (an icon tooltip measured once, while Inter loaded): Giám sát asked whether the single
