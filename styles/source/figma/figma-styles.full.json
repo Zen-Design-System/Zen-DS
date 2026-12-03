@@ -2585,6 +2585,46 @@
    }
   },
   {
+   "id": "S:f6625d8d04ba23170835b613e8b6e7a184f4f298,",
+   "key": "f6625d8d04ba23170835b613e8b6e7a184f4f298",
+   "name": "Shadow/Action/Surface",
+   "description": "Button Surface rest states (Default, Hover, Focused): Shadow/Action/Basic plus the Effect/Overlay background blur. Code: --zen-style-shadow-action-surface-*.",
+   "effects": [
+    {
+     "type": "DROP_SHADOW",
+     "visible": true,
+     "radius": 1,
+     "bound": {
+      "color": "Color/Shadow/Neutral/Light"
+     },
+     "color": {
+      "r": 0,
+      "g": 0,
+      "b": 0,
+      "a": 0.04
+     },
+     "offset": {
+      "x": 0,
+      "y": 1
+     },
+     "spread": 0,
+     "blendMode": "NORMAL",
+     "showShadowBehindNode": false
+    },
+    {
+     "type": "BACKGROUND_BLUR",
+     "visible": true,
+     "radius": 100,
+     "blurType": "NORMAL"
+    }
+   ],
+   "bound": {
+    "effects": [
+     "Color/Shadow/Neutral/Light"
+    ]
+   }
+  },
+  {
    "id": "S:04a115e43e3d4b64c72c5d7f177bcf320f9e504e,",
    "key": "04a115e43e3d4b64c72c5d7f177bcf320f9e504e",
    "name": "Shadow/Bottom/Level-1",
