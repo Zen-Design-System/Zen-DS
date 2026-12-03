@@ -74,3 +74,7 @@ combined effect style). Live file `9nZv4uW2LT21yuHabMTCh1`; the library is not p
   (focus radius on every `.zen-button`, Surface pressed, Flat positive, Primary content); none applied. It passes once
   the contracts are committed.
 - Hidden Focus-Ring bindings inside contracts not re-captured stay stale; the suites do not check hidden layers.
+- **Slip caught by the suites:** the A1 State toggle that refreshed Checkbox/Text's nested overrides also dropped the
+  Disabled × Select=No Check-Mark Container override (Color/Background/Solid-Disabled, the grey code draws for a
+  `disabled` box) back to the Mark's Unselected/Default. Rebound on both Check-Sides, re-captured; 48/48 group A suites.
+  Lesson: after a State toggle on a nested instance, re-capture and run the suite of every set that holds it.

@@ -1414,12 +1414,12 @@
   "309:46871": {
    "name": "Checkbox/Text",
    "file": "checkbox-radio-chip-popover.json",
-   "h": "3a8f5743",
+   "h": "2b4b14c4",
    "v": {
     "State=Default,Select=No,Check-Side=Left": "2f4e9e83",
     "State=Hover,Select=No,Check-Side=Left": "75ef4463",
     "State=Focus,Select=No,Check-Side=Left": "eca87f36",
-    "State=Disabled,Select=No,Check-Side=Left": "41770a37",
+    "State=Disabled,Select=No,Check-Side=Left": "3a4b107b",
     "State=Default,Select=Yes,Check-Side=Left": "941263af",
     "State=Hover,Select=Yes,Check-Side=Left": "f557ef56",
     "State=Focus,Select=Yes,Check-Side=Left": "e3c923e3",
@@ -1427,7 +1427,7 @@
     "State=Default,Select=No,Check-Side=Right": "1071f968",
     "State=Hover,Select=No,Check-Side=Right": "6a79aa7c",
     "State=Focus,Select=No,Check-Side=Right": "e97bf2eb",
-    "State=Disabled,Select=No,Check-Side=Right": "ec1b05fa",
+    "State=Disabled,Select=No,Check-Side=Right": "cc68bfae",
     "State=Default,Select=Yes,Check-Side=Right": "4d2a0a36",
     "State=Hover,Select=Yes,Check-Side=Right": "b2f7799f",
     "State=Focus,Select=Yes,Check-Side=Right": "3c17e4b4",
