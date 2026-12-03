@@ -14,6 +14,10 @@ How to maintain it:
 
 ## [0.4.0] — Unreleased
 
+- Zen Studio: an SVG pasted (its markup, as Figma's Copy as SVG gives it, or a file) or dropped on the canvas becomes
+  vector layers, as Figma imports one: a frame named after it, one Shape `type="vector"` per path or shape, each colour
+  the nearest Zen token. Text, pictures, clip paths, masks, filters and opacity are left out and said; a gradient paints
+  its first colour; an SVG of more than 300 shapes goes in as a picture.
 - Figma library (not yet published): Toggle, Segmented, Search, Number, Autocomplete, Checkbox / Radio, Select / Date
   fields, Leading-Trailing, DatePicker and Time-Picker now draw what code renders (Disabled states, Small field gaps,
   stepper icons, weekend days, selected-day dots), and so do the Button sets (Surface hover and blur, Overlay rings,

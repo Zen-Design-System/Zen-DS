@@ -373,6 +373,10 @@ export default function Page() {
 }
 `;
 
+/** SVGs for FW-317: a 24px icon drawn at 48 (a filled circle and a stroked tick), and a leaf with a viewBox only. */
+const SVG_BADGE = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="48" height="48"><title>Badge</title><circle cx="12" cy="12" r="10" fill="#1F6FEB"/><path d="M7 12l3 3 7-7" fill="none" stroke="#111111" stroke-width="2"/></svg>';
+const SVG_LEAF = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><path d="M0 10C0 4 4 0 10 0C10 6 6 10 0 10z" fill="#3A9C4C"/></svg>';
+
 /** A drawn frame on a page that imports the builder only (FW-314). */
 const drawnFramePage = (title) => `// @zen-page ${JSON.stringify({ format: 1, title })}
 import { Board, Screen } from "@zen-ds/react/builder";
@@ -2173,6 +2177,42 @@ export const rows = [
       await until(async () => (await written()) === before, { message: "None takes the prop away", timeout: 6000 });
       await until(async () => (await corner()) === "0px", { message: "square again" });
       return `square → Large ${large} → None: square`;
+    },
+  },
+  {
+    id: "FW-317", feature: "An SVG pasted (its markup) or dropped (a .svg file) on a frame becomes vector layers (user 2026-12-03: \"cho phép copy hoặc kéo svg vào canvas\", \"Vector chỉnh được\"): a frame named after it at its size, one Shape type=\"vector\" per shape, colours as Zen tokens (no hex), a stroke scaled with the viewBox; each import one ⌘Z", wp: "user 2026-12-03", timeout: 90_000,
+    async run(ctx) {
+      const { page, text } = await seededPage(ctx, drawnFramePage, /Frame 1/);
+      const vectors = async () => (await text()).match(/<Shape type="vector"[^>]*\/>/g) ?? [];
+      // ⌘V with SVG markup on the clipboard (Figma's Copy as SVG).
+      await page.locator(".studio-viewport").focus();
+      await page.evaluate((markup) => {
+        const transfer = new DataTransfer();
+        transfer.setData("text/plain", markup);
+        (document.activeElement ?? document).dispatchEvent(new ClipboardEvent("paste", { clipboardData: transfer, bubbles: true, cancelable: true }));
+      }, SVG_BADGE);
+      await until(async () => /<Box data-name="Badge" position="absolute" insetLeft=\{[\d.]+\} insetTop=\{[\d.]+\} width=\{48\} height=\{48\}>/.test(await text()) && (await vectors()).length === 2, { message: "the pasted SVG: a 48 × 48 Badge frame with 2 vectors", timeout: 8000 })
+        .catch(async (error) => { throw new Error(`${error.message} · status: ${await statusText(page)}`); });
+      const [circle, tick] = await vectors();
+      if (!/fill="(?!none")[a-z0-9-]+" stroke="none"/.test(circle)) throw new Error(`the circle: ${circle}`);
+      if (!/fill="none" stroke="(?!none")[a-z0-9-]+" strokeWeight=\{4\}/.test(tick)) throw new Error(`the tick (stroke 2 × 2): ${tick}`);
+      if (/#[0-9a-f]{3,6}/i.test(circle + tick)) throw new Error("a hex colour written");
+      await until(async () => (await page.locator(".studio-frame [data-zen-name='Shape'] path").count()) >= 2, { message: "the vectors drawn on the canvas" });
+      const pasted = await text();
+      // A .svg file dropped on the frame.
+      const box = await page.locator('[data-studio-frame="screen:screen-1"]').first().boundingBox();
+      const at = { x: Math.round(box.x + 200), y: Math.round(box.y + 200) };
+      await page.evaluate(({ markup, at }) => {
+        const transfer = new DataTransfer();
+        transfer.items.add(new File([markup], "leaf.svg", { type: "image/svg+xml" }));
+        const target = document.elementFromPoint(at.x, at.y);
+        for (const type of ["dragenter", "dragover", "drop"]) target.dispatchEvent(new DragEvent(type, { bubbles: true, cancelable: true, clientX: at.x, clientY: at.y, dataTransfer: transfer }));
+      }, { markup: SVG_LEAF, at });
+      await until(async () => /<Box data-name="leaf"[^>]*width=\{10\} height=\{10\}>/.test(await text()) && (await vectors()).length === 3, { message: "the dropped leaf.svg: a 10 × 10 frame with its vector", timeout: 8000 });
+      // One ⌘Z takes the drop back whole (the panel's Undo: e2e-cmdz-after-cmdd-lost).
+      await page.getByRole("button", { name: "Undo", exact: true }).first().click();
+      await until(async () => (await text()) === pasted, { message: "one Undo takes the dropped SVG back" });
+      return `paste → Badge 48 × 48: ${circle.match(/fill="[^"]+"/)[0]}, ${tick.match(/stroke="[^"]+" strokeWeight=\{4\}/)[0]} · drop → leaf 10 × 10 · one Undo`;
     },
   },
   {
