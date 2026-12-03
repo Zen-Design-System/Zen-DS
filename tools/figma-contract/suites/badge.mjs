@@ -18,12 +18,6 @@ export default {
     const props = { size: vp.Size.toLowerCase(), theme: vp.Theme.toLowerCase(), background: vp.Background.toLowerCase(), label: textOf(at(variant.spec, "Text-Wrapper > Label")) };
     return [props, { ...props, remove: true }];
   },
-  figmaExceptions: [
-    ...["Sky", "Mint"].map((Theme) => ({ vp: { Theme, Background: "Solid" }, layer: "Remove/Vector", prop: "fill", code: "rgba(0, 0, 0, 0.86)",
-      note: "Sky/Mint Solid Remove binds On-Colors (white) while their label and leading bind On-Brights, like Yellow Solid's Remove; code keeps On-Brights. Ask the designer" })),
-    { vp: { Theme: "On-Color", Background: "Solid" }, layer: "Remove/Vector", prop: "fill", code: "rgba(0, 0, 0, 0.93)",
-      note: "On-Color Remove binds Content/Neutral/Strongest (white in dark mode, on the white badge) while its label and leading bind On-White-Overlay/Strongest; code keeps the label colour. Ask the designer" },
-  ],
   map: [
     { figma: "", dom: ":root", check: ["h", "fill", "radius", "stroke"] },
     { figma: "Leading", dom: ".zen-badge__leading", check: ["size", "x", "y"], when: lead },

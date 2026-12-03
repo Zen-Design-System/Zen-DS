@@ -6,7 +6,7 @@
 // the mark over the Collapse control, the Search button (Button/Icon-Main Small Tertiary) and icon-only rows. Rows,
 // labels and Select come from the variant; the logo slots are drawn at the artwork's size; the Search field is a Search
 // (its own suites), here its box.
-import { panel, sidebarMap, sidebarProps } from "./_sidebar-shared.mjs";
+import { sidebarMap, sidebarProps } from "./_sidebar-shared.mjs";
 
 export default {
   contract: "docs/figma-contracts/datepicker-sidebar.json",
@@ -14,10 +14,8 @@ export default {
   kind: "sbSidebar",
   root: ".zen-sidebar",
   cases: (vp, { spec }) => sidebarProps(vp, spec, { variant: "small-density" }),
-  // Expand=No: Figma's Header (44) and Search-Container (48) HUG their content, centred in the 52px panel; code's span the
-  // rail and centre the same content (the logo, Collapse and Search button places are compared and match).
-  figmaExceptions: [["Header", "x", 0], ["Header", "w", 52], ["Search-Container", "x", 0], ["Search-Container", "w", 52]]
-    .map(([layer, prop, code]) => ({ vp: { Expand: "No" }, layer: `${panel} > ${layer}`, prop, code, note: "rail: Figma hugs the header / search box and centres it; code's box spans the rail, its content centred alike" })),
+  // Expand=No: the Header and Search-Container span the 52px rail and centre their content, in Figma (FILL since
+  // 2026-12-03) as in code.
   // The LOGO instance is scaled to 20px here (5/6, which code mirrors), so its badge text has no text style to compare.
   map: sidebarMap({ search: true, logoText: false }),
 };

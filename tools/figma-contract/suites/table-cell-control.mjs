@@ -15,10 +15,7 @@ const is = (type) => (vp) => vp.Type === type;
 const BOX = "Container > Checkbox/Mark > Container";
 const RING = "Container > Radio-Button/Radio-Mark > Container";
 const BAR = "Container > Toggle-Button";
-// The Control-Cell wrappers differ per Type (QUESTIONS.md "Table cells": Control-Cell wrappers): Checkbox hugs its 16px
-// mark, Toggle is FIXED 40 wide around its 36px bar (at x 0), Radio-Button FIXED 20×20 with its 16px mark at the top left.
-// Code draws the control alone, so the cell's root is the control's own size.
-const wrapper = "Control-Cell wrappers differ per Type (Toggle FIXED 40 around a 36 bar, Radio FIXED 20×20 around a 16 mark at 0,0; QUESTIONS.md Table cells); code's cell holds the control alone.";
+// Every Control-Cell wrapper hugs its control (Toggle and Radio-Button since 2026-12-03), as code draws the control alone.
 // A mark-only Checkbox / RadioButton keeps its 20px Check-Wrapper (the 16px mark + Spacing/Padding/3XSmall above and below,
 // the label's line; checkbox.css / radio-button.css), so its root is 20 tall with the mark 2px down. The cell centres the
 // row in its Content slot, so the mark lands where Figma's does.
@@ -33,9 +30,7 @@ export default {
     return cellCase(spec, { content: vp.Type === "Toggle" ? "toggle" : "checkbox", field: "on" }, { on: false });
   },
   figmaExceptions: [
-    { vp: { Type: "Toggle" }, layer: "(root)", prop: "w", code: "36", note: wrapper },
-    { vp: { Type: "Radio-Button" }, layer: "(root)", prop: "w", code: "16", note: wrapper },
-    { vp: { Type: "Checkbox" }, layer: "(root)", prop: "h", code: "20", note: row },
+    ...["Checkbox", "Radio-Button"].map((Type) => ({ vp: { Type }, layer: "(root)", prop: "h", code: "20", note: row })),
     ...[["Checkbox", "Container", "h", "20"], ["Checkbox", "Container > Checkbox/Mark", "y", "2"], ["Checkbox", BOX, "y", "2"],
       ["Radio-Button", "Container", "h", "20"], ["Radio-Button", "Container > Radio-Button/Radio-Mark", "y", "2"], ["Radio-Button", RING, "y", "2"]]
       .map(([Type, layer, prop, code]) => ({ vp: { Type }, layer, prop, code, note: row })),

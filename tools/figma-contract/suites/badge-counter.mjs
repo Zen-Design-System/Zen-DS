@@ -3,9 +3,9 @@
 // stroke) and the count: Text-Wrapper height and offset, the number's text style and colour, both centred (cxr, % of the
 // badge's width). The count's width differs a pixel or two between macOS and CI's Linux and decides the badge's width
 // above its min-width, so no width or x is asserted.
-// Not measurable here: Medium Subtle binds Badge/Spacing/Medium/Horizontal-Padding (8) where Medium Solid binds
-// Spacing/Padding/2XSmall (4), as code does for every Medium counter; with a one-digit count both stay at the 28px
-// min-width, so only a longer count would show it (ask the designer). XSmall Orange/Solid alone pads its Text-Wrapper 2px.
+// Not measurable here (a one-digit count stays at the min-width): every Medium counter pads Spacing/Padding/2XSmall (4)
+// and every XSmall Text-Wrapper has no inline padding, in Figma (Medium Subtle and XSmall Orange/Solid since 2026-12-03)
+// as in code.
 import { at, textOf } from "./_chart-shared.mjs";
 
 export default {

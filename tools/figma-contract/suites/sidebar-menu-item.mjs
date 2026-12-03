@@ -55,7 +55,6 @@ export default {
   // Level=Child wraps the nested row in a Wrapper padded 1px above and below (46 / 38 high); code spaces a group's rows
   // Spacing/Gap/3XSmall (2) apart instead, so a child row starts 1px higher in its group (ask the designer which pitch the
   // Sidebar's nested rows should have: Figma's Body-Content adds its own 2px gap between the 46px items).
-  figmaExceptions: [{ vp: { Level: "Child" }, layer: nested, prop: "y", code: 0, note: "Child Wrapper pads the row 1px; code spaces child rows Gap/3XSmall apart (ask the designer)" }],
   map: [
     ...rowMap("", masterRow, (vp) => !isChild(vp)),
     // Child: the Tree-Line (a 2px rule 9px into a 16px column after Padding/Small) and the nested row 28px in.
