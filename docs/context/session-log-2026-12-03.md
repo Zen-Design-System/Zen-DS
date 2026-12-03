@@ -131,3 +131,8 @@ combined effect style). Live file `9nZv4uW2LT21yuHabMTCh1`; the library is not p
   override and its main agree again. The six Checkbox/Radio sets were re-captured; besides that, only resolved hex values
   (Unselected/Default `#05050508`, Focus/Accent `#f755c9`, both as in code) and the Mark / Radio-Mark descriptions
   changed since the old capture.
+- **Popover/Item Select-Control restored (user in Giám sát's chat: "Không chủ ý, trả Figma về"):** someone had
+  dropped the one-option variant property from Primitives/Popover/Item 4031:26009, so Popover/Default 4031:26126 and
+  Manual-Add-New 4031:27929 pointed at "State=…". Renaming the three variants back to "Select-Control=No, State=…"
+  restored it (no version history needed); the re-capture matches the old contract's names and props. Other changes
+  since that capture are resolved values and new descriptions only.

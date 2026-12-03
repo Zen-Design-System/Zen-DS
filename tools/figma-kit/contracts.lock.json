@@ -3609,7 +3609,7 @@
   "4031:26009": {
    "name": "Primitives/Popover/Item",
    "file": "checkbox-radio-chip-popover.json",
-   "h": "389f987e",
+   "h": "a84ab381",
    "v": {
     "Select-Control=No,State=Default": "d79c725e",
     "Select-Control=No,State=Hover": "fc6015d4",
@@ -3619,7 +3619,7 @@
   "4031:26126": {
    "name": "Popover/Default",
    "file": "checkbox-radio-chip-popover.json",
-   "h": "55693868",
+   "h": "ed7d0204",
    "v": {
     "": "7895defa"
    }
@@ -3627,9 +3627,9 @@
   "4031:27929": {
    "name": "Popover/Manual-Add-New",
    "file": "checkbox-radio-chip-popover.json",
-   "h": "0c5fee2d",
+   "h": "fb2a08ca",
    "v": {
-    "": "6f5e7a19"
+    "": "e68658cb"
    }
   },
   "4081:14937": {
