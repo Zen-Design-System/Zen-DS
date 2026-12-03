@@ -13,8 +13,13 @@ until each is answered; an answer turns into work in `BACKLOG.md` (or is fixed a
   Secondary Pressed binds Positive/Subtle/Pressed, Primary Pressed's icon Button-Primary/Content/Pressed; the Focus-Ring
   of Icon-Main, Icon-Flat and Icon-Overlay binds Corner-Radius/Rounded; Input/Heading H3's Containers are 48 in every
   status. **Still open, Button Surface blur:** code gives Surface Default/Hover/Focused both Shadow/Action/Basic and the
-  Effect/Overlay blur, but a Figma node takes one effect style and none combines the two. Add a combined style (for
-  example Shadow/Action/Surface), or keep the blur only on Pressed/Disabled?
+  Effect/Overlay blur, but a Figma node takes one effect style and none combines the two. Options: (A) a new combined
+  effect style (for example Shadow/Action/Surface = Shadow/Action/Basic + the Effect/Overlay blur): a new token, the
+  designer's call. (B) no style: the node's own effects, Shadow/Action/Basic's drop shadow with its variable bindings
+  plus a background blur of 100 (Effect/Overlay binds no variable, so the radius is a plain number): no new token, but
+  the Surface buttons lose their style link (a later style edit no longer reaches them), and the contract harness, which
+  compares effects by style name, needs to learn raw effects. (C) keep the blur only on Pressed/Disabled in Figma (code
+  keeps it on every state; the exception stays).
 - For the designer (found on 2026-09-29 through the Figma connector): text styles Heading/2, Heading/3 and
   Caption/* still cache the old `paragraphSpacing` (28 / 24 / 10), although it is bound to Font-Size (25 / 22 / 11).
   Code follows the variable. Re-apply the styles in Figma to refresh them.
