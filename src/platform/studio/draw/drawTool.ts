@@ -1,5 +1,6 @@
 import { typographyStyles } from "../../../tokens/typography.generated";
-import { ellipsePath, pointsPath, polygonPoints, starPoints } from "../../../components/Shape/geometry";
+import { ellipsePath, pointsPath, polygonPoints, starPoints, vectorBounds, vectorPathData } from "../../../components/Shape/geometry";
+import { fillPaint, shapeFills, shapeStrokes, strokePaint } from "../../../components/Shape/paint";
 import { announceEditStatus, applyEdit, parseSrc, studioApi } from "../api";
 import { snapBox, SNAP_PX, type FrameBox, type SnapGuide } from "../builder/render/framePlace";
 import { canvasApi, getViewport, getViewportBox, getSafeBox, panBy } from "../canvas/viewport";
@@ -15,6 +16,8 @@ import { canEdit, flushStudioStore, studioStore } from "../store";
 import type { EditOp, StudioSelection } from "../types";
 import { CLICK_TRAVEL, clickBox, drawBox, drawCode, drawLabels, drawLine, isLineKind, lineBox, pictureBox, pictureCode, pictureDragBox, type Box, type DrawKind, type DrawPlacement, type PlacedPicture, type Point } from "./drawModel";
 import { dropPictures, nextPicture, picturesLeft, placingHint, tookPicture } from "./placeImage";
+import { vectorLayer } from "./penModel";
+import { nearestPaint, scaleVector, svgFrameCode, svgVectorCode, type SvgImport } from "./svgModel";
 import { editNewText, editTextAt } from "../edit/textCreate";
 import { holdKeysForText } from "../edit/textEdit";
 import { addLooseLayers, looseLayerLoc } from "../builder/looseLayer";
@@ -253,8 +256,8 @@ const labelOf = (kind: DrawKind) => (kind === "text" ? "Add text" : kind === "im
  * Writes what was drawn into `target` (one edit, labelled "Draw <shape>") and selects it. On the empty canvas
  * (`board`), `place` is where it goes: a layer on the canvas there.
  */
-async function write(kind: DrawKind, target: DrawTarget, code: string, keys?: ReturnType<typeof holdKeysForText>, place?: Point) {
-  if (target.mode === "board" || !target.parent) { await writeOnCanvas(kind, code, place ?? { x: 0, y: 0 }, keys); return; }
+async function write(kind: DrawKind, target: DrawTarget, code: string, keys?: ReturnType<typeof holdKeysForText>, place?: Point, label = labelOf(kind)) {
+  if (target.mode === "board" || !target.parent) { await writeOnCanvas(kind, code, place ?? { x: 0, y: 0 }, keys, label); return; }
   const from = target.flow ? target.flow.parentSrc : target.parent.src;
   const at = parseSrc(from);
   if (!at) return;
@@ -264,7 +267,7 @@ async function write(kind: DrawKind, target: DrawTarget, code: string, keys?: Re
   if (target.flow?.before) op.before = parseSrc(target.flow.before)?.loc;
   else if (target.flow?.after) op.after = parseSrc(target.flow.after)?.loc;
   const before = renderedNow(canvasApi.getWorldElement());
-  const response = await applyEdit({ file: at.file, loc: at.loc, name: parent.name, ops: [op], hash: parent.hash }, labelOf(kind));
+  const response = await applyEdit({ file: at.file, loc: at.loc, name: parent.name, ops: [op], hash: parent.hash }, label);
   if (!response.ok || !response.inserted) return;
   const frameId = target.flow?.frameId ?? target.frameId;
   const panelId = target.flow?.panelId ?? target.panelId;
@@ -278,11 +281,11 @@ async function write(kind: DrawKind, target: DrawTarget, code: string, keys?: Re
 }
 
 /** What was drawn on the empty canvas, a layer on the canvas at `place` (board px): selected, a Text edited at once. */
-async function writeOnCanvas(kind: DrawKind, code: string, place: Point, keys?: ReturnType<typeof holdKeysForText>) {
+async function writeOnCanvas(kind: DrawKind, code: string, place: Point, keys?: ReturnType<typeof holdKeysForText>, label = labelOf(kind)) {
   const { localPage } = studioStore.getState();
   if (!localPage) return;
   const before = renderedNow(canvasApi.getWorldElement());
-  const [frameId] = (await addLooseLayers(localPage, [{ place, content: code }], labelOf(kind), undefined, { select: kind !== "text" })) ?? [];
+  const [frameId] = (await addLooseLayers(localPage, [{ place, content: code }], label, undefined, { select: kind !== "text" })) ?? [];
   if (!frameId || kind !== "text") return;
   const layer = await looseLayerLoc(localPage, frameId);
   if (layer) void editNewText(layer.file, layer.loc, true, { frameId, panelId: null }, before, keys);
@@ -477,6 +480,60 @@ export function startDraw(kind: DrawKind, event: PointerEvent): boolean {
  * Places `picture` at a point on the screen at once (a file dropped there, or pasted: `center` puts its middle at the
  * point), in the frame there as a click of the Image tool would: true when a frame took it (or said why not).
  */
+type Rgb = [number, number, number];
+/** A computed colour as rgb, or null when it is not opaque (an overlay or Pale token is never an SVG's nearest colour). */
+function opaqueRgb(value: string): Rgb | null {
+  const css = /^rgba?\(([^)]+)\)$/.exec(value);
+  const srgb = css ? null : /^color\(srgb ([^)]+)\)$/.exec(value);
+  const parts = (css ?? srgb)?.[1].split(/[\s,/]+/).filter(Boolean).map(Number);
+  if (!parts || parts.length < 3 || (parts[3] ?? 1) < 0.99) return null;
+  return srgb ? [parts[0] * 255, parts[1] * 255, parts[2] * 255] : [parts[0], parts[1], parts[2]];
+}
+/** The tokens a vector can take, each with the colour it paints in `host` (its frame's theme and modes). */
+function tokenPalette(host: HTMLElement, tokens: readonly string[], paintOf: (token: string) => string | undefined): Array<[string, Rgb]> {
+  const probe = document.createElement("span");
+  probe.hidden = true;
+  host.append(probe);
+  const out: Array<[string, Rgb]> = [];
+  for (const token of tokens) {
+    const paint = paintOf(token);
+    if (!paint) continue;
+    probe.style.color = paint;
+    const rgb = opaqueRgb(getComputedStyle(probe).color);
+    if (rgb) out.push([token, rgb]);
+  }
+  probe.remove();
+  return out;
+}
+
+/**
+ * An SVG pasted or dropped (user 2026-12-03, "Vector chỉnh được"): a frame named after it, one vector layer per shape,
+ * placed as a picture is (where it fell, or centred for a paste; scaled down to fit its frame). Each colour takes the
+ * nearest Zen token as the frame paints it. One edit. False when no frame or canvas takes it.
+ */
+export async function placeSvgAt(svg: SvgImport, client: Point, center = false): Promise<boolean> {
+  const found = targetAt(client.x, client.y);
+  if (found === null) return false;
+  if (typeof found === "string") { fail(found); return true; }
+  const limit = found.mode === "board" ? { width: FRAME_LIMIT, height: FRAME_LIMIT } : { width: found.host.clientWidth, height: found.host.clientHeight };
+  const box = pictureBox(svg, localOf(found.host, client), limit, center);
+  const scale = box.width / Math.max(1, svg.width);
+  const fills = tokenPalette(found.host, shapeFills.filter((fill) => fill !== "none"), fillPaint);
+  const strokes = tokenPalette(found.host, shapeStrokes.filter((stroke) => stroke !== "none"), strokePaint);
+  const layers = svg.vectors.flatMap((own) => {
+    const vector = scaleVector(own, scale);
+    const layer = vectorLayer(vector.commands, vectorBounds(vector.commands));
+    if (!layer) return [];
+    const fill = vector.fill ? nearestPaint(vector.fill, fills) ?? "none" : "none";
+    const stroke = vector.stroke ? nearestPaint(vector.stroke, strokes) ?? "none" : "none";
+    return [svgVectorCode(vector.name, layer, vectorPathData(layer.commands), { fill, stroke, strokeWeight: vector.strokeWidth, evenOdd: vector.evenOdd })];
+  });
+  const placement: DrawPlacement = found.mode === "free" ? { mode: "free", x: box.x, y: box.y } : { mode: "flow" };
+  await write("frame", found, svgFrameCode(svg.name, box.width, box.height, layers, placement), undefined, { x: box.x, y: box.y }, `Place ${svg.name}`);
+  if (svg.notes.length) announceEditStatus({ kind: "warning", message: `${svg.name}: ${layers.length} vector${layers.length === 1 ? "" : "s"} · ${svg.notes.join(" · ")}`, at: Date.now() });
+  return true;
+}
+
 export async function placePictureAt(picture: PlacedPicture, client: Point, center = false): Promise<boolean> {
   const found = targetAt(client.x, client.y);
   if (found === null) return false;

@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import type { MenuEntry } from "../../../components/Menu";
 import { announceEditStatus, applyEdit, currentEditStatus, parseSrc, studioApi, subscribeStudioWrites } from "../api";
 import { canvasApi, getViewport, getViewportBox } from "../canvas/viewport";
+import { isSvgFile, isSvgMarkup } from "../draw/svgModel";
 import { copyFrameForFigma, copyFrameNow, copyFrameWhenRead, frameFigmaClip } from "../builder/export/figmaClipboard";
 import { openQuickInsert } from "../builder/library/quickInsertState";
 import { frameInView, rootSelection } from "../builder/library/target";
@@ -526,6 +527,9 @@ export const setPlainTextPaste = (paste: ((text: string) => Promise<boolean>) | 
 /** Pictures on the clipboard (a copied image, a screenshot) with no layer copied: Figma places them (F8, canvas/fileDrop.ts). */
 let imagePaste: ((files: File[]) => boolean) | null = null;
 export const setImagePaste = (paste: ((files: File[]) => boolean) | null) => { imagePaste = paste; };
+/** SVG markup pasted on a page you made: its vector layers (canvas/fileDrop.ts pasteSvgMarkup). */
+let svgPaste: ((markup: string) => boolean) | null = null;
+export const setSvgPaste = (paste: ((markup: string) => boolean) | null) => { svgPaste = paste; };
 
 /** Pastes `text` (null: the Studio's own clip) at `point` (Paste here), or with nothing selected into the frame in view. */
 async function pasteOnCanvas(text: string | null, point: { x: number; y: number } | null): Promise<boolean> {
@@ -702,9 +706,14 @@ export function useClipboard() {
     };
     const onPaste = (event: ClipboardEvent) => {
       if (!onCanvas(clipboardFocus())) return;
-      // Pictures and no layer copied (no text): placed as Figma places them (F8).
+      // Pictures and no layer copied (no text): placed as Figma places them (F8). An SVG file comes with its name as
+      // text from some apps; the Studio's own copies never carry files.
       const files = [...(event.clipboardData?.files ?? [])].filter((file) => file.type.startsWith("image/"));
-      if (files.length && !event.clipboardData?.getData("text/plain") && imagePaste?.(files)) { event.preventDefault(); return; }
+      const text = event.clipboardData?.getData("text/plain") ?? "";
+      if (files.length && (!text || files.some(isSvgFile)) && imagePaste?.(files)) { event.preventDefault(); return; }
+      // SVG markup (Figma's Copy as SVG, an icon site's copy): its vector layers (draw/svgModel.ts).
+      const markup = event.clipboardData?.getData("image/svg+xml") || text;
+      if (isSvgMarkup(markup) && svgPaste?.(markup)) { event.preventDefault(); return; }
       const selection = ready_();
       if (selection) {
         event.preventDefault();
