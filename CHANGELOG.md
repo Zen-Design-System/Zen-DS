@@ -18,6 +18,10 @@ How to maintain it:
   parts now draw what the code draws (Mobile bubbles without the Hover toolbar, a 28px reaction pill, Photo-Cell as an
   Avatar Square, every square Avatar with a Rounded status dot, …); the Sky/Mint Badges and the Sky/Mint/Bronze/Golden
   Avatars answer their Text, Remove, Leading, Focus and Status properties again. Code is unchanged.
+- Zen Studio: an SVG pasted (its markup, as Figma's Copy as SVG gives it, or a file) or dropped on the canvas becomes
+  vector layers, as Figma imports one: a frame named after it, one Shape `type="vector"` per path or shape, each colour
+  the nearest Zen token. Text, pictures, clip paths, masks, filters and opacity are left out and said; a gradient paints
+  its first colour; an SVG of more than 300 shapes goes in as a picture.
 - Zen Studio project settings: the pane's head shows Back and "Settings" centred in Body/Extra/Bold (the project's
   name is no longer shown there; the page keeps it as its accessible name).
 - Input: an inline SelectField's popover Search types from the start again. The field's own value stays at the end; the
