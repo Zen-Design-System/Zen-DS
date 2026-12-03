@@ -135,6 +135,12 @@ after another, each in a new iframe, and the earlier frames stay until the next 
 out of the last control leaves it), so React's run often started unfocused and Vue's focused. A first `{Tab}` then works
 only when Vitest's `keyboard` focuses the frame first, which it does only while nothing in the frame is focused.
 
-Fix (tests only): `play()` focuses the test frame before mounting, so both sides start alike; a press focuses the frame
-when it lost the page's focus; the snapshot says when the frame has no focus; a failure's message names the first
-differing line of React's and Vue's snapshots and both focus lines (the gate's report keeps only that line).
+Then 3 full `npm test` runs (slot 23:16): run 1 failed on top-navigation-menu, and the new one-line message named the real
+difference: both sides focused, but the icon tooltip at `left: 390px` (React) vs `388.5px` (Vue). React plays first in a
+file's fresh frame, and the tooltip measures its width once, while Inter may still be loading; Vue measures it loaded.
+Runs 2 and 3 passed.
+
+Fix (tests only): `play()` loads every font face and focuses the test frame before mounting, so both sides start alike;
+a press focuses the frame when it lost the page's focus; the snapshot says when the frame has no focus; a failure's
+message names the first differing line of React's and Vue's snapshots and both focus lines (the gate's report keeps only
+that line). vue-behaviour alone: 135/135.
