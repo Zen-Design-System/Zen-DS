@@ -125,3 +125,30 @@ combined effect style). Live file `9nZv4uW2LT21yuHabMTCh1`; the library is not p
   Disabled × Select=No Check-Mark Container override (Color/Background/Solid-Disabled, the grey code draws for a
   `disabled` box) back to the Mark's Unselected/Default. Rebound on both Check-Sides, re-captured; 48/48 group A suites.
   Lesson: after a State toggle on a nested instance, re-capture and run the suite of every set that holds it.
+
+## Contract sweep after the text styles' paragraphSpacing re-binding (Bug, for Giám sát)
+
+Giám sát re-bound paragraphSpacing of 15 text styles (Heading/2–4, Body/*, Caption/*) to Typography Configuration this
+morning and asked for a sweep once groups A (#468) and B (#467) were in main (37c0a212).
+
+- **Hash pass** (figma-kit, read-only): `code hashes --all --chunk=60` in 2 use_figma calls, then `status`. 101 / 115
+  sets matched the lock, 14 differed.
+- **Capture:** `mcp-capture/capture-template.js` in 4 groups (9 calls, made by a helper agent). Assembled from the
+  helper's transcript only: `assemble.cjs` with the main transcript left out, since it is 245 MB. Each set was diffed
+  against its stored entry.
+- **Finding: the re-binding moved no contract.** The extractor drops the typography bindings of a text layer that has a
+  text style, so a text style's paragraphSpacing variable never reaches a contract. What differed was other work:
+  1. Description only (the resolved `c` colours are mode noise the hash ignores): Button/Flat, Chip/Normal,
+     Chip/Number-Only, Scroll-Bar, Popover/Bulk-Action, Radio-Button/Radio-Mark.
+  2. Matching code:
+     - Body/Small text now carries letter spacing −0.12, the token's value (.Chip/Trailing, .Primitives/Popover/Label);
+     - Dashboard Header's Breadcrumbs gap is 2 → 0, group B's change.
+  3. Left out, Giám sát asks the user: Primitives/Popover/Item lost its Select-Control variant property, and with it
+     Popover/Default and Popover/Manual-Add-New.
+  4. Left out:
+     - Chip/Advanced: 60 icons re-bound Content/Neutral/Strongest → On-White-Overlay/Strongest (Giám sát asks the
+       user);
+     - Checkbox/Mark Disabled × Select=No: Container Solid-Disabled → Checkbox/Background/Unselected/Default, against
+       code, likely A1's State toggle. Sent to the Timeline session.
+- **Merged** (approved by Giám sát): the 9 sets of kinds 1–2, replaced per set with each file's layout kept (figma-kit
+  writeContract). `lock` rebuilt; `status` against the live hashes: 110 / 115, the 5 left out above still differ.
