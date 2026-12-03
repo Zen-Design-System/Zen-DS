@@ -129,6 +129,26 @@ export function iconTooltipPosition(anchor: HTMLElement, layer: HTMLElement, pla
 }
 
 /**
+ * Keeps an open icon tooltip at its anchor: measured again every frame while it shows, reported only when the position
+ * changed. The anchor can move without resizing (a Sidebar collapsed by Enter on its focused control moves that control
+ * ~180px and renames it), the label can change, and Inter can finish loading after the first measure. One icon tooltip
+ * shows at a time, so one loop runs; the layer's width is max-content, so it does not depend on where it sits. Returns
+ * the stop function.
+ */
+export function trackIconTooltip(anchor: HTMLElement, layer: HTMLElement, placement: "top" | "bottom", from: IconTooltipPosition | null, onMove: (position: IconTooltipPosition) => void) {
+  let last = from, frame = 0;
+  const tick = () => {
+    if (anchor.isConnected && layer.isConnected) {
+      const next = iconTooltipPosition(anchor, layer, placement);
+      if (!last || next.top !== last.top || next.left !== last.left || next.side !== last.side) { last = next; onMove(next); }
+    }
+    frame = requestAnimationFrame(tick);
+  };
+  frame = requestAnimationFrame(tick);
+  return () => cancelAnimationFrame(frame);
+}
+
+/**
  * What the icon tooltip's fixed layer renders: hidden at the page's corner until it is measured, then at its position on
  * the side it fits; `data-state="closing"` while it fades out.
  */

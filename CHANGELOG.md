@@ -14,6 +14,9 @@ How to maintain it:
 
 ## [0.4.0] — Unreleased
 
+- Icon tooltips (IconButton, the Sidebar's collapse control, TopNavigation actions, …), React and Vue: an open tooltip
+  follows its control. Enter on a focused Sidebar collapse control moved the control to the rail and renamed it, while
+  its tooltip stayed where it had opened; a tooltip opened before Inter loaded also stayed slightly off-centre.
 - Figma library (the next publish): Chat bubbles, Table cells, Breadcrumbs, Badge, Badge-Counter, Avatar and the Sidebar
   parts now draw what the code draws (Mobile bubbles without the Hover toolbar, a 28px reaction pill, Photo-Cell as an
   Avatar Square, every square Avatar with a Rounded status dot, …); the Sky/Mint Badges and the Sky/Mint/Bronze/Golden

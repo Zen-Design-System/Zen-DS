@@ -125,3 +125,12 @@ combined effect style). Live file `9nZv4uW2LT21yuHabMTCh1`; the library is not p
   Disabled × Select=No Check-Mark Container override (Color/Background/Solid-Disabled, the grey code draws for a
   `disabled` box) back to the Mark's Unselected/Default. Rebound on both Check-Sides, re-captured; 48/48 group A suites.
   Lesson: after a State toggle on a nested instance, re-capture and run the suite of every set that holds it.
+
+## Icon tooltip follows its anchor (tier S)
+
+From the vue-behaviour flake (an icon tooltip measured once, while Inter loaded): Giám sát asked whether the single
+measure is a component bug. It is: Enter on the Sidebar's focused collapse control (the same button in both states, focus
+kept) moves it ~180px to the rail and renames it, and the open tooltip stayed where it had opened. A ResizeObserver would
+miss a move without a resize, so `trackIconTooltip` (core, Tooltip/model.ts) measures again every frame while the
+tooltip shows and reports only changes; React's IconTooltipLayer and Vue's use it (one open icon tooltip at a time, its
+width max-content so independent of where it sits). Test: tests/interaction/icon-tooltip-follows-anchor.test.tsx.
