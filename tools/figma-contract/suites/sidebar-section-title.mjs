@@ -3,7 +3,8 @@
 // (Medium) · Padding/XSmall (Small) at the sides; the optional Action-Slot (16px) at its end. A `sections` title of a
 // `<Sidebar density>`. The row FILLs its list (the Sidebar's width, not compared); each variant also renders with the
 // documented action (a Button/Icon-Flat Small in the 16px slot) to place the slot. State=Hover is pointer :hover (no
-// prop): it renders at rest, its fill is not compared (code draws no hover on the title, which is not a control).
+// prop): it renders at rest with the Default fill, since the title is not a control (Figma's Hover fill went on
+// 2026-12-03).
 import { child, textOf } from "./_chart-shared.mjs";
 
 const title = ".zen-sidebar__section-item";
@@ -17,8 +18,7 @@ export default {
     return [base, { ...base, action: true }];
   },
   map: [
-    { figma: "", dom: ":root", check: ["h", "radius"] },
-    { figma: "", dom: ":root", check: ["fill"], when: (vp) => vp.State !== "Hover" },
+    { figma: "", dom: ":root", check: ["h", "radius", "fill"] },
     { figma: "Elements > *#0", dom: `${title} > .zen-sidebar__item-label`, check: ["text", "h", "x", "y"] },
     { figma: "Elements > Action-Slot", dom: `${title} > .zen-sidebar__section-action`, check: [], when: (vp, props) => !props.action },
     { figma: "Elements > Action-Slot", dom: `${title} > .zen-sidebar__section-action`, check: ["size", "y"], forceVisible: true, when: (vp, props) => Boolean(props.action) },

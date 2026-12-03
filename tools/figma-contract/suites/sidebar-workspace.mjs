@@ -40,13 +40,8 @@ export default {
       footer: itemsOf(child(child(mainNode, "Footer-Container"), "Child-Footer-Content"), "f"),
     };
   },
-  // Child-Header-Content is a slot: its sample name is Heading/Subheading (24px row, 2px lower), where code's
-  // WorkspaceHeader sets the name in Heading/4 after Figma's Workspace Child-Header 4233:5950 (Sidebar.tsx): ask the
-  // designer which the workspace name takes.
-  figmaExceptions: [["text", "Inter 600 20px/28px ls=-0.6px none"], ["h", 28], ["y", 28]].map(([prop, code]) => ({
-    vp: {}, layer: "Main > Header > Child-Header-Content > Frame 1 > Workspace", prop, code,
-    note: "workspace name: the slot sample is Heading/Subheading, code's WorkspaceHeader Heading/4 (Child-Header 4233:5950); ask the designer",
-  })),
+  // Child-Header-Content is a slot: its sample name is Heading/4, as code's WorkspaceHeader sets it (Figma's Workspace
+  // Child-Header 4233:5950; the sample took Heading/4 on 2026-12-03).
   map: [
     { figma: "", dom: ":root", check: ["size"] },
     // The panels' Background-Blur effect style has no generated token (style-effects.css), so their blur is not compared.

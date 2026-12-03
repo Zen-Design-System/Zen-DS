@@ -14,6 +14,10 @@ How to maintain it:
 
 ## [0.4.0] — Unreleased
 
+- Figma library (the next publish): Chat bubbles, Table cells, Breadcrumbs, Badge, Badge-Counter, Avatar and the Sidebar
+  parts now draw what the code draws (Mobile bubbles without the Hover toolbar, a 28px reaction pill, Photo-Cell as an
+  Avatar Square, every square Avatar with a Rounded status dot, …); the Sky/Mint Badges and the Sky/Mint/Bronze/Golden
+  Avatars answer their Text, Remove, Leading, Focus and Status properties again. Code is unchanged.
 - Zen Studio: an SVG pasted (its markup, as Figma's Copy as SVG gives it, or a file) or dropped on the canvas becomes
   vector layers, as Figma imports one: a frame named after it, one Shape `type="vector"` per path or shape, each colour
   the nearest Zen token. Text, pictures, clip paths, masks, filters and opacity are left out and said; a gradient paints

@@ -31,24 +31,20 @@ until each is answered; an answer turns into work in `BACKLOG.md` (or is fixed a
     disabled); Rich-Text keeps no Disabled (code has none); Checkbox/Text 309:46871 top-aligns its mark, Checkbox/Text and
     Radio-Button 373:96272 drop their single-child gaps, their Disabled Subtext binds Content/Disabled, and the Checkbox
     description no longer names a Caption property.
-  - **Chat bubbles:** the Text-You Social background blur (40) sits on an opaque fill and does nothing; the Mobile
-    variants carry the Hover actions toolbar, but mobile uses hold-to-react.
-  - **Table cells:** Badge-Cell and Tag-Cell items do not wrap in Figma (code wraps); two-line and action cells do not
-    fit Table/Cell/Size 52 (code rows grow to 63–64px); Edit state stroke alignment, Control-Cell wrappers and a few
-    descriptions are inconsistent.
-  - **Breadcrumbs:** the root's 3XSmall gap has a single child and never renders; there is no current-page state and
-    no collapse (…) item.
-  - **From the contract suites, batch 2 (2026-10-24; each is a `figmaExceptions` entry naming code's value):**
-    Chat Desktop Hover toolbar icons are 20px Content/Neutral/Base while Button/Icon-Flat Small Secondary binds 16px Light
-    (an icon swap that dropped the bindings?), and the reaction pill is a 24px circle where Apple's emoji is 20px wide (28 in
-    code); Badge Sky / Mint Solid Remove binds On-Colors (white) beside On-Brights labels, On-Color Remove binds
-    Neutral/Strongest (white in dark on a white badge), Badge-Counter Medium pads Subtle 8 / Solid 4; Avatar: four
-    variants lack a Focus-Ring, Medium Square Violet's ring binds Rounded, Large Square Solid roots bind Corner-Radius/Large
-    (fill and Subtle: Base), square Status dots bind the square's corner token, Medium squares inset the dot differently
-    per background; Table Photo-Cell is a bare rectangle (code: Avatar Square with its rings), Group-Avatar-Cell is FIXED
-    60px in a 28px slot; (the Input, DatePicker and Time-Picker items: resolved 2026-12-03, see below); Sidebar Menu-Item Child
-    rows pad 1px (code: 2px apart), the Small-Density rail's Header and Search hug and centre, the Workspace name sample is
-    Heading/Subheading (code Heading/4, 4233:5950), Section-Title has a Hover fill though it is not a control.
+  - **Resolved 2026-12-03 (Figma follows code, the user's call; group B):** Chat bubbles (no Text-You Social blur, no
+    Hover toolbar on Mobile, Desktop toolbar icons 16px Light as Button/Icon-Flat Small Secondary, the reaction pill 28
+    wide with a 20px Static emoji box); Table cells (Edit underline INSIDE, Control-Cell wrappers hug their control,
+    Photo-Cell is Avatar Square Photo, Group-Avatar-Cell is the 28px Content slot, five cell descriptions corrected; the
+    wrap and 63–64px rows were stale: code has kept rows at Table/Cell/Size and items on one line since 2026-10-13);
+    the Breadcrumbs root gap; Badge Sky/Mint and On-Color Remove colours, Badge-Counter Medium/XSmall padding; Avatar
+    Focus-Rings, ring and root corner tokens, square Status dots (Rounded, 8px in the corner on Medium, added to Photo
+    squares); Sidebar Menu-Item Child rows (no 1px pad, child stacks Gap/3XSmall), the Small-Density rail's Header and
+    Search span the rail, Workspace name in Heading/4, Section-Title without a Hover fill. Found on the way and fixed:
+    the Sky/Mint Badge and Badge-Counter variants and the Sky/Mint/Bronze/Golden Avatar variants were not wired to the
+    sets' properties (Text, Remove, Leading, Focus, Status did nothing).
+  - **Breadcrumbs:** there is no current-page state and no collapse (…) item (a design question; code has neither).
+  - **From the contract suites, batch 2 (2026-10-24):** every entry is resolved as of 2026-12-03 (group A and group B,
+    above and below); none of those `figmaExceptions` remain.
   - **Resolved 2026-12-03, batch 2 Input / DatePicker / Time-Picker (Figma follows code, not yet published):**
     Leading-Trailing 373:101815 Medium icon/flag + chevron without a label binds Spacing/Gap/XSmall (8, as every other
     variant); Select-Field 421:7303, Date-Field 421:8388 and Number-Align-Left/-Center Small bind the root gap to

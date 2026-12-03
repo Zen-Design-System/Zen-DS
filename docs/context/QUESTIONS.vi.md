@@ -35,13 +35,18 @@ làm hiện tại; khi có câu trả lời, việc cần làm sẽ vào `BACKLO
 - **Checkbox / Radio:** Checkbox/Text căn ô đánh dấu vào giữa nhãn + chú thích (Radio căn trên; code căn trên cho cả
   hai); Checkbox/Text có prop Caption không dùng và một khoảng cách (gap) ở gốc dù chỉ có một phần tử con; cả hai bộ
   đều không nói chú thích ở trạng thái Disabled màu gì (code dùng Content/Disabled).
-- **Bong bóng chat:** lớp làm mờ nền (40) của Text-You Social nằm trên nền đặc nên không có tác dụng; các biến thể Mobile
-  có thanh hành động khi Hover, nhưng trên điện thoại người dùng nhấn giữ để thả cảm xúc.
-- **Ô của Table:** các mục trong Badge-Cell và Tag-Cell không xuống dòng trong Figma (code có xuống dòng); ô hai dòng và
-  ô hành động không vừa chiều cao Table/Cell/Size 52 (hàng trong code cao lên 63–64px); căn viền ở trạng thái Edit, lớp
-  bọc của Control-Cell và một vài mô tả chưa thống nhất.
-- **Breadcrumbs:** khoảng cách 3XSmall ở gốc chỉ có một phần tử con nên không bao giờ hiện; chưa có trạng thái "trang
-  hiện tại" và chưa có mục thu gọn (…).
+- **Đã xử lý 03/12/2026 (Figma theo code, user quyết; nhóm B):** Bong bóng chat (bỏ lớp làm mờ của Text-You Social, bỏ
+  thanh Hover ở Mobile, icon thanh Hover trên Desktop 16px Light như Button/Icon-Flat Small Secondary, pill cảm xúc rộng
+  28 với ô emoji Static 20px); ô của Table (gạch chân Edit INSIDE, lớp bọc Control-Cell ôm sát control, Photo-Cell là
+  Avatar Square Photo, Group-Avatar-Cell bằng ô Content 28px, sửa năm mô tả; mục "xuống dòng" và "hàng 63–64px" đã cũ:
+  từ 13/10/2026 code giữ hàng ở Table/Cell/Size và các mục trên một dòng); khoảng cách ở gốc Breadcrumbs; màu nút Remove
+  của Badge Sky/Mint và On-Color, padding Badge-Counter Medium/XSmall; Avatar (Focus-Ring còn thiếu, token bo góc của
+  vòng và gốc, chấm Status trên ô vuông: Rounded, 8px ở góc với Medium, thêm cho ô vuông Photo); Sidebar (hàng con của
+  Menu-Item không còn đệm 1px, các nhóm hàng con cách nhau Gap/3XSmall, Header và Search của rail Small-Density trải hết
+  rail, tên Workspace dùng Heading/4, Section-Title bỏ nền Hover). Gặp và sửa luôn: các biến thể Sky/Mint của Badge và
+  Badge-Counter, Sky/Mint/Bronze/Golden của Avatar chưa nối vào thuộc tính của bộ (Text, Remove, Leading, Focus, Status
+  không có tác dụng).
+- **Breadcrumbs:** chưa có trạng thái "trang hiện tại" và chưa có mục thu gọn (…) (câu hỏi thiết kế; code cũng chưa có).
 - **DatePicker (29/09/2026):** In-Range-Hover tô Container bằng Color/Background/Inverse/Solid/Default và bỏ không dùng
   `Date-Picker-Item/Background/Seclected-In-Range/Hover` (code theo component). Date-Container ở Header dùng
   Corner-Radius/Small khi nghỉ và Base khi Hover/Focused (lúc nghỉ không có nền nên chỉ thấy được Base).
