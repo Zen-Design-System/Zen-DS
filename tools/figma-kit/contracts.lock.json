@@ -1437,7 +1437,7 @@
   "311:47222": {
    "name": "Checkbox/Mark",
    "file": "checkbox-radio-chip-popover.json",
-   "h": "23441f99",
+   "h": "c9229d45",
    "v": {
     "Type=Default,State=Default,Select=No": "fa2fa4e1",
     "Type=Default,State=Hover,Select=No": "12d0ad19",
@@ -1494,7 +1494,7 @@
   "373:96225": {
    "name": "Radio-Button/Radio-Mark",
    "file": "checkbox-radio-chip-popover.json",
-   "h": "ca395d49",
+   "h": "9a60965e",
    "v": {
     "State=Default,Select=No": "b4bc3985",
     "State=Hover,Select=No": "f2de0bd7",

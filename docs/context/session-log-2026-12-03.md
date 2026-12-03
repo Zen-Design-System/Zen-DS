@@ -125,3 +125,9 @@ combined effect style). Live file `9nZv4uW2LT21yuHabMTCh1`; the library is not p
   Disabled × Select=No Check-Mark Container override (Color/Background/Solid-Disabled, the grey code draws for a
   `disabled` box) back to the Mark's Unselected/Default. Rebound on both Check-Sides, re-captured; 48/48 group A suites.
   Lesson: after a State toggle on a nested instance, re-capture and run the suite of every set that holds it.
+- **Follow-up after #468 (Bug's contract sweep, relayed by Giám sát):** the master Checkbox/Mark 311:47222
+  Type=Default, State=Disabled, Select=No had drifted to Checkbox/Background/Unselected/Default too (the same A1
+  toggle). Rebound to Color/Background/Solid-Disabled (the other Disabled variants were right), so Checkbox/Text's
+  override and its main agree again. The six Checkbox/Radio sets were re-captured; besides that, only resolved hex values
+  (Unselected/Default `#05050508`, Focus/Accent `#f755c9`, both as in code) and the Mark / Radio-Mark descriptions
+  changed since the old capture.
