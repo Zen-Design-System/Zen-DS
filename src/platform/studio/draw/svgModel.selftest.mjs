@@ -3,7 +3,7 @@
 // layers (user 2026-12-03, "Vector chỉnh được"). Run: node src/platform/studio/draw/svgModel.selftest.mjs
 import { parseVectorPath, vectorBounds, vectorPathData } from "../../../components/Shape/geometry.ts";
 import { vectorLayer } from "./penModel.ts";
-import { absolutePath, colorHex, isSvgMarkup, nearestPaint, scaleVector, svgFrameCode, svgVectorCode, svgVectors } from "./svgModel.ts";
+import { absolutePath, colorHex, isSvgFile, isSvgMarkup, nearestPaint, sanitizeSvg, scaleVector, svgFrameCode, svgVectorCode, svgVectors } from "./svgModel.ts";
 
 const failures = [];
 let passed = 0;
@@ -74,6 +74,31 @@ check("the title names it", svgVectors(svg('<title>Brand mark</title><path d="M0
 check("an id names the layer", svgVectors(svg('<path id="leaf" d="M0 0h1v1z"/>')).vectors?.[0].name, "leaf");
 check("no size, no viewBox: 300 × 150", (({ width, height }) => [width, height])(svgVectors('<svg xmlns="http://www.w3.org/2000/svg"><path d="M0 0h1v1z"/></svg>')), [300, 150]);
 check("half the size", (({ commands, strokeWidth }) => [flat(commands), strokeWidth])(scaleVector({ name: "V", commands: absolutePath("M2 2 L4 4"), fill: null, stroke: "#000000", strokeWidth: 2, evenOdd: false }, 0.5)), ["M1,1 L2,2", 1]);
+
+// Transforms and viewBoxes off the origin (Giám sát 2026-12-03).
+check("a viewBox off the origin", flat(svgVectors(svg('<rect x="10" y="10" width="10" height="10"/>', 'viewBox="10 10 20 20" width="40" height="40"')).vectors?.[0].commands), "M0,0 L20,0 L20,20 L0,20 Z");
+check("matrix() inside translate()", flat(svgVectors(svg('<g transform="translate(5 5)"><path transform="matrix(2 0 0 2 1 1)" d="M0 0 L1 0"/></g>')).vectors?.[0].commands), "M6,6 L8,6");
+check("skewX(45)", flat(svgVectors(svg('<path transform="skewX(45)" d="M0 0 L0 2" stroke="#000"/>')).vectors?.[0].commands), "M0,0 L2,2");
+check("a nested svg at x / y", flat(svgVectors(svg('<svg x="3" y="4"><rect width="1" height="1"/></svg>')).vectors?.[0].commands), "M3,4 L4,4 L4,5 L3,5 Z");
+check("transforms on a stroke scale its width", svgVectors(svg('<path transform="scale(3)" d="M0 0 L1 0" stroke="#000" stroke-width="2"/>')).vectors?.[0].strokeWidth, 6);
+
+// Untrusted text (the clipboard, a drop): what could run or fetch is taken out first (Giám sát 2026-12-03).
+const hostile = svg([
+  '<script>alert(1)</script><script src="https://evil.example/x.js"/>',
+  '<foreignObject width="10" height="10"><iframe src="https://evil.example"></iframe></foreignObject>',
+  '<set attributeName="href" to="javascript:alert(3)"/><animate attributeName="x" from="0" to="1"><set/></animate>',
+  '<defs><path id="p" d="M0 0h2v2z"/></defs>',
+  '<use href="#p" onclick="alert(4)"/><use href="https://evil.example/sprite.svg#a"/><use xlink:href="javascript:alert(5)"/>',
+  '<a href="&#106;avascript:alert(6)"><rect width="1" height="1" onload="alert(7)" fill="#000000" style="filter: url(javascript:alert(8))"/></a>',
+  '<image href="data:image/png;base64,AAAA" width="1" height="1"/><image href="data:image/svg+xml;base64,PHN2Zz4=" width="1" height="1"/>',
+].join(""));
+const cleaned = sanitizeSvg(hostile);
+check("nothing that runs or fetches is left", ["<script", "foreignObject", "<iframe", "<set", "<animate", "onclick", "onload", "javascript", "evil.example", "image/svg+xml"].filter((bad) => cleaned.toLowerCase().includes(bad.toLowerCase())), []);
+check("… ids and inline pictures stay", [cleaned.includes('href="#p"'), cleaned.includes("data:image/png;base64,AAAA")], [true, true]);
+const safe = svgVectors(hostile);
+check("a hostile SVG still gives its shapes, and says what was removed", [safe.vectors?.map((vector) => flat(vector.commands)), safe.notes.includes("scripts, handlers and outside links removed")], [["M0,0 L2,0 L2,2 Z", "M0,0 L1,0 L1,1 L0,1 Z"], true]);
+check("a clean SVG says nothing was removed", svgVectors(svg('<path d="M0 0h1v1z"/>')).notes, []);
+check("SVG files by type, or by name with no type", [isSvgFile({ type: "image/svg+xml", name: "a" }), isSvgFile({ type: "", name: "logo.SVG" }), isSvgFile({ type: "image/png", name: "a.svg" })], [true, true, false]);
 
 // The layers' code: Shape reads every path back.
 const layers = icon.vectors.map((vector) => {

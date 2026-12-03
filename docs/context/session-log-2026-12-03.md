@@ -30,3 +30,17 @@ markup did nothing.
   - Paste markup: a Badge frame 48 × 48 with 2 vectors, token fill and stroke, stroke 2 × 2, no hex.
   - Drop leaf.svg: a 10 × 10 frame.
   - One Undo takes the drop back.
+- **Giám sát's notes:**
+  - **Threshold:** none. Every colour takes its nearest token, as the user's option said ("SVG nhiều màu có thể lệch
+    màu nhẹ"); Shape takes tokens only. Said in svgModel's header.
+  - **Untrusted text:** `sanitizeSvg` runs before the reader and when `uploadPhotos` keeps an SVG (an owner fix: every
+    SVG upload, from Assets too, had been stored as given, and a blob opened in a tab runs as the Studio's page). It
+    takes out:
+    - script, foreignObject and animation elements;
+    - on… handlers;
+    - an href that is not #id or data:image/(png|jpeg|gif|webp), an encoded one included;
+    - any javascript: left.
+    A note says when something was removed.
+  - Selftest 54:
+    - a hostile SVG keeps its shapes and loses everything that runs or fetches;
+    - a viewBox off the origin, matrix inside translate, skewX, a nested svg's x / y, and a scaled stroke width.

@@ -1,5 +1,6 @@
 import { useEffect, useSyncExternalStore } from "react";
 import { activeMirror, ASSETS, run, type PageMirror } from "../store/pageStore";
+import { sanitizeSvg } from "../../draw/svgModel";
 
 /*
  * Uploaded photos (Studio builder GĐ5 M4, spec docs/research/studio-builder-handoff-spec-2026-10-07.md §3d, the user's Q4:
@@ -93,8 +94,10 @@ export async function uploadPhotos(files: File[]): Promise<{ added: Upload[]; re
   for (const file of files) {
     if (!EXTENSION[file.type]) { refused.push(`${file.name} (not a PNG, JPEG, WebP, GIF or SVG)`); continue; }
     if (file.size > MAX_UPLOAD_BYTES) { refused.push(`${file.name} (over 5 MB)`); continue; }
-    const id = assetIdFor(file.name, file.type, new Uint8Array(await file.arrayBuffer()));
-    added.push(uploads.get(id) ?? (await putAsset(id, file, file.name)));
+    // An SVG is kept without what could run or fetch (a blob opened in a tab runs as the Studio's own page).
+    const kept = file.type === "image/svg+xml" ? new File([sanitizeSvg(await file.text())], file.name, { type: file.type }) : file;
+    const id = assetIdFor(kept.name, kept.type, new Uint8Array(await kept.arrayBuffer()));
+    added.push(uploads.get(id) ?? (await putAsset(id, kept, kept.name)));
   }
   return { added, refused };
 }

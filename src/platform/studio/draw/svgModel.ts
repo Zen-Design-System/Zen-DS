@@ -10,7 +10,11 @@ import type { PathCommand, Point } from "../../../components/Shape/geometry";
  *   S / T their full curves, arcs cubics. Every point is in the SVG's px: the root viewBox (preserveAspectRatio meet or
  *   none) and each transform applied.
  * - Paints follow SVG's cascade: presentation attributes, then `<style>` rules by tag or class, then `style`; fill,
- *   stroke and the rest inherit. Colours stay hex here; the canvas maps each to the nearest Zen token (nearestPaint).
+ *   stroke and the rest inherit. Colours stay hex here; the canvas maps every one to the nearest Zen token
+ *   (nearestPaint), however far: Shape takes tokens only, and the user chose this ("Vector chỉnh được": "SVG nhiều màu
+ *   có thể lệch màu nhẹ").
+ * - The text is untrusted (the clipboard, a drop): sanitizeSvg takes out what could run or fetch before it is read, and
+ *   before a picture of it is stored (builder/assets/uploads.ts). The reader never puts the SVG in the page.
  * - Not kept, and said (`notes`): text, pictures, clip paths, masks, filters and opacity. A gradient paints its first
  *   stop. `<use>` draws its target.
  */
@@ -26,6 +30,26 @@ export type SvgImport = { name: string; width: number; height: number; vectors: 
 
 /** The most vectors one SVG places (a bigger one goes as a picture). */
 export const MAX_SVG_VECTORS = 300;
+
+/**
+ * SVG text with what could run or fetch taken out: `<script>`, `<foreignObject>` (HTML inside), animation elements (they
+ * can set an href), `on…` handlers, `href` / `xlink:href` to anything but an id in the file (#…) or an inline picture
+ * (data:image/png, jpeg, gif or webp), and any `javascript:` left. An encoded href ("&#106;avascript:") does not start
+ * with # and goes too.
+ */
+export function sanitizeSvg(text: string): string {
+  // Self-closing ones first, so a `<set/>` never spans to a later element's closing tag; then pairs, then strays.
+  return text
+    .replace(/<(?:script|foreignObject|set|animate\w*)\b[^>]*\/>/gi, "")
+    .replace(/<(script|foreignObject|set|animate\w*)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, "")
+    .replace(/<\/?(?:script|foreignObject|set|animate\w*)\b[^>]*>/gi, "")
+    .replace(/\s+on[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, "")
+    .replace(/\s+((?:xlink:)?href)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/gi, (whole, _name: string, dq?: string, sq?: string, bare?: string) => {
+      const value = (dq ?? sq ?? bare ?? "").trim();
+      return value.startsWith("#") || /^data:image\/(?:png|jpeg|gif|webp)[;,]/i.test(value) ? whole : "";
+    })
+    .replace(/javascript\s*:/gi, "");
+}
 
 /** Whether a file is an SVG (by its type, or its name when the system gave none). */
 export const isSvgFile = (file: { type: string; name: string }) => file.type === "image/svg+xml" || (!file.type && /\.svg$/i.test(file.name));
@@ -403,9 +427,11 @@ const NOT_KEPT: Record<string, string> = { text: "text", image: "pictures", fore
 
 /** The SVG's vectors (in its px) and size, or why it cannot be read. `fallbackName`: the file's name, for an SVG with no title. */
 export function svgVectors(text: string, fallbackName = "SVG"): SvgImport | { error: string } {
-  const root = parseXml(text);
+  const clean = sanitizeSvg(text);
+  const root = parseXml(clean);
   if (!root) return { error: "Not an SVG" };
   const notes = new Set<string>();
+  if (clean !== text) notes.add("scripts, handlers and outside links removed");
   const byId = new Map<string, Node>();
   const rules: Rule[] = [];
   const index = (node: Node) => {
