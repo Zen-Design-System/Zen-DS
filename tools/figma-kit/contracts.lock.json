@@ -3656,22 +3656,22 @@
   "6323:1394": {
    "name": "Chat/Bubble/Text-Others",
    "file": "chat-bubbles.json",
-   "h": "05a9719a",
+   "h": "076b4aa7",
    "v": {
-    "Domain=Social,Device=Desktop": "4b1acda3",
+    "Domain=Social,Device=Desktop": "682a4c2c",
     "Domain=Social,Device=Mobile": "88a3d8f9",
-    "Domain=Business,Device=Desktop": "e2906532",
+    "Domain=Business,Device=Desktop": "8ecdcce6",
     "Domain=Business,Device=Mobile": "1b13513b"
    }
   },
   "6349:59476": {
    "name": "Chat/Bubble/Text-You",
    "file": "chat-bubbles.json",
-   "h": "c7e5d383",
+   "h": "754f8415",
    "v": {
-    "Domain=Social,Device=Desktop": "320d8e14",
+    "Domain=Social,Device=Desktop": "ef56242f",
     "Domain=Social,Device=Mobile": "31bdbe58",
-    "Domain=Business,Device=Desktop": "79757d31",
+    "Domain=Business,Device=Desktop": "7e6231fd",
     "Domain=Business,Device=Mobile": "9d3fa390"
    }
   },

@@ -30,7 +30,7 @@ export default {
     return cellCase(spec, { content: vp.Type === "Toggle" ? "toggle" : "checkbox", field: "on" }, { on: false });
   },
   figmaExceptions: [
-    { vp: { Type: "Checkbox" }, layer: "(root)", prop: "h", code: "20", note: row },
+    ...["Checkbox", "Radio-Button"].map((Type) => ({ vp: { Type }, layer: "(root)", prop: "h", code: "20", note: row })),
     ...[["Checkbox", "Container", "h", "20"], ["Checkbox", "Container > Checkbox/Mark", "y", "2"], ["Checkbox", BOX, "y", "2"],
       ["Radio-Button", "Container", "h", "20"], ["Radio-Button", "Container > Radio-Button/Radio-Mark", "y", "2"], ["Radio-Button", RING, "y", "2"]]
       .map(([Type, layer, prop, code]) => ({ vp: { Type }, layer, prop, code, note: row })),

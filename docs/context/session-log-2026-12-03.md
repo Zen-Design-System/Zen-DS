@@ -86,3 +86,8 @@ Section-Title's Hover fill; `table-cell-photo` maps the Avatar like `table-cell-
 `mcp-capture` for the 18 sets above only; the hash pass (52 sets differ from the lock) also flags Button, Input, Chip,
 Popover, DatePicker … sets this change did not touch (group A is editing form/date now), left for their owners.
 `contracts.lock.json` rebuilt (it was already stale on main).
+
+Suites run (slot from Giám sát, 21:30): 30 group B suites + interactions. Two failures, fixed: the rebuilt Desktop
+Actions frames are hidden, so Figma had not laid their buttons out (all at x 0); shown and hidden again in Figma (now 0 /
+32 / 64) and Text-You / Text-Others re-captured. The Radio-Button wrapper now hugs its 16px mark like Checkbox, so its
+root takes Checkbox's existing exception (code keeps the 20px Check-Wrapper). All 30 suites pass.
