@@ -26,7 +26,8 @@ export function searchCase(vp, variant, extra) {
   return {
     width: variant.spec.w,
     theme: theme(vp),
-    state: vp.State.toLowerCase(),
+    // State=Disabled is the `disabled` prop (Field-Only Disabled with inactive affordances), not a `state`.
+    ...(vp.State === "Disabled" ? { disabled: true } : { state: vp.State.toLowerCase() }),
     iconSearch: yes(vp),
     placeholder: text,
     value: typed(vp) ? text : "",

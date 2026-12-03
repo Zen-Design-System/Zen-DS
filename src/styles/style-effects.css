@@ -23,6 +23,8 @@
   --zen-style-shadow-action-basic-shadow: 0 1px 1px 0 var(--zen-color-shadow-neutral-light, rgba(0, 0, 0, 0.04));
   --zen-style-shadow-action-tertiary-shadow: 0 1px 1px 0 var(--zen-button-tertiary-shadow-default, rgba(0, 0, 0, 0.04));
   --zen-style-shadow-action-tertiary-backdrop-filter: blur(20px);
+  --zen-style-shadow-action-surface-shadow: 0 1px 1px 0 var(--zen-color-shadow-neutral-light, rgba(0, 0, 0, 0.04));
+  --zen-style-shadow-action-surface-backdrop-filter: blur(50px);
   --zen-style-shadow-bottom-level-1-shadow: 0 0 2px 0 var(--zen-color-shadow-neutral-light, rgba(0, 0, 0, 0.04)), 0 1px 4px -2px var(--zen-color-shadow-neutral-strong, rgba(0, 0, 0, 0.12)), 0 4px 8px -4px var(--zen-color-shadow-neutral-base, rgba(0, 0, 0, 0.08));
   --zen-style-shadow-bottom-level-1-shadow-unclipped: 0 0 2px 0 var(--zen-color-shadow-neutral-light, rgba(0, 0, 0, 0.04)), 0 1px 4px 0 var(--zen-color-shadow-neutral-strong, rgba(0, 0, 0, 0.12)), 0 4px 8px 0 var(--zen-color-shadow-neutral-base, rgba(0, 0, 0, 0.08));
   --zen-style-shadow-bottom-level-2-shadow: 0 0 2px 0 var(--zen-color-shadow-neutral-light, rgba(0, 0, 0, 0.04)), 0 4px 16px -8px var(--zen-color-shadow-neutral-strongest, rgba(0, 0, 0, 0.16)), 0 12px 40px -16px var(--zen-color-shadow-neutral-strong, rgba(0, 0, 0, 0.12));
@@ -95,6 +97,11 @@
 .zen-effect-shadow-action-tertiary {
   box-shadow: var(--zen-style-shadow-action-tertiary-shadow);
   backdrop-filter: var(--zen-style-shadow-action-tertiary-backdrop-filter);
+}
+
+.zen-effect-shadow-action-surface {
+  box-shadow: var(--zen-style-shadow-action-surface-shadow);
+  backdrop-filter: var(--zen-style-shadow-action-surface-backdrop-filter);
 }
 
 .zen-effect-shadow-bottom-level-1 {

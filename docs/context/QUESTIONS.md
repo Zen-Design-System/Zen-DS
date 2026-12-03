@@ -6,32 +6,31 @@ until each is answered; an answer turns into work in `BACKLOG.md` (or is fixed a
 
 ## For the designer (Figma)
 
-- Figma inconsistencies to report to the designer are the `figmaExceptions` in `tools/figma-contract/suites/`:
-  Button Surface blur/hover, Overlay rings on Disabled, Icon-Main shadows, the IconButton ring radius, Input/Heading
-  H3 at 44px.
+- Figma inconsistencies to report to the designer are the `figmaExceptions` in `tools/figma-contract/suites/`.
+  Resolved 2026-12-03 (Figma follows code, not yet published): Button/Main Surface Hover binds Surface/Hover; Icon-Main
+  Surface Pressed/Disabled bind Effect/Overlay; every White/Black Overlay state of Button/Overlay and Icon-Overlay has
+  the 1px gradient ring; Icon-Main Danger Disabled carries Shadow/Action/Basic, 2XSmall Tertiary Disabled none, Positive
+  Secondary Pressed binds Positive/Subtle/Pressed, Primary Pressed's icon Button-Primary/Content/Pressed; the Focus-Ring
+  of Icon-Main, Icon-Flat and Icon-Overlay binds Corner-Radius/Rounded; Input/Heading H3's Containers are 48 in every
+  status; Surface Default/Hover/Focused of Button/Main and Icon-Main bind the new effect style Shadow/Action/Surface
+  (Shadow/Action/Basic + the Effect/Overlay blur 100; the user chose option A on 2026-12-03, code token
+  `--zen-style-shadow-action-surface-*`), so every Surface state carries the blur as in code.
 - For the designer (found on 2026-09-29 through the Figma connector): text styles Heading/2, Heading/3 and
   Caption/* still cache the old `paragraphSpacing` (28 / 24 / 10), although it is bound to Font-Size (25 / 22 / 11).
   Code follows the variable. Re-apply the styles in Figma to refresh them.
 - For the designer (Figma parity update, 2026-09-29; code keeps its current behaviour until answered):
-  - **Toggle caption (P2):** the set 1526:5703 overrides Subtext to Caption/Regular 11/16 in all 24 variants, but the
-    primitive `.Primitives/Toggle/Content` 1526:5945 says Body/Small/Regular 12/16. Code follows the set, like
-    Checkbox, Radio and the Table cells. Fix the primitive?
-  - **Segmented (P2):** ~~Item Medium / Secondary / Selected (and the set's Item-1) binds Tag/Background/Default~~
-    (resolved: the 2026-10-23 capture binds Segmented-Item-Secondary/Background/Seclected/Default, as code; contract suite
-    `segmented-item.mjs`, 2026-10-24). Also: code has a Disabled state Figma lacks; the `*/Seclected/Hover` and Secondary Border tokens
-    are now unbound; the set description lists props it does not have; should focus stack with the selected shadow?
-  - **Input / Search Disabled (2026-09-30):** Search/Default and Search/Popover have no State=Disabled; code derives it
-    from the Field-Only instance they are built on (Field-Only State=Disabled + Leading-Trailing Active=No). Add the
-    variant, or confirm. Number-Align-Left/Center State=Disabled still draw their steppers as Button State=Default
-    (code disables them). Autocomplete (View-Only) and Rich-Text have no Disabled: intended?
-  - **Search/Popover:** the designer made all 30 variants consistent on 2026-09-29 (a 1px INSIDE Container stroke,
-    no ring); code follows. Still open: the set description lists props that do not exist, and the Hover stroke
-    weight of Field-Only and Search/Default is no longer bound to Emphasis/Border-Weight/Active/Primary (code keeps
-    the binding there). The set now sits in a frame with an explicit Component Theme mode, so its previews resolve
-    in that mode. **Sweep 2026-10-07:** the live Field-Only node is 374:103464 (was the separate 2026-10-03 evening designer line).
-  - **Checkbox / Radio:** Checkbox/Text centres the mark on label + caption (Radio top-aligns; code top-aligns both);
-    Checkbox/Text has a dead Caption prop and a root gap on a single child; neither set says what colour a Disabled
-    caption is (code: Content/Disabled).
+  - **Resolved 2026-12-03 ("dùng như code cho đồng bộ": Figma now follows code; not yet published, the user publishes):**
+    Toggle caption (`.Primitives/Toggle/Content` 1526:5945 Subtext → Caption/Regular); Segmented Item 1204:11690 gains
+    State=Disabled (50% opacity) and Focused × Select=Yes (the ring replaces Shadow/Action/Basic; overlays ring in the
+    selected label colour), description updated; the `*/Seclected/Hover` and Segmented-Item-Secondary/Border tokens stay
+    unbound because code uses neither (a selected item has no hover, items draw no border); Search/Default 846:37624 and
+    Search/Popover 1604:27401 gain State=Disabled (Field-Only Disabled, Leading/Trailing Active=No, Content/Disabled
+    glyphs), both descriptions list their real props; Field-Only 374:103464 Hover stroke weight binds
+    Emphasis/Border-Weight/Active/Primary again; Number-Align-Left 421:10057 / -Center 450:7900 Disabled steppers are
+    Button/Icon-Main State=Disabled; Input/Autocomplete-Field 1241:5616 gains State=Disabled (Label + Add button
+    disabled); Rich-Text keeps no Disabled (code has none); Checkbox/Text 309:46871 top-aligns its mark, Checkbox/Text and
+    Radio-Button 373:96272 drop their single-child gaps, their Disabled Subtext binds Content/Disabled, and the Checkbox
+    description no longer names a Caption property.
   - **Resolved 2026-12-03 (Figma follows code, the user's call; group B):** Chat bubbles (no Text-You Social blur, no
     Hover toolbar on Mobile, Desktop toolbar icons 16px Light as Button/Icon-Flat Small Secondary, the reaction pill 28
     wide with a 20px Static emoji box); Table cells (Edit underline INSIDE, Control-Cell wrappers hug their control,
@@ -44,16 +43,19 @@ until each is answered; an answer turns into work in `BACKLOG.md` (or is fixed a
     the Sky/Mint Badge and Badge-Counter variants and the Sky/Mint/Bronze/Golden Avatar variants were not wired to the
     sets' properties (Text, Remove, Leading, Focus, Status did nothing).
   - **Breadcrumbs:** there is no current-page state and no collapse (…) item (a design question; code has neither).
-  - **From the contract suites, batch 2 (2026-10-24; each is a `figmaExceptions` entry naming code's value):**
-    (the Chat, Badge, Avatar, Table and Sidebar entries were resolved on 2026-12-03, above) Input Leading-Trailing Medium icon + chevron without a label gaps 4 (8 elsewhere), Select / Date /
-    Number Small root gaps Gap/XSmall 8 where Text-Field and Text-Area bind Outside-Field-Gap 4, Select Small's chevron is
-    20 (Date and Field-Only 16), Number-Center's − stepper icon is 16 Strongest (+ and Number-Left: 12); DatePicker Item
-    binds the selected day's dot Inverse/Strongest (Event-List and Mobile: Content/Selected), the Single and Mobile
-    calendars draw weekend days as Default, Time-Picker Range From is fixed 64 where To hugs 52.
-  - **DatePicker (2026-09-29):** In-Range-Hover fills the Container with Color/Background/Inverse/Solid/Default and
-    leaves `Date-Picker-Item/Background/Seclected-In-Range/Hover` unused (code follows the component). The Header
-    Date-Container is Corner-Radius/Small at rest and Base on Hover/Focused (the rest state has no fill, so only Base
-    is ever seen).
+  - **From the contract suites, batch 2 (2026-10-24):** every entry is resolved as of 2026-12-03 (group A and group B,
+    above and below); none of those `figmaExceptions` remain.
+  - **Resolved 2026-12-03, batch 2 Input / DatePicker / Time-Picker (Figma follows code, not yet published):**
+    Leading-Trailing 373:101815 Medium icon/flag + chevron without a label binds Spacing/Gap/XSmall (8, as every other
+    variant); Select-Field 421:7303, Date-Field 421:8388 and Number-Align-Left/-Center Small bind the root gap to
+    Input/Spacing/Small/Outside-Field-Gap (4); Select-Field Small's chevron is Leading-Trailing Size=Small (16);
+    Number-Align-Center's − stepper icon matches its + (Button 2XSmall, 12); DatePicker Item 455:33517 binds the selected
+    day's dot to Date-Picker-Item/Content/Selected; the Single calendar (478:30561, and Single-Calendar 895:31954 through
+    it) and the Mobile date picker 9923:3576 draw every Saturday and Sunday State=Weekend; Time-Picker 460:38628 Range's
+    From field hugs (52) like To, so the row is 80.
+  - **DatePicker (2026-09-29), no change needed:** In-Range-Hover fills the Container with Color/Background/Inverse/Solid/
+    Default and leaves `Date-Picker-Item/Background/Seclected-In-Range/Hover` unused, and code does the same; the Header
+    Date-Container is Corner-Radius/Small at rest and Base on Hover/Focused, as code draws it.
   - **Toggle:** the `Seclected` typo in its variables; Toggle-Button binds Segmented tokens and has an effect on an
     empty frame.
   - **Typography (2026-09-29 review, decision 6):** Display/4 values (32/36/40) are larger than the Heading/1 page title

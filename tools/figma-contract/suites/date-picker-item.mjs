@@ -4,7 +4,7 @@
 // variant renders twice: as drawn, and with its Event boolean on (the 4px Event dot, 4 · 2px above the bottom).
 // The "-Hover" states have no `state` value (pointer :hover only, which the checker cannot apply): they render at rest
 // and compare what hover leaves alone (geometry, strip, ring, selected label); their hover fills are not checked.
-import { child, itemState, selectedStates, stripStates, textOf } from "./_date-picker-shared.mjs";
+import { child, itemState, stripStates, textOf } from "./_date-picker-shared.mjs";
 
 const atRest = (vp) => itemState(vp.State).atRest;
 export default {
@@ -17,12 +17,6 @@ export default {
     const props = { day: label ?? "", state: itemState(vp.State).state, size: vp.Size.toLowerCase() };
     return vp.State === "Blank" ? props : [props, { ...props, event: true }];
   },
-  figmaExceptions: [
-    // Only this set binds the dot on a selected day to Color/Content/Inverse/Strongest; Event-List On-Selected (510:36577)
-    // and the Mobile Item (9921:3283) bind Date-Picker-Item/Content/Selected, the selected label's colour, which code
-    // uses (they differ in dark/brand: Inverse is dark there, the label On-Accent white).
-    ...selectedStates.map((State) => ({ vp: { State }, layer: "Container > Event > Event", prop: "fill", code: "rgb(255, 255, 255)", note: "dot on a selected day: Event-List On-Selected and the Mobile Item bind Date-Picker-Item/Content/Selected (code), this set Inverse/Strongest" })),
-  ],
   map: [
     { figma: "", dom: ":root", check: ["size", "fill"] },
     // Range-Selected-End's corners are mixed with no binding (0 · 1000 · 1000 · 0): compared corner by corner.

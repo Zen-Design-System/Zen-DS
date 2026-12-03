@@ -31,10 +31,6 @@ export default {
     ...placeholderLineHeight("Range-Time > To > Field > Container > Content > Text"),
     ...placeholderLineHeight("Range-Time > From > From > Field > Container > Content > Text"),
     ...placeholderLineHeight("Range-Time > To > To > Field > Container > Content > Text"),
-    // Range: the From field is FIXED 64 high (12px under its field) where To hugs 52; code sizes both sides alike (52), so
-    // From's All day sits where To's does and the row is 80, not 92.
-    ...[["(root)", "h", 80], ["Range-Time", "h", 80], ["Range-Time > From", "h", 80], ["Range-Time > To", "h", 80], ["Range-Time > From > From", "h", 52], ["Range-Time > From > Checkbox/Text", "y", 60], ["Range-Time > From > Checkbox/Text > Container > Content > Content > Label", "y", 60]]
-      .map(([layer, prop, code]) => ({ vp: { Type: "Range" }, layer, prop, code, note: "Figma slip: Range's From Text-Field is FIXED 64 (To hugs 52); code gives both sides the hugging field" })),
   ],
   map: [
     { figma: "", dom: ":root", check: ["size"] },

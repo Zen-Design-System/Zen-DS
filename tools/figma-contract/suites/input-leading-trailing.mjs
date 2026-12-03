@@ -17,14 +17,6 @@ export default {
     label: yes(vp.Label),
     showDropdown: yes(vp.Dropdown),
   }),
-  figmaExceptions: [
-    // Figma inconsistency (ask the designer): Medium icon/flag + chevron without a label binds the root gap to
-    // Spacing/Gap/2XSmall (4) while Medium with a label and every Large variant bind Spacing/Gap/XSmall (8); code keeps XSmall.
-    ...["Icon", "Flag"].flatMap((media) => [["(root)", "w", 48], ["Elements", "x", 28], ["Elements > Dropdown", "x", 28]].map(([layer, prop, code]) => ({
-      vp: { Size: "Medium", Label: "No", Dropdown: "Yes", [media]: "Yes" }, layer, prop, code,
-      note: "Medium icon/flag + chevron (no label) binds the root gap to Gap/2XSmall; Medium with a label and Large bind Gap/XSmall. Code keeps XSmall: ask the designer.",
-    }))),
-  ],
   map: [
     { figma: "", dom: ":root", check: ["h"] },
     { figma: "", dom: ":root", check: ["w"], when: (vp) => !yes(vp.Label) },
