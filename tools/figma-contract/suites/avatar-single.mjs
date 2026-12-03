@@ -4,6 +4,8 @@
 // colour, centred), the photo's Image frame (INSIDE Border/Neutral/Subtle stroke) and, in a second case per variant with
 // the Focus and Status booleans on, the Focus-Ring (OUTSIDE 3px, radius one step above the square's) and the Status dot.
 // Figma's Label is one letter ("A") at every size, which XSmall/2XSmall keep in code too (one initial, user 2026-10-13).
+// Since 2026-12-03 every variant has its Focus-Ring and Status, every square's Status is a Rounded dot in the corner
+// (8px on Medium) and Large Square Solid roots bind Base, as code draws them: no exceptions left.
 import { at, textOf } from "./_chart-shared.mjs";
 
 const plain = (vp, props) => !props.focus;
@@ -24,28 +26,6 @@ export default {
     };
     return [props, { ...props, focus: true, status: true }];
   },
-  figmaExceptions: [
-    // Large/XLarge Circle Yellow/Subtle and Large/XLarge Square Accent/Subtle have no Focus-Ring layer: their Focus
-    // boolean drives nothing. Code draws the ring every other variant has.
-    ...[["Circle", "Yellow"], ["Square", "Accent"]].flatMap(([Shape, Theme]) => ["Large", "XLarge"].map((Size) => ({
-      vp: { Shape, Size, Theme, Background: "Subtle" }, layer: "Focus-Ring", prop: "exists",
-      note: "no Focus-Ring layer in this variant (every other one has it); ask the designer",
-    }))),
-    { vp: { Shape: "Square", Size: "Medium", Theme: "Violet", Background: "Solid" }, layer: "Focus-Ring", prop: "r", code: "16px",
-      note: "only this Medium square ring binds Corner-Radius/Rounded; the other 40 bind Large (one step above Base)" },
-    { vp: { Shape: "Square", Size: "Large", Background: "Solid" }, layer: "(root)", prop: "r", code: "12px",
-      note: "Large Square Solid roots bind Corner-Radius/Large while their Text fill and every Subtle root bind Base; code keeps Base, concentric with the fill" },
-    // Photo squares have no Status layer (Photo circles do).
-    { vp: { Shape: "Square", Theme: "Photo" }, layer: "Status", prop: "exists", note: "Photo squares have no Status layer (every other variant has it); code draws the dot" },
-    // Square Status instances bind the square's own corner radius (Small/Large/Base/3XLarge), which at 8–16px is still a
-    // full circle; code keeps Rounded.
-    { vp: { Shape: "Square" }, layer: "Status", prop: "r", code: "1000px", note: "the square's corner token on an 8–16px dot is still a circle; code binds Rounded" },
-    // Medium squares: Subtle insets the dot 1px like a circle, Solid uses the 12px Medium dot in the corner; every other
-    // square size puts the 8/12/16px dot of its circle in the corner (inset 0), as code does.
-    ...["x", "y"].map((prop) => ({ vp: { Shape: "Square", Size: "Medium", Background: "Subtle" }, layer: "Status", prop, code: 32, note: "Medium Subtle squares inset the dot 1px; the other square sizes inset 0" })),
-    ...["w", "h"].map((prop) => ({ vp: { Shape: "Square", Size: "Medium", Background: "Solid" }, layer: "Status", prop, code: 8, note: "Medium Solid squares use the 12px dot; Medium circles and Subtle squares the 8px one" })),
-    ...["x", "y"].map((prop) => ({ vp: { Shape: "Square", Size: "Medium", Background: "Solid" }, layer: "Status", prop, code: 32, note: "the 8px dot in the corner (Figma places its 12px dot there)" })),
-  ],
   map: [
     { figma: "", dom: ":root", check: ["size", "fill", "radius"], when: plain },
     { figma: "", dom: ":root", check: ["stroke"], strokeVia: "shadow", when: plain },

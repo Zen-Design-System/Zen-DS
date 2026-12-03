@@ -32,28 +32,24 @@ until each is answered; an answer turns into work in `BACKLOG.md` (or is fixed a
   - **Checkbox / Radio:** Checkbox/Text centres the mark on label + caption (Radio top-aligns; code top-aligns both);
     Checkbox/Text has a dead Caption prop and a root gap on a single child; neither set says what colour a Disabled
     caption is (code: Content/Disabled).
-  - **Chat bubbles:** the Text-You Social background blur (40) sits on an opaque fill and does nothing; the Mobile
-    variants carry the Hover actions toolbar, but mobile uses hold-to-react.
-  - **Table cells:** Badge-Cell and Tag-Cell items do not wrap in Figma (code wraps); two-line and action cells do not
-    fit Table/Cell/Size 52 (code rows grow to 63–64px); Edit state stroke alignment, Control-Cell wrappers and a few
-    descriptions are inconsistent.
-  - **Breadcrumbs:** the root's 3XSmall gap has a single child and never renders; there is no current-page state and
-    no collapse (…) item.
+  - **Resolved 2026-12-03 (Figma follows code, the user's call; group B):** Chat bubbles (no Text-You Social blur, no
+    Hover toolbar on Mobile, Desktop toolbar icons 16px Light as Button/Icon-Flat Small Secondary, the reaction pill 28
+    wide with a 20px Static emoji box); Table cells (Edit underline INSIDE, Control-Cell wrappers hug their control,
+    Photo-Cell is Avatar Square Photo, Group-Avatar-Cell is the 28px Content slot, five cell descriptions corrected; the
+    wrap and 63–64px rows were stale: code has kept rows at Table/Cell/Size and items on one line since 2026-10-13);
+    the Breadcrumbs root gap; Badge Sky/Mint and On-Color Remove colours, Badge-Counter Medium/XSmall padding; Avatar
+    Focus-Rings, ring and root corner tokens, square Status dots (Rounded, 8px in the corner on Medium, added to Photo
+    squares); Sidebar Menu-Item Child rows (no 1px pad, child stacks Gap/3XSmall), the Small-Density rail's Header and
+    Search span the rail, Workspace name in Heading/4, Section-Title without a Hover fill. Found on the way and fixed:
+    the Sky/Mint Badge and Badge-Counter variants and the Sky/Mint/Bronze/Golden Avatar variants were not wired to the
+    sets' properties (Text, Remove, Leading, Focus, Status did nothing).
+  - **Breadcrumbs:** there is no current-page state and no collapse (…) item (a design question; code has neither).
   - **From the contract suites, batch 2 (2026-10-24; each is a `figmaExceptions` entry naming code's value):**
-    Chat Desktop Hover toolbar icons are 20px Content/Neutral/Base while Button/Icon-Flat Small Secondary binds 16px Light
-    (an icon swap that dropped the bindings?), and the reaction pill is a 24px circle where Apple's emoji is 20px wide (28 in
-    code); Badge Sky / Mint Solid Remove binds On-Colors (white) beside On-Brights labels, On-Color Remove binds
-    Neutral/Strongest (white in dark on a white badge), Badge-Counter Medium pads Subtle 8 / Solid 4; Avatar: four
-    variants lack a Focus-Ring, Medium Square Violet's ring binds Rounded, Large Square Solid roots bind Corner-Radius/Large
-    (fill and Subtle: Base), square Status dots bind the square's corner token, Medium squares inset the dot differently
-    per background; Table Photo-Cell is a bare rectangle (code: Avatar Square with its rings), Group-Avatar-Cell is FIXED
-    60px in a 28px slot; Input Leading-Trailing Medium icon + chevron without a label gaps 4 (8 elsewhere), Select / Date /
+    (the Chat, Badge, Avatar, Table and Sidebar entries were resolved on 2026-12-03, above) Input Leading-Trailing Medium icon + chevron without a label gaps 4 (8 elsewhere), Select / Date /
     Number Small root gaps Gap/XSmall 8 where Text-Field and Text-Area bind Outside-Field-Gap 4, Select Small's chevron is
     20 (Date and Field-Only 16), Number-Center's − stepper icon is 16 Strongest (+ and Number-Left: 12); DatePicker Item
     binds the selected day's dot Inverse/Strongest (Event-List and Mobile: Content/Selected), the Single and Mobile
-    calendars draw weekend days as Default, Time-Picker Range From is fixed 64 where To hugs 52; Sidebar Menu-Item Child
-    rows pad 1px (code: 2px apart), the Small-Density rail's Header and Search hug and centre, the Workspace name sample is
-    Heading/Subheading (code Heading/4, 4233:5950), Section-Title has a Hover fill though it is not a control.
+    calendars draw weekend days as Default, Time-Picker Range From is fixed 64 where To hugs 52.
   - **DatePicker (2026-09-29):** In-Range-Hover fills the Container with Color/Background/Inverse/Solid/Default and
     leaves `Date-Picker-Item/Background/Seclected-In-Range/Hover` unused (code follows the component). The Header
     Date-Container is Corner-Radius/Small at rest and Base on Hover/Focused (the rest state has no fill, so only Base
