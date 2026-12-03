@@ -17,17 +17,6 @@ const kebab = (value) => value.toLowerCase().replace(/\s+/g, "-");
 const withIcons = (vp, props) => Boolean(props.withIcons);
 const gradientRing = (vp) => vp.Level === "White Overlay" || vp.Level === "Black Overlay";
 
-// Icon sets: Container binds Corner-Radius/Rounded (a circle in every Corner Radius mode) but Focus-Ring binds
-// Action/Focus-<Size> (= Action/<Size> + 6), so in Smooth/Standard/Luxury Figma draws a rounded-square ring around a circle.
-// Code keeps the ring concentric with the circle (user decision 2026-09-27); `code` pins the value so a drift still fails.
-export const iconRingExceptions = [{
-  vp: {},
-  layer: "Focus-Ring",
-  prop: "r",
-  code: "1000px",
-  note: "Icon sets bind the ring to Action/Focus-<Size> but the Container to Corner-Radius/Rounded; code draws a Rounded (circle) ring, concentric with the button.",
-}];
-
 export const buttonSuite = ({ setId, contract, appearance, iconOnly, figmaExceptions = [] }) => ({
   contract: `docs/figma-contracts/${contract}`,
   setId,

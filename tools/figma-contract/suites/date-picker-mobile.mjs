@@ -50,14 +50,6 @@ export default {
     const frame = { width: contents.w, density: "comfortable", typography: "mobile", device: "mobile" };
     return { ...frame, ...props, calendar: single(vp) ? "single" : "stacked", monthCount: tables.length, selectionMode: props.range ? "range" : "single" };
   },
-  // Figma slips (ask the designer): the last Saturday and Sunday (30, 31) are State=Default in every table here, and
-  // Multiple-Default's first table also draws Saturday 9 · Sunday 10 Default; every other weekend day is Weekend, as in
-  // Calendar-Table 460:34664: code greys them all (Content/Neutral/Light), as each light/dark value.
-  figmaExceptions: ["Single", "Multiple-Default", "Multiple-Selected"].flatMap((Variant) => [[4, 5], [4, 6], ...(Variant === "Multiple-Default" ? [[1, 5], [1, 6]] : [])]
-    .flatMap(([r, c]) => ["rgba(0, 0, 0, 0.486)", "rgba(255, 255, 255, 0.596)"].map((code) => ({
-      vp: { Variant }, layer: `${calendarOf(0)} > Calendar-Table > Row#${r} > Day#${c} > Container > Label`, prop: "color", code,
-      note: "Figma slip: a Saturday / Sunday drawn State=Default; Calendar-Table 460:34664 draws them Weekend",
-    })))),
   map: [
     { figma: `${FR} > Container#0`, dom: panel(0), check: ["size", "x", "y"] },
     ...headerMap(0, () => true),

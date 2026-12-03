@@ -361,7 +361,8 @@
   --zen-button-shadow: 0 0 #0000;
 }
 
-/* Button/Main Surface carries Effect/Overlay (background blur 100 → CSS 50px). */
+/* Button/Main Surface carries the background blur 100 → CSS 50px on every state: Shadow/Action/Surface (Shadow/Action/Basic +
+   the blur) on Default/Hover/Focused, Effect/Overlay on Pressed/Disabled. Both resolve to the same blur, so one rule covers them. */
 .zen-button[data-level="surface"] {
   backdrop-filter: var(--zen-style-effect-overlay-backdrop-filter);
   --zen-button-background: var(--zen-color-background-surface-default);

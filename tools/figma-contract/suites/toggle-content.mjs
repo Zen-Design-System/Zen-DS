@@ -16,13 +16,7 @@ export default {
     bold: vp.Bold === "Yes",
     state: vp.State === "Disabled" ? "disabled" : undefined,
   }),
-  // Open question (docs/context/QUESTIONS.md "Toggle caption", ask the designer): every Toggle (1526:5703) variant
-  // overrides this Subtext to Caption/Regular 11/16, while the primitive says Body/Small/Regular 12/16. Code follows
-  // the set (as Checkbox, Radio and the Table cells do).
-  figmaExceptions: ["Default", "Disabled"].map((State) => ({
-    vp: { State }, layer: "Subtext", prop: "text", code: "Inter 400 11px/16px ls=normal none",
-    note: "Toggle overrides Subtext to Caption/Regular in all its variants; code follows the set, not the primitive's Body/Small/Regular (QUESTIONS.md, Toggle caption).",
-  })),
+  // The Subtext is Caption/Regular 11/16, as every Toggle (1526:5703) variant draws it (the primitive matches since 2026-12-03).
   map: [
     { figma: "", dom: ":root", check: ["h"] },
     { figma: "Label", dom: ".zen-toggle__label", check: ["h", "x", "y", "text"] },

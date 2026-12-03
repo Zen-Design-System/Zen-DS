@@ -10,6 +10,6 @@ export default {
   kind: "ipsSearch",
   root: ".zen-search",
   cases: (vp, variant) => searchCase(vp, variant, { size: vp.Size.toLowerCase(), shape: vp.Shape.toLowerCase() }),
-  figmaExceptions: ["Default", "Hover", "Focused"].map((State) => placeholderLineHeight({ State })),
+  figmaExceptions: ["Default", "Hover", "Focused", "Disabled"].map((State) => placeholderLineHeight({ State })),
   map: searchMap,
 };

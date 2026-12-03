@@ -18,12 +18,6 @@ export default {
     const props = calendarProps(spec.c.filter((node) => node.n === "Calendar").map((node) => child(node, "Calendar-Table")));
     return { ...props, calendar: vp.Type.toLowerCase(), selectionMode: props.range ? "range" : "single" };
   },
-  // Type=Single draws the last Saturday and Sunday (30, 31) as State=Default; every other weekend day, the Dual's and the
-  // Calendar-Table set's own (460:34664) are Weekend: code greys them (Content/Neutral/Light), as each light/dark value.
-  figmaExceptions: [5, 6].flatMap((c) => ["rgba(0, 0, 0, 0.486)", "rgba(255, 255, 255, 0.596)"].map((code) => ({
-    vp: { Type: "Single" }, layer: `Calendar#0 > Calendar-Table > Row#4 > Day#${c} > Container > Label`, prop: "color", code,
-    note: "Figma slip: the Single's last weekend (30, 31) is State=Default; Calendar-Table 460:34664 and the Dual draw them Weekend",
-  }))),
   map: [
     { figma: "", dom: ":root", check: ["size"], when: calendars },
     ...panelMap("", 0, calendars),

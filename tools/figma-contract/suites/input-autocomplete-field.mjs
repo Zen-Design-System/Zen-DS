@@ -31,6 +31,7 @@ export default {
       defaultValue: tags.map((node, k) => `t${k}`),
       invalidValues: tags.flatMap((node, k) => (/Negative/.test(node.fill?.[0]?.v ?? "") ? [`t${k}`] : [])),
       readOnly: vp.State === "View-Only" || undefined,
+      disabled: vp.State === "Disabled" || undefined,
       error: help && !help.hidden ? at(help, "Content > Message").txt : undefined,
       open: vp.State === "Focused" || undefined,
       rowStarts: tags.flatMap((node, k) => (node.x === 0 ? [k] : [])),
