@@ -164,3 +164,10 @@ Test (tests/interaction/icon-tooltip-follows-anchor.test.tsx, 5 cases), run befo
 After the fix: 5/5, vue-behaviour 135/135.
 Popover/Menu use another mechanism (`watchAnchoredPlacement`: scroll, resize, ResizeObserver on the surface); no case is
 known where their anchor moves while they are open, so they stay as they are.
+
+Gate finding on the way (fixed at the owner): the full suite failed date-form's Form scenario after step 6 (the second,
+valid submit): Vue's live region still said "1 field needs attention", React's was empty. After a submit the Form looks
+for invalid fields for up to 6 frames (afterErrorsRender) before clearing, so the snapshot raced that window. Form (React
+and Vue) now clears the announcement and cancels a pending one as each submit starts. The first gate run also failed
+tooltip-toast and top-navigation-menu once each, before #469's harness fix was merged into this branch; the next full run
+did not repeat them.
