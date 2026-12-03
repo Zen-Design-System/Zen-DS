@@ -152,3 +152,11 @@ morning and asked for a sweep once groups A (#468) and B (#467) were in main (37
        code, likely A1's State toggle. Sent to the Timeline session.
 - **Merged** (approved by Giám sát): the 9 sets of kinds 1–2, replaced per set with each file's layout kept (figma-kit
   writeContract). `lock` rebuilt; `status` against the live hashes: 110 / 115, the 5 left out above still differ.
+- **Chip/Advanced.** The user answered in Giám sát's chat: "Có chủ ý, code theo Figma". In this chat: "phần màu icon,
+  chữ của chip advance là do bổ sung variant".
+  - The 60 changes sit in the hidden Counter Badge (`Badge / Size=XSmall, Theme=On-Color, Background=Solid`). Its
+    hidden Remove icon follows that Badge variant, which group B re-bound ("On-Color Remove").
+  - Code already paints exactly this: badge.css:48 `[data-tone="on-color"][data-background="solid"]` icon and content
+    = `content-on-white-overlay-strongest`. So no code change: Figma now matches code. Re-captured only.
+  - `status`: 111 / 115. Checkbox/Mark goes to the Timeline session; Popover/Item, Popover/Default and Manual-Add-New
+    wait for Popover/Item's Select-Control to be restored.

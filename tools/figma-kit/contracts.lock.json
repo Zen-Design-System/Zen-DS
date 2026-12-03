@@ -2341,7 +2341,7 @@
   "512:7659": {
    "name": "Chip/Advanced",
    "file": "checkbox-radio-chip-popover.json",
-   "h": "60e0f62d",
+   "h": "9dbd28eb",
    "v": {
     "Size=Small,Level=Secondary,Theme=Text-Only,State=Default,Select=No": "718e79d5",
     "Size=Small,Level=Secondary,Theme=Text-Only,State=Hover,Select=No": "20f6ebb6",
