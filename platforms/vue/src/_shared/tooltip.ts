@@ -1,5 +1,5 @@
 import { defineComponent, h, inject, mergeProps, onBeforeUnmount, onMounted, provide, ref, shallowRef, watch, type InjectionKey, type PropType, type SlotsType, type VNodeChild } from "vue";
-import { hoverWait, iconTooltipEnabled, iconTooltipLayerAttributes, iconTooltipPosition, markTooltipClosed, TOOLTIP_EXIT_MS, TOOLTIP_HOVER_DELAY, type IconTooltipPosition } from "@zen-ds/core";
+import { hoverWait, iconTooltipEnabled, iconTooltipLayerAttributes, iconTooltipPosition, markTooltipClosed, trackIconTooltip, TOOLTIP_EXIT_MS, TOOLTIP_HOVER_DELAY, type IconTooltipPosition } from "@zen-ds/core";
 import { usePresence } from "../components/Motion/usePresence";
 import { ZenPortal } from "../components/Portal/Portal";
 // The bubble without its close X: an icon tooltip has none, and the X's icon and label would load with every icon button.
@@ -29,7 +29,7 @@ const px = (value: number) => `${value}px`;
 /**
  * The icon tooltip's fixed layer (React: Tooltip's IconTooltipLayer): teleported into the Zen portal, hidden at the page's
  * corner until it is measured after mount, then placed beside its anchor on the side it fits (the core's
- * iconTooltipPosition), measured again when the anchor or the placement changes.
+ * iconTooltipPosition), then followed every frame while open (trackIconTooltip).
  */
 const IconTooltipLayer = defineComponent({
   name: "IconTooltipLayer",
@@ -43,8 +43,12 @@ const IconTooltipLayer = defineComponent({
     const layer = shallowRef<HTMLElement | null>(null);
     const position = shallowRef<IconTooltipPosition | null>(null);
     onMounted(() => {
-      watch(() => [props.anchor, props.placement] as const, ([anchor, placement]) => {
-        if (layer.value) position.value = iconTooltipPosition(anchor, layer.value, placement);
+      watch(() => [props.anchor, props.placement] as const, ([anchor, placement], _previous, onCleanup) => {
+        if (!layer.value) return;
+        const first = iconTooltipPosition(anchor, layer.value, placement);
+        position.value = first;
+        // Follows the anchor while open (it can move, the label can change: trackIconTooltip); stops with the watcher.
+        onCleanup(trackIconTooltip(anchor, layer.value, placement, first, (next) => { position.value = next; }));
       }, { immediate: true, flush: "post" });
     });
     return () => {

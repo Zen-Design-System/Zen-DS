@@ -70,6 +70,9 @@ export const Form = defineComponent({
     const handleSubmit = async (event: SubmitEvent) => {
       event.preventDefault();
       const element = event.currentTarget as HTMLFormElement;
+      // A new submit takes the last count back at once: the fields may be fixed now, and the check below can take frames.
+      cancelAnimationFrame(frame);
+      announcement.value = "";
       if (props.form) {
         // handleSubmit shows the errors and focuses the first invalid field itself; Form adds the announcement.
         const result = await props.form.handleSubmit(event);
