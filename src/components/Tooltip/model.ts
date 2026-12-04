@@ -129,6 +129,33 @@ export function iconTooltipPosition(anchor: HTMLElement, layer: HTMLElement, pla
 }
 
 /**
+ * Keeps an open icon tooltip at its anchor: measured again every frame while it shows, reported only when the position
+ * changed. The anchor can move without resizing (a Sidebar collapsed by Enter on its focused control moves that control
+ * ~180px and renames it), the label can change, and Inter can finish loading after the first measure. One icon tooltip
+ * shows at a time, so one loop runs; the layer's width is max-content, so it does not depend on where it sits. Each frame
+ * only reads what can move it (the anchor's box, the layer's size, the viewport) and writes nothing; the full measure,
+ * which walks the ancestors' styles, runs when one of those changed. Returns the stop function, which ends the loop.
+ */
+export function trackIconTooltip(anchor: HTMLElement, layer: HTMLElement, placement: "top" | "bottom", from: IconTooltipPosition | null, onMove: (position: IconTooltipPosition) => void) {
+  const read = () => {
+    const box = anchor.getBoundingClientRect();
+    return `${box.left} ${box.top} ${box.width} ${box.height} ${layer.offsetWidth} ${layer.offsetHeight} ${window.innerWidth} ${window.innerHeight}`;
+  };
+  let last = from, seen = read(), frame = 0;
+  const tick = () => {
+    const now = anchor.isConnected && layer.isConnected ? read() : seen;
+    if (now !== seen) {
+      seen = now;
+      const next = iconTooltipPosition(anchor, layer, placement);
+      if (!last || next.top !== last.top || next.left !== last.left || next.side !== last.side) { last = next; onMove(next); }
+    }
+    frame = requestAnimationFrame(tick);
+  };
+  frame = requestAnimationFrame(tick);
+  return () => cancelAnimationFrame(frame);
+}
+
+/**
  * What the icon tooltip's fixed layer renders: hidden at the page's corner until it is measured, then at its position on
  * the side it fits; `data-state="closing"` while it fades out.
  */

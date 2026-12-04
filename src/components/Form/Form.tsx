@@ -94,6 +94,9 @@ export function Form({ form, onSubmit, gap = "lg", invalidMessage: invalidMessag
   const handleSubmit = async (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     const element = event.currentTarget;
+    // A new submit takes the last count back at once: the fields may be fixed now, and the check below can take frames.
+    cancelAnimationFrame(frame.current);
+    setAnnouncement("");
     if (form) {
       // handleSubmit shows the errors and focuses the first invalid field itself; Form adds the announcement.
       const result = await form.handleSubmit(event);
