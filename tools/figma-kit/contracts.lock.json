@@ -1456,11 +1456,11 @@
   "333:82245": {
    "name": ".Chip/Trailing",
    "file": "checkbox-radio-chip-popover.json",
-   "h": "8c2c8809",
+   "h": "8c94fd72",
    "v": {
     "Select Type=Single,Size=Default": "79e2c425",
     "Select Type=Single,Size=Small": "d6b690d9",
-    "Select Type=Multiple,Size=Default": "0807f1af",
+    "Select Type=Multiple,Size=Default": "31519fcd",
     "Select Type=Multiple,Size=Small": "f2b75907"
    }
   },
@@ -2118,7 +2118,7 @@
   "512:6843": {
    "name": "Chip/Normal",
    "file": "checkbox-radio-chip-popover.json",
-   "h": "d1ac5d9a",
+   "h": "1e4c3438",
    "v": {
     "Size=Small,Level=Secondary,Theme=Text-Only,State=Default,Select=No": "cc039b6c",
     "Size=XSmall,Level=Secondary,Theme=Text-Only,State=Default,Select=No": "43f81587",
@@ -2341,7 +2341,7 @@
   "512:7659": {
    "name": "Chip/Advanced",
    "file": "checkbox-radio-chip-popover.json",
-   "h": "60e0f62d",
+   "h": "9dbd28eb",
    "v": {
     "Size=Small,Level=Secondary,Theme=Text-Only,State=Default,Select=No": "718e79d5",
     "Size=Small,Level=Secondary,Theme=Text-Only,State=Hover,Select=No": "20f6ebb6",
@@ -2552,9 +2552,9 @@
   "846:36605": {
    "name": ".Primitives/Popover/Label",
    "file": "checkbox-radio-chip-popover.json",
-   "h": "a6ee4176",
+   "h": "ba0c1852",
    "v": {
-    "": "429fdc80"
+    "": "8c2ed6aa"
    }
   },
   "846:37624": {
@@ -3092,7 +3092,7 @@
   "1070:17556": {
    "name": "Scroll-Bar",
    "file": "checkbox-radio-chip-popover.json",
-   "h": "a50809a7",
+   "h": "7676f2b6",
    "v": {
     "": "ce713c51"
    }
@@ -3100,7 +3100,7 @@
   "1070:18754": {
    "name": "Button/Flat",
    "file": "button-text.json",
-   "h": "5555eef8",
+   "h": "b94ebc54",
    "v": {
     "Size=XLarge,Level=Primary,State=Default": "a8cbef76",
     "Size=XLarge,Level=Primary,State=Hover": "841264aa",
@@ -3327,7 +3327,7 @@
   "1536:26687": {
    "name": "Chip/Number-Only",
    "file": "checkbox-radio-chip-popover.json",
-   "h": "691d8cbe",
+   "h": "f42b302a",
    "v": {
     "Size=Small,Level=Secondary,Theme=Text-Only,State=Default,Select=No": "3e362472",
     "Size=Small,Level=Secondary,Theme=Text-Only,State=Hover,Select=No": "6a1da482",
@@ -3661,11 +3661,11 @@
   "4122:33402": {
    "name": "Primitives/Dashboard/Header",
    "file": "dashboard-header.json",
-   "h": "ae735e48",
+   "h": "e6cccf89",
    "v": {
     "Type=Control-Bar": "03c16872",
     "Type=Custom": "3a0e0412",
-    "Type=Navigation": "6211840b",
+    "Type=Navigation": "2f51613c",
     "Type=Main": "3f759731"
    }
   },
@@ -3757,7 +3757,7 @@
   "9021:28726": {
    "name": "Popover/Bulk-Action",
    "file": "checkbox-radio-chip-popover.json",
-   "h": "8effb618",
+   "h": "b432bb2b",
    "v": {
     "Theme=Default": "7f0874a8"
    }
