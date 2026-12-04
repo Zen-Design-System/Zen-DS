@@ -144,3 +144,30 @@ Fix (tests only): `play()` loads every font face and focuses the test frame befo
 a press focuses the frame when it lost the page's focus; the snapshot says when the frame has no focus; a failure's
 message names the first differing line of React's and Vue's snapshots and both focus lines (the gate's report keeps only
 that line). vue-behaviour alone: 135/135.
+
+## Icon tooltip follows its anchor (tier S)
+
+From the vue-behaviour flake (an icon tooltip measured once, while Inter loaded): Giám sát asked whether the single
+measure is a component bug. It is: Enter on the Sidebar's focused collapse control (the same button in both states, focus
+kept) moves it to the rail and renames it, and the open tooltip stayed where it had opened. A ResizeObserver would miss
+a move without a resize, so `trackIconTooltip` (core, Tooltip/model.ts) follows the tooltip every frame while it shows:
+it reads only the anchor's box, the layer's size and the viewport, writes nothing, and runs the full measure (which walks
+the ancestors' styles) only when one of them changed (Giám sát's points: no layout thrash, the loop ends on close and
+unmount). React's IconTooltipLayer and Vue's use it (one open icon tooltip at a time; its width is max-content, so
+independent of where it sits).
+
+Test (tests/interaction/icon-tooltip-follows-anchor.test.tsx, 5 cases), run before and after the fix:
+- An IconButton that moves 200px and gets a longer name on Enter: main's code leaves the tooltip 227.7px off its centre;
+  without the font preload, main's code already fails the first open at 3.35px (measured while Inter loaded).
+- The loop reads the control every frame while open and stops after Escape and after unmount, in React and in Vue (on
+  main no loop runs, so these fail).
+After the fix: 5/5, vue-behaviour 135/135.
+Popover/Menu use another mechanism (`watchAnchoredPlacement`: scroll, resize, ResizeObserver on the surface); no case is
+known where their anchor moves while they are open, so they stay as they are.
+
+Gate finding on the way (fixed at the owner): the full suite failed date-form's Form scenario after step 6 (the second,
+valid submit): Vue's live region still said "1 field needs attention", React's was empty. After a submit the Form looks
+for invalid fields for up to 6 frames (afterErrorsRender) before clearing, so the snapshot raced that window. Form (React
+and Vue) now clears the announcement and cancels a pending one as each submit starts. The first gate run also failed
+tooltip-toast and top-navigation-menu once each, before #469's harness fix was merged into this branch; the next full run
+did not repeat them.
