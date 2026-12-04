@@ -136,6 +136,10 @@ combined effect style). Live file `9nZv4uW2LT21yuHabMTCh1`; the library is not p
   Manual-Add-New 4031:27929 pointed at "State=…". Renaming the three variants back to "Select-Control=No, State=…"
   restored it (no version history needed); the re-capture matches the old contract's names and props. Other changes
   since that capture are resolved values and new descriptions only.
+- **Live check before pushing #472 (after #471):** the hashes of all 115 sets were compared with the live file, and
+  114 matched. Input/Autocomplete-Field 1241:5616 (Focused, Inputted-Focused) still named its two nested Popover/Item
+  instances "State=Default". Those names come from before the Select-Control restore. The two variants were
+  re-captured into `input-search.json` and the lock rebuilt, giving 115/115. The suite passes 474/474.
 
 ## vue-behaviour flake: the test frame's focus (tier S)
 
