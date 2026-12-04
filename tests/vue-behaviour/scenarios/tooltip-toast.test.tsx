@@ -19,7 +19,8 @@ import { describeBehaviour } from "../suite";
 
 /** Longer than the warm window (600 ms): the next hover waits its full delay. */
 const COLD = 700;
-/** Longer than a closing row's fallback (600 ms). */
+/** Longer than a closing row's fallback (600 ms). The closing state itself is not compared: a loaded runner can pass the
+ *  fallback before the click's snapshot (harness `compare: false`). */
 const ROW_GONE = 800;
 const still = ".zen-toast { animation: none !important; }";
 
@@ -74,13 +75,13 @@ export const scenarios: Scenario[] = [
     name: "Toast: useToast() shows a toast in the portal; Undo runs its action and dismisses it",
     react: (record) => <><style>{still}</style><ReactArchive record={record} undo /></>,
     vue: (record) => h(Fragment, null, [h("style", still), h(VueArchive, { record, undo: true })]),
-    steps: [{ click: "button" }, { click: ".zen-toast__action" }, { wait: ROW_GONE }],
+    steps: [{ click: "button" }, { click: ".zen-toast__action", compare: false }, { wait: ROW_GONE }],
   },
   {
     name: "Toast: its close button dismisses it",
     react: (record) => <><style>{still}</style><ReactArchive record={record} undo={false} /></>,
     vue: (record) => h(Fragment, null, [h("style", still), h(VueArchive, { record, undo: false })]),
-    steps: [{ click: "button" }, { click: ".zen-toast__close" }, { wait: ROW_GONE }],
+    steps: [{ click: "button" }, { click: ".zen-toast__close", compare: false }, { wait: ROW_GONE }],
   },
 ];
 
