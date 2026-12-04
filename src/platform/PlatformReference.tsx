@@ -199,7 +199,9 @@ export function PlatformOnThisPage({ items }: { items: PageSection[] }) {
   }, [items, active]);
   return (
     <Stack gap="sm" className="platform-toc">
-      <Box padding="xs"><Text textStyle="All-Caps/S" tone="light">On this page</Text></Box>
+      {/* Its padding is vertical only: the title starts on the rows' left edge (user 2026-12-04: "Chỗ align ON THIS PAGE
+          và Tomato chưa ngay"). */}
+      <Box paddingY="xs"><Text textStyle="All-Caps/S" tone="light">On this page</Text></Box>
       <Stack as="nav" gap="sm" aria-label="On this page" aria-keyshortcuts="ArrowUp ArrowDown">
         {items.map((item) => (
           // zen-allow-link-underline: Figma "On this page" is a list of plain Body/Small rows; the nav landmark says they are links.
