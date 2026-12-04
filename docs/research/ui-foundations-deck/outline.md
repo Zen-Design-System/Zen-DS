@@ -122,7 +122,7 @@ Trang 10 là trang mở Phần 2.
 ## Phần 3 · Systems (tr. 62–94)
 Trang 62 là trang mở Phần 3.
 
-**Lesson 10 · Atomic design** (tr. 63–67, mở rộng thành 29 slide bằng trang chèn 063a…066h như Lesson 04 và 08). Dự án: phân rã 1 màn theo 5 cấp. Ví dụ xuyên suốt: QuickClinic (app đặt lịch khám), như các bài khác. Màu minh hoạ theo quy tắc của skill `zen-component-usage`: sân khấu Canvas/Default, thẻ Surface/Default phẳng, viền Border/Neutral/Pale.
+**Lesson 10 · Atomic design** (tr. 63–67, mở rộng thành 30 slide bằng trang chèn 063a…066h như Lesson 04 và 08). Dự án: phân rã 1 màn theo 5 cấp. Ví dụ xuyên suốt: QuickClinic (app đặt lịch khám), như các bài khác. Màu minh hoạ theo quy tắc của skill `zen-component-usage`: sân khấu Canvas/Default, thẻ Surface/Default phẳng, viền Border/Neutral/Pale.
 
 | Tr. | Headline | Ý chính · Minh hoạ |
 |---|---|---|
@@ -130,7 +130,8 @@ Trang 62 là trang mở Phần 3.
 | 063a | Too many buttons | Vẽ từng màn riêng lẻ làm giao diện lệch nhau · 6 nút “đặt lịch” khác nhau của QuickClinic |
 | 063b | Design systems, not pages | Thiết kế bộ mảnh và quy tắc, màn hình là thứ lắp ra (Stephen Hay, Frost dẫn trong sách) · một bộ mảnh, ba màn |
 | 063c | What a system gives you | Bốn lợi ích (từ giáo án cũ): nhất quán, tái sử dụng, dễ mở rộng và bảo trì, nhanh hơn và ít sai · 4 thẻ |
-| 064 | Brad Frost’s five levels | Atoms → Pages (blog 2013, sách 2016) · các vòng lồng nhau |
+| 063d | What is atomic design? | Định nghĩa: dựng giao diện từ mảnh nhỏ lên, Brad Frost (blog 2013, sách 2016), ba tên đầu mượn từ hoá học · bậc thang 5 cấp, mỗi cấp một câu định nghĩa và một mảnh Zen Kaiz đúng cỡ |
+| 064 | Brad Frost’s five levels | Năm cấp trên một màn thật · bốn màn Home, mỗi màn khoanh một cấp |
 | 064a | Atoms: the smallest useful parts | Nhỏ nhất mà còn làm được việc; ví dụ gốc: label, input, button · atom của Zen |
 | 064b | Atoms in QuickClinic | Tách thẻ bác sĩ thành 6 atom |
 | 064c | Atoms carry their states | Button Zen: cỡ XLarge → XSmall, cấp, trạng thái Default → Disabled · lưới biến thể |
