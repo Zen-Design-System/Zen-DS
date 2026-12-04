@@ -14,6 +14,7 @@ How to maintain it:
 
 ## [0.4.0] — Unreleased
 
+- Docs platform: the "On this page" title starts on the same left edge as its rows (it was inset by Spacing/Padding/XSmall).
 - Icon tooltips (IconButton, the Sidebar's collapse control, TopNavigation actions, …), React and Vue: an open tooltip
   follows its control. Enter on a focused Sidebar collapse control moved the control to the rail and renamed it, while
   its tooltip stayed where it had opened; a tooltip opened before Inter loaded also stayed slightly off-centre.
