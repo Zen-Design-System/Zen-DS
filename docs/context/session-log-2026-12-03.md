@@ -171,3 +171,38 @@ for invalid fields for up to 6 frames (afterErrorsRender) before clearing, so th
 and Vue) now clears the announcement and cancels a pending one as each submit starts. The first gate run also failed
 tooltip-toast and top-navigation-menu once each, before #469's harness fix was merged into this branch; the next full run
 did not repeat them.
+
+## Contract sweep after the text styles' paragraphSpacing re-binding (Bug, for Giám sát)
+
+Giám sát re-bound paragraphSpacing of 15 text styles (Heading/2–4, Body/*, Caption/*) to Typography Configuration this
+morning and asked for a sweep once groups A (#468) and B (#467) were in main (37c0a212).
+
+- **Hash pass** (figma-kit, read-only): `code hashes --all --chunk=60` in 2 use_figma calls, then `status`. 101 / 115
+  sets matched the lock, 14 differed.
+- **Capture:** `mcp-capture/capture-template.js` in 4 groups (9 calls, made by a helper agent). Assembled from the
+  helper's transcript only: `assemble.cjs` with the main transcript left out, since it is 245 MB. Each set was diffed
+  against its stored entry.
+- **Finding: the re-binding moved no contract.** The extractor drops the typography bindings of a text layer that has a
+  text style, so a text style's paragraphSpacing variable never reaches a contract. What differed was other work:
+  1. Description only (the resolved `c` colours are mode noise the hash ignores): Button/Flat, Chip/Normal,
+     Chip/Number-Only, Scroll-Bar, Popover/Bulk-Action, Radio-Button/Radio-Mark.
+  2. Matching code:
+     - Body/Small text now carries letter spacing −0.12, the token's value (.Chip/Trailing, .Primitives/Popover/Label);
+     - Dashboard Header's Breadcrumbs gap is 2 → 0, group B's change.
+  3. Left out, Giám sát asks the user: Primitives/Popover/Item lost its Select-Control variant property, and with it
+     Popover/Default and Popover/Manual-Add-New.
+  4. Left out:
+     - Chip/Advanced: 60 icons re-bound Content/Neutral/Strongest → On-White-Overlay/Strongest (Giám sát asks the
+       user);
+     - Checkbox/Mark Disabled × Select=No: Container Solid-Disabled → Checkbox/Background/Unselected/Default, against
+       code, likely A1's State toggle. Sent to the Timeline session.
+- **Merged** (approved by Giám sát): the 9 sets of kinds 1–2, replaced per set with each file's layout kept (figma-kit
+  writeContract). `lock` rebuilt; `status` against the live hashes: 110 / 115, the 5 left out above still differ.
+- **Chip/Advanced.** The user answered in Giám sát's chat: "Có chủ ý, code theo Figma". In this chat: "phần màu icon,
+  chữ của chip advance là do bổ sung variant".
+  - The 60 changes sit in the hidden Counter Badge (`Badge / Size=XSmall, Theme=On-Color, Background=Solid`). Its
+    hidden Remove icon follows that Badge variant, which group B re-bound ("On-Color Remove").
+  - Code already paints exactly this: badge.css:48 `[data-tone="on-color"][data-background="solid"]` icon and content
+    = `content-on-white-overlay-strongest`. So no code change: Figma now matches code. Re-captured only.
+  - `status`: 111 / 115. Checkbox/Mark goes to the Timeline session; Popover/Item, Popover/Default and Manual-Add-New
+    wait for Popover/Item's Select-Control to be restored.
