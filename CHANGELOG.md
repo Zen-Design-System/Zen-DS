@@ -14,6 +14,8 @@ How to maintain it:
 
 ## [0.4.0] — Unreleased
 
+- TopNavigation, React and Vue: a scroll-linked bar with a gradient fill (blurring, glass, overlay types; Studio Play)
+  no longer shows a light line under it: the fill now spans the bar's 1px bottom rule instead of repeating its top stop there.
 - Docs platform: the "On this page" title starts on the same left edge as its rows (it was inset by Spacing/Padding/XSmall).
 - Icon tooltips (IconButton, the Sidebar's collapse control, TopNavigation actions, …), React and Vue: an open tooltip
   follows its control. Enter on a focused Sidebar collapse control moved the control to the rail and renamed it, while
