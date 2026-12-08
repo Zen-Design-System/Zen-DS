@@ -14,6 +14,12 @@ How to maintain it:
 
 ## [0.4.0] — Unreleased
 
+- Zen Studio: each project is its own git repo, outside Zen-DS (`~/Documents/Zen-Projects/<project>/` by default, Projects ›
+  Change folder). It holds the project's theme, its pages and a runnable Vite + `@zen-ds/react` app written from them;
+  Studio commits every save there and never pushes. Projects in `.zen-studio/projects/` move there on the next start.
+- Zen Studio export: a page with several Screens and no navigation no longer declares an unused `setHistory`
+  (apps that build with `noUnusedLocals` failed on it).
+
 - Docs platform: the "On this page" title starts on the same left edge as its rows (it was inset by Spacing/Padding/XSmall).
 - Icon tooltips (IconButton, the Sidebar's collapse control, TopNavigation actions, …), React and Vue: an open tooltip
   follows its control. Enter on a focused Sidebar collapse control moved the control to the rail and renamed it, while

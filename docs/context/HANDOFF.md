@@ -57,6 +57,11 @@ Last updated: 2026-11-22.
   Widgets, App Shell + its five layout pages (505/505 moved, baseline 0; examples may also import `@zen-ds/react/ai-ui`,
   the AI UI catalog is a prop) closed the gate: `examples/portable-subset` is an error. P2b is done (plan §11, guide
   `docs/guides/example-patterns.md` §8b).
+- **Studio project = own git repo (2026-12-08, user "Mỗi dự án nên có repo riêng"):** branch
+  `zen/feat/studio-project-repos-20261208` (worktree `../Zen-DS-repos`). Projects live outside Zen-DS
+  (`~/Documents/Zen-Projects/<id>/`, Change folder on Projects home), one local git repo each (commits 10 s after a save,
+  never pushes), pages in `pages/`, a runnable app in `src/`. HTTP API unchanged; Drafts stay in `.zen-studio/pages/`;
+  old projects migrate on dev-server start. Spec `docs/research/studio-project-repos-2026-12-08.md`.
 - **Code view in other languages, P1 (2026-11-13, user 2026-11-12):** every snippet (classic + Studio Code tab) has a
   language picker (`src/platform/code/SnippetCode.tsx`): all six languages with honest states, one choice per viewer +
   `?code=`; only React has code. Status per component: `src/platform/code-languages.generated.json` (built with the

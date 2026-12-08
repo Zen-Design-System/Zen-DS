@@ -877,8 +877,9 @@ export function compileReact(text, { file, mediaFile = defaultMediaFile, suffix 
   const overlayState = overlays.length > 0 || ctx.uses.has("overlay");
   const readsOverlay = overlayCode.length > 0 || (ctx.uses.has("back") && overlays.length > 0) || (ctx.uses.has("back") && ctx.uses.has("overlay"));
   const readsHistory = many || ctx.uses.has("back");
-  if (historyState) {
-    lines.push(`  const [${readsHistory ? "history" : ""}, setHistory] = useState<${screenType}[]>([first]);`);
+  const setsHistory = ctx.uses.has("navigate") || ctx.uses.has("back");
+  if (historyState && (readsHistory || setsHistory)) {
+    lines.push(`  const [${readsHistory ? "history" : ""}${setsHistory ? ", setHistory" : ""}] = useState<${screenType}[]>([first]);`);
     if (many) lines.push("  const screen = history[history.length - 1];");
   }
   if (overlayState) lines.push(`  const [${readsOverlay ? "overlay" : ""}, setOverlay] = useState<${overlays.length ? overlayType : "string"} | null>(null);`);
