@@ -100,6 +100,9 @@ export const Good = () => <>
   <Dialog open={open} onOpenChange={setOpen} theme="negative" title="Delete this project?" primaryAction={{ label: "Delete project", level: "danger" }}><Form onSubmit={remove}><InputField label="Project name" /></Form></Dialog>
   <PlatformPhone label="New task"><BottomSheet open title="New task"><InputField label="Title" size="lg" /><DateField label="Due" size="lg" /></BottomSheet></PlatformPhone>
   <SidePanel open={open} onOpenChange={setOpen} title="Edit project" primaryAction={{ label: "Save changes" }}><Card theme="on-container">Brief</Card></SidePanel>
+  {/* ListItem rows are repeated data: inside a List, or mapped from data. */}
+  <Card theme="default"><List aria-label="Members">{members.map((m) => <ListItem key={m.id} title={m.name} />)}</List></Card>
+  <Stack gap="xs">{files.map((f) => <ListItem key={f.id} title={f.name} />)}</Stack>
   <ListBox theme="pale" color="green"><List aria-label="Approved"><ListItem title="Time off" /></List></ListBox>
   <ListBox theme="border" surface="alt"><List aria-label="Files"><ListItem title="Brief.pdf" /></List></ListBox>
   <Dialog open={open} onOpenChange={setOpen} title="Project"><Card theme="on-container"><ListBox theme="border"><List aria-label="Files"><ListItem title="Brief.pdf" /></List></ListBox></Card></Dialog>
