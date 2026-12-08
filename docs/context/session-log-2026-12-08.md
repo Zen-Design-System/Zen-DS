@@ -21,6 +21,5 @@ the pointer. An empty drawn Box is exactly that, so dragging it drew a marquee. 
 freely: one at X / Y, or one in flow in a frame without auto layout (`pinFrameOf`). The drag reaches floatOf / pinMoveOf,
 as Figma moves a nested frame. A page's layout root (the body Stack of a Screen) keeps the marquee.
 
-Checks: the sizingModel selftest passes 113/113 (8 new); `npm run studio:selftest` and tsc pass. New E2E rows FW-318
-and FW-319 (provisional ids: messages to Giám sát were paused, so they were not confirmed) have not run yet, and neither has the gate:
-both wait for a slot.
+Checks: the sizingModel selftest passes 113/113 (8 new); `npm run studio:selftest` and tsc pass. New E2E rows FW-320
+(Resizing) and FW-321 (drag), ids from Giám sát.

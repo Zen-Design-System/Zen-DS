@@ -6753,7 +6753,7 @@ id: "FW-152", feature: "A Button's layer menu has no Flip: only frames and shape
     },
   },
   {
-    id: "FW-318", feature: "A frame drawn in a frame without auto layout takes Fixed only, as in Figma: its W / H menus grey out Hug contents and Fill container, a typed \"fill\" or \"hug\" says why and writes nothing, a double-click on its side handle doesn't hug it (user 2026-12-08: chưa add auto layout vẫn chọn resizing fill được, nhảy size)", wp: "bug 2026-12-08", timeout: 60_000,
+    id: "FW-320", feature: "A frame drawn in a frame without auto layout takes Fixed only, as in Figma: its W / H menus grey out Hug contents and Fill container, a typed \"fill\" or \"hug\" says why and writes nothing, a double-click on its side handle doesn't hug it (user 2026-12-08: chưa add auto layout vẫn chọn resizing fill được, nhảy size)", wp: "bug 2026-12-08", timeout: 60_000,
     async run(ctx) {
       const { page, id, text } = await seededPage(ctx, freeFrameText, /<Box position="absolute"/);
       const before = await text();
@@ -6792,7 +6792,7 @@ id: "FW-152", feature: "A Button's layer menu has no Flip: only frames and shape
     },
   },
   {
-    id: "FW-319", feature: "A frame drawn in a frame without auto layout drags to a new X / Y, as Figma moves a nested frame: pressed while not selected, it moves (no marquee) and is selected; one ⌘Z takes it back (user 2026-12-08: không di chuyển frame tự do bên trong screen được)", wp: "bug 2026-12-08", timeout: 60_000,
+    id: "FW-321", feature: "A frame drawn in a frame without auto layout drags to a new X / Y, as Figma moves a nested frame: pressed while not selected, it moves (no marquee) and is selected; one ⌘Z takes it back (user 2026-12-08: không di chuyển frame tự do bên trong screen được)", wp: "bug 2026-12-08", timeout: 60_000,
     async run(ctx) {
       const { page, id, text } = await seededPage(ctx, freeFrameText, /<Box position="absolute"/);
       const before = await text();
