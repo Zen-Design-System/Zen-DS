@@ -5331,7 +5331,7 @@
       ],
       "avoid": [
         "Page sections that are just spacing → layout, not a card.",
-        "A single line of content → ListItem.",
+        "A single line of content → Text in the layout (ListItem only for rows of repeated data inside a List).",
         "Rows of comparable data → Table.",
         "Messages → Inline Message.",
         "Darkening one card with a mode switch (data-theme) → theme=\"solid\" color=\"neutral\"."
@@ -13307,7 +13307,8 @@
         "Comparable data across several columns → Table.",
         "Choices users toggle in a form → Checkbox / RadioButton / Toggle groups.",
         "Menu options in a popover → Popover items.",
-        "Horizontal card grids → Card."
+        "Horizontal card grids → Card.",
+        "A one-off element (a profile header, a single action, one line in a Card or sheet) → Stack of Avatar + Text, Button, Link, Card or Metric: ListItem is for repeated list data only (harness: list-item/repeated-data-only)."
       ],
       "description": "A plain list of List-Items (ul, no bullets).",
       "props": {
@@ -13351,7 +13352,8 @@
         "Comparable data across several columns → Table.",
         "Choices users toggle in a form → Checkbox / RadioButton / Toggle groups.",
         "Menu options in a popover → Popover items.",
-        "Horizontal card grids → Card."
+        "Horizontal card grids → Card.",
+        "A one-off element (a profile header, a single action, one line in a Card or sheet) → Stack of Avatar + Text, Button, Link, Card or Metric: ListItem is for repeated list data only (harness: list-item/repeated-data-only)."
       ],
       "description": "Figma Component/List-Box (14922:75297): the white box that holds a list of rows, the same on every device — only the tokens change by mode.",
       "props": {
@@ -13562,7 +13564,8 @@
         "Comparable data across several columns → Table.",
         "Choices users toggle in a form → Checkbox / RadioButton / Toggle groups.",
         "Menu options in a popover → Popover items.",
-        "Horizontal card grids → Card."
+        "Horizontal card grids → Card.",
+        "A one-off element (a profile header, a single action, one line in a Card or sheet) → Stack of Avatar + Text, Button, Link, Card or Metric: ListItem is for repeated list data only (harness: list-item/repeated-data-only)."
       ],
       "description": "Figma List-Item (4080:11700): a Wrapper row (gap Medium) of Leading · Contents · Trailing, padded Spacing/Padding/Small (12px) above and below and nothing at the sides (one set for",
       "props": {
@@ -24375,7 +24378,8 @@
         "Comparable data across several columns → Table.",
         "Choices users toggle in a form → Checkbox / RadioButton / Toggle groups.",
         "Menu options in a popover → Popover items.",
-        "Horizontal card grids → Card."
+        "Horizontal card grids → Card.",
+        "A one-off element (a profile header, a single action, one line in a Card or sheet) → Stack of Avatar + Text, Button, Link, Card or Metric: ListItem is for repeated list data only (harness: list-item/repeated-data-only)."
       ],
       "description": "A settings row whose whole surface is one switch: a ListItem (leading, Title, Caption) with a Toggle-Button (Toggle/Toggle-Button) in its trailing slot.",
       "props": {
@@ -26297,7 +26301,7 @@
         "Give a ListBox footer action (\"Open calendar\", \"Go to Inbox\") as a Tertiary Button (the Button default), straight in the footer: it fills the box on desktop and tablet and hugs its label on mobile (harness: listbox/footer-action-tertiary).",
         "Make a settings row that is one on/off switch a <ToggleListItem>, not a ListItem with a Toggle in its trailing slot.",
         "Lead a row that needs an icon with a Dock Icon: leading={<DockIcon icon=\"icon-calendar-line\" size=\"md\" background=\"subtle\" />} (the user 2026-10-24: \"các list item hạn chế dùng icon không. Thường nên dùng dock icon\"; harness: list-item/leading-dock-icon).",
-        "Wrap rows in <List aria-label> so the group is named.",
+        "Use ListItem only for repeated list data: rows inside a <List aria-label>, or mapped from data (the user 2026-12-08: \"List Item chỉ dùng cho dữ liệu danh sách lặp lại\"). Wrap rows in <List aria-label> so the group is named.",
         "Put a box of List-Item rows in <ListBox> (header and footer optional) instead of a Box or Card you pad yourself: its Card-padding-medium and 2XLarge corners are right on every device. Content that is not rows (a DescriptionList, labelled Toggles, a form) goes in a Card.",
         "Pick the ListBox theme by where it sits (usage rules §16): default on Canvas/Default and on a Surface-Alt phone screen; flat-border on a Canvas/Flat page; shadow beside a default Sidebar (elevation follows the Sidebar); border on a white page (Canvas/Alt, a white phone screen) or inside another Surface (a Card); on-container inside a Dialog, ModalForm, SidePanel or BottomSheet (their Container fill; harness listbox/on-container-in-overlay).",
         "Make the whole row the target (onClick / href) when it opens one thing; for drill-down add a passive chevron.",
@@ -26328,6 +26332,7 @@
         "Don't give a static row an onClick just to get hover, and don't mark a static row selected.",
         "Don't use a list for data users compare across columns.",
         "Don't hand-build rows (a div with a Text and a Badge or Button); use ListItem so padding, hit area and focus are consistent.",
+        "Don't reuse a ListItem as a single element (a profile header in a Card, a lone clickable line, the only line of a sheet): a lone row outside a List is not list data and renders an <li> with no list. Build it from what it is (harness: list-item/repeated-data-only).",
         "Don't make a row title a heading, and don't signal unread by weight alone.",
         "Don't make group labels inside a Menu, Popover, Select or Listbox headings; they are labels.",
         "Don't box the list that closes a phone page in a ListBox (a Transactions or To-do list under the screen's widgets): it joins the page as an open section (§19).",
@@ -26348,6 +26353,7 @@
         "list-item/clickable-row-toggle",
         "list-item/leading-dock-icon",
         "list-item/switch-row",
+        "list-item/repeated-data-only",
         "list-item/trailing-button-medium",
         "api/deprecated-prop",
         "api/overrides-studio-only",
