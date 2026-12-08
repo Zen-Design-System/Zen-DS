@@ -3099,6 +3099,9 @@
           "medium",
           "small"
         ],
+        "data-sliding": [
+          "run"
+        ],
         "data-state": [
           "focused",
           "hover"
@@ -3107,7 +3110,9 @@
       "properties": [
         "--zen-badge-bg",
         "--zen-badge-content",
-        "--zen-badge-icon"
+        "--zen-badge-icon",
+        "--zen-segmented-thumb-fill",
+        "--zen-segmented-thumb-shadow"
       ]
     },
     "Shape": {

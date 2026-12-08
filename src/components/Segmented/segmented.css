@@ -66,3 +66,13 @@
 .zen-chip-group.zen-segmented-chips::-webkit-scrollbar { display: none; }
 .zen-chip-group.zen-segmented-chips > * { flex: none; }
 
+
+/* Micro-interaction (batch B, model.ts slideSegmentedThumb): while the thumb slides, `measure` holds every segment's
+   background still (only the label colour fades) and the new label waits until the thumb lands (Base − Fast); under
+   `run` the selected segment's fill, shadow and ring travel on its ::before, sized and moved by a Web Animation, under
+   its content. The doubled class outranks the overlay levels' selected-focus rule. */
+.zen-segmented[data-sliding] .zen-segmented__item { transition-property: color; }
+.zen-segmented[data-sliding] .zen-segmented__item[data-selected="true"] { transition-delay: calc(var(--zen-motion-duration-base, 200ms) - var(--zen-motion-duration-fast, 120ms)); }
+.zen-segmented[data-sliding="run"] .zen-segmented__item.zen-segmented__item[data-selected="true"] { background: transparent; box-shadow: none; }
+.zen-segmented[data-sliding="run"] .zen-segmented__item[data-selected="true"]::before { position: absolute; inset-block: 0; inset-inline-start: 0; width: 100%; border-radius: inherit; background: var(--zen-segmented-thumb-fill); box-shadow: var(--zen-segmented-thumb-shadow); content: ""; pointer-events: none; }
+.zen-segmented[data-sliding="run"] .zen-segmented__item[data-selected="true"] > * { position: relative; }

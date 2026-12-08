@@ -1,5 +1,5 @@
-import { defineComponent, h, ref, useId, type PropType, type SlotsType, type VNode, type VNodeChild } from "vue";
-import { scaleKey, tabAriaLabel, tabId, tabItemModel, tabPanelId, tabsDefaultValue, tabsKeyTarget, tabSizes, type IconName, type TabSize, type TabState, type TabVariant } from "@zen-ds/core";
+import { defineComponent, h, onMounted, onUpdated, ref, useId, type PropType, type SlotsType, type VNode, type VNodeChild } from "vue";
+import { scaleKey, slideTabIndicator, tabAriaLabel, tabId, tabItemModel, tabPanelId, tabsDefaultValue, tabsKeyTarget, tabSizes, type IconName, type TabSize, type TabState, type TabVariant } from "@zen-ds/core";
 import { boolAttr, dataAttrs, restAttrs } from "../../_shared/attrs";
 import { iconPart } from "../../_shared/icon";
 import { slotItems } from "../../_shared/slot-items";
@@ -131,6 +131,11 @@ export const Tabs = defineComponent({
   setup(props, { attrs, slots, emit }) {
     const generated = useId().replace(/:/g, "");
     const list = ref<HTMLElement | null>(null);
+    // The Indicator bar slides from the tab it left (core slideTabIndicator); it keeps the tab selected last time.
+    let shown: Element | null = null;
+    const slide = () => { shown = slideTabIndicator(list.value, shown); };
+    onMounted(slide);
+    onUpdated(slide);
     // Uncontrolled: the tab picked since mount; before that, the default read at the first render (the tabs may be
     // children, known only then).
     const picked = ref<string | undefined>();

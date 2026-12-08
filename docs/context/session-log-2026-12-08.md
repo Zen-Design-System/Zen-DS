@@ -21,3 +21,25 @@ decisions). Batch A, CSS only, motion tokens only:
   contact sheets looked at. Vitest ✗ only on load flakes outside this change: `code-languages` "Vue type-checks" (9.4 s
   alone, fails only inside the parallel gate) and once `vue-behaviour/tooltip-toast` (Vue's 600 ms closing-row fallback
   fires before the step-2 snapshot under load); both pass alone (10/10, 4/4 ×3). `npm run build` ✓.
+
+## Micro-interactions batch B: sliding indicators (M)
+
+User: "Làm đợt B" (decisions 1 and 3 left open: took the research's defaults, Standard curve without spring, the new
+Segmented label colour lands with the thumb). Branch `zen/feat/micro-interactions-b-20261208`, stacked on batch A (#476).
+
+- `src/components/_shared/slide.ts`: token timing read from the element (`--zen-motion-duration-base`,
+  `--zen-motion-ease-standard`, `--zen-motion-movement`), FLIP offset in the element's own CSS px (scaled ancestors such
+  as device previews) from the inline-start edge (RTL: right).
+- Tabs `slideTabIndicator` (model.ts, web core): WAAPI on the new tab's `::after`, translateX + scaleX (a 2px bar).
+  React: layout effect every render keeping the last tab; Vue: onMounted/onUpdated.
+- Segmented `slideSegmentedThumb` (model.ts): `data-sliding="measure"` holds backgrounds (transition-property: color;
+  the selected label waits Base − Fast), reads the selected segment's computed fill + box-shadow (so every level, the
+  overlay ones and the focus ring, travel) into `--zen-segmented-thumb-*`; `run` hides the segment's own fill and draws
+  it on `::before`, animated translateX + width (an absolute pseudo: no reflow outside itself; width keeps the pill's
+  caps round). Finish: back to `measure`, flush, remove, so nothing fades in again. A quick second pick cancels the first
+  (WeakMap per group). Called before revealSelectedSegment (which measures) in React and Vue.
+- Checked in Storybook by sampling paused animations: Tabs 2→0 translateX 189px scaleX .864, 200ms Standard; Segmented
+  secondary 0→2 thumb white + shadow from −135px / 60px to 0 / 96px, segment transparent under `run`, label delay 80ms;
+  cleanup leaves no attribute, inline property or background transition; double pick leaves one animation.
+- Gate (`--isolated --keep-going`, tabs + segmented + the _shared representative set): all ✓ — Vitest 123/123 (full
+  suite), Figma contracts, audit 1512/390/320, dark, behaviour, Studio E2E 485/485; sheets looked at. `npm run build` ✓.
