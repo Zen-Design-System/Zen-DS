@@ -14,6 +14,10 @@ How to maintain it:
 
 ## [0.4.0] — Unreleased
 
+- Micro-interactions, batch A (React and Vue; `docs/context/micro-interactions-research-2026-12-08.md`): the Checkbox
+  check appears with a fade and a small grow, the RadioButton dot grows and fades both ways (XFast), and their fills and
+  hover halos fade (Fast). Hover and selection colours fade in Tabs, Segmented, Pagination, Tag, Stepper and Input's
+  clickable leading/trailing (the Search filter). Reduced motion keeps the fades without the grow.
 - Docs platform: the "On this page" title starts on the same left edge as its rows (it was inset by Spacing/Padding/XSmall).
 - Icon tooltips (IconButton, the Sidebar's collapse control, TopNavigation actions, …), React and Vue: an open tooltip
   follows its control. Enter on a focused Sidebar collapse control moved the control to the rail and renamed it, while

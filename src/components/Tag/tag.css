@@ -19,6 +19,8 @@
   backdrop-filter: var(--zen-style-shadow-action-tertiary-backdrop-filter);
   color: var(--zen-color-content-neutral-strongest, #111);
   white-space: nowrap;
+  /* Micro-interaction: hover and pressed colours fade (Fast). */
+  transition: background-color var(--zen-motion-duration-fast, 120ms) var(--zen-motion-ease-standard, ease), box-shadow var(--zen-motion-duration-fast, 120ms) var(--zen-motion-ease-standard, ease), color var(--zen-motion-duration-fast, 120ms) var(--zen-motion-ease-standard, ease);
 }
 .zen-tag[data-tone="leading-photo"] { padding-left: var(--zen-tag-spacing-medium-minimum-padding, 4px); }
 .zen-tag:is(:hover, [data-state="hover"]):not([data-state="disabled"], [data-state="error"]) { --zen-tag-fill: var(--zen-tag-background-hover); --zen-tag-stroke: var(--zen-tag-border-hover); }
