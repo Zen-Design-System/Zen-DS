@@ -352,6 +352,24 @@ export default function Page() {
   );
 }
 `;
+/** A desktop page with a frame drawn in a frame without auto layout (user 2026-12-08): screen-1 holds a Box at X / Y,
+ *  as the Frame tool writes it. A fresh page each time. */
+const freeFrameText = (title) => `// @zen-page {"format":1,"title":${JSON.stringify(title)}}
+import { Board, Screen } from "@zen-ds/react/builder";
+import { Box } from "@zen-ds/react";
+
+export const mock = {};
+
+export default function Page() {
+  return (
+    <Board>
+      <Screen id="screen-1" title="Free" device="desktop" frame x={0} y={0} width={400} height={300}>
+        <Box position="absolute" insetLeft={40} insetTop={40} width={160} height={120} surface="surface" />
+      </Screen>
+    </Board>
+  );
+}
+`;
 /** A desktop page whose free frame holds a main component (<Component id="card">: a floating Stack, its root; user
  *  2026-11-23: "vẫn chưa kéo component gốc ra khỏi frame được"). */
 const mainOutText = (title) => `// @zen-page {"format":1,"title":${JSON.stringify(title)}}
@@ -6732,6 +6750,45 @@ id: "FW-152", feature: "A Button's layer menu has no Flip: only frames and shape
       await page.keyboard.press("ControlOrMeta+z");
       await until(async () => (await pageText(page, id)) === before, { message: "⌘Z: back in its frame" });
       return "drag out → <Layer> › <Component id=card> › <Stack> (no position), root selected · ⌘Z";
+    },
+  },
+  {
+    id: "FW-318", feature: "A frame drawn in a frame without auto layout takes Fixed only, as in Figma: its W / H menus grey out Hug contents and Fill container, a typed \"fill\" or \"hug\" says why and writes nothing, a double-click on its side handle doesn't hug it (user 2026-12-08: chưa add auto layout vẫn chọn resizing fill được, nhảy size)", wp: "bug 2026-12-08", timeout: 60_000,
+    async run(ctx) {
+      const { page, id, text } = await seededPage(ctx, freeFrameText, /<Box position="absolute"/);
+      const before = await text();
+      const box = page.locator(`[data-zen-src^="local:${id}.zen.tsx:"][data-zen-name="Box"]`).first();
+      const rect = await box.boundingBox();
+      await page.keyboard.down("ControlOrMeta");
+      await page.mouse.click(rect.x + rect.width / 2, rect.y + rect.height / 2);
+      await page.keyboard.up("ControlOrMeta");
+      await until(async () => /^Frame/.test(await selectedName(page)), { message: "the drawn frame (Box) selected" });
+      for (const axis of ["width", "height"]) {
+        const field = page.locator(`#studio-right .studio-sizing:not([data-instance]) .studio-sizing__field[data-axis="${axis}"]`);
+        await field.waitFor({ state: "visible", timeout: 5000 });
+        const name = axis === "width" ? "Width" : "Height";
+        await field.getByRole("button", { name: `${name} options` }).click();
+        const menu = page.getByRole("listbox", { name: `${name} sizing` });
+        for (const label of ["Hug contents", "Fill container"]) {
+          const disabled = await menu.getByRole("option", { name: new RegExp(`^${label}`) }).first().getAttribute("aria-disabled");
+          if (disabled !== "true") throw new Error(`${name} › ${label} is offered on a frame without auto layout in a frame without auto layout`);
+        }
+        await page.keyboard.press("Escape");
+        await sleep(150);
+        for (const typed of ["fill", "hug"]) {
+          const input = field.locator("input");
+          await input.fill(typed);
+          await input.press("Enter");
+          await until(async () => /Only (?:in|for) auto layout/.test(await statusText(page)), { message: `typed "${typed}" in ${name}: the status says why` });
+          if ((await text()) !== before) throw new Error(`typed "${typed}" in ${name} wrote to the page`);
+        }
+      }
+      await page.locator('.studio-resize__handle[data-handle="e"]').dblclick();
+      await until(async () => /nothing to hug/.test(await statusText(page)), { message: "double-click on the side handle: the status says it has nothing to hug" });
+      if ((await text()) !== before) throw new Error("a double-click on the side handle wrote to the page");
+      const size = await box.boundingBox();
+      if (Math.round(size.width) !== Math.round(rect.width) || Math.round(size.height) !== Math.round(rect.height)) throw new Error(`the frame jumped from ${Math.round(rect.width)}×${Math.round(rect.height)} to ${Math.round(size.width)}×${Math.round(size.height)}`);
+      return "W / H: Hug and Fill greyed · typed fill / hug refused · double-click hug refused · page unchanged, size kept";
     },
   },
   ...pictureRows,

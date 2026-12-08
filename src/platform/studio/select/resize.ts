@@ -605,6 +605,8 @@ export function planResize(name: string, target: ResizeTarget, values: { width?:
  * (`cross` measured on the Studio wrap Stack).
  */
 export function planHug(name: string, target: ResizeTarget, axes: ResizeAxis[], attributes: SourceAttr[], options: PlanOptions = {}): ResizePlan | { none: string } {
+  // A Box is a frame without auto layout: as in Figma, it has nothing to hug (its size would collapse to 0).
+  if (name === "Box") return { none: "A frame without auto layout has nothing to hug: add auto layout (⇧A) first" };
   const all = every(options.count);
   // In a Studio wrap Stack: the Stack hugs on those axes (width "hug" gives the component its own width back), in the
   // direction it has (stackShape).

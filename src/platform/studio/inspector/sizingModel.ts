@@ -198,6 +198,35 @@ export function fillCaption(axis: SizingAxis, parent: ParentLayout): string {
   return parent.kind === "column" ? "Equal share of the column" : parent.kind === "row" ? "Stretch to the row's height" : "Full height";
 }
 
+/* ── which modes the layer takes ──────────────────────────────────────────────────────────────────────────────── */
+
+/**
+ * The layer around the sizing: `free` = a frame without auto layout or a shape (Box, Shape), `absolute` = placed at X / Y
+ * (a free frame's layer, or Ignore auto layout), `inFreeFrame` = its parent is a frame without auto layout (a Box, a Screen).
+ */
+export type SelfLayout = { free: boolean; absolute: boolean; inFreeFrame: boolean };
+
+/** Hug and Fill: null when the layer takes them, else why not (the menu item's hint). Fixed is always there. */
+export type SizingChoices = { hug: string | null; fill: string | null };
+
+export const allChoices: SizingChoices = { hug: null, fill: null };
+
+/**
+ * Figma's rule: Fill only for a layer in auto layout (not one placed at X / Y), Hug only for an auto layout frame, text
+ * or a component (a frame without auto layout or a shape has nothing to hug). A free frame in a free frame: Fixed only.
+ */
+export function sizingChoices(self: SelfLayout): SizingChoices {
+  return {
+    hug: self.free ? "Only for auto layout: add auto layout (⇧A) first" : null,
+    fill: self.absolute ? "Only in auto layout: this layer sits at X / Y" : self.inFreeFrame ? "Only in auto layout: the frame around it has none" : null,
+  };
+}
+
+/** A typed or picked mode the layer doesn't take: why, else null. */
+export function refusedInput(input: SizingInput, choices: SizingChoices): string | null {
+  return input.kind === "hug" ? choices.hug : input.kind === "fill" ? choices.fill : null;
+}
+
 /** " · min 120 / max 640" for the W / H tooltips while a limit is written. */
 export function limitSuffix(min: number | null, max: number | null): string {
   const parts = [min !== null ? `min ${min}` : "", max !== null ? `max ${max}` : ""].filter(Boolean);

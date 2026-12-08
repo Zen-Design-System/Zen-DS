@@ -20,10 +20,11 @@ import { propSpecs, valueOf, type PropValue } from "./propSchema";
 import { InspectorFields, InspectorRow } from "./Section";
 import { fileName, inspectorStatus, saveShortcut } from "./status";
 import {
-  alignSelfLiteral, alignSelfOps, alignSelfOptions, axisLetter, axisName, axisTooltip, axisView, editLabel, effectiveAlign, fillCaption,
+  alignSelfLiteral, alignSelfOps, alignSelfOptions, allChoices, axisLetter, axisName, axisTooltip, axisView, editLabel, effectiveAlign, fillCaption,
   fillChildrenOps, holdValues, holds, hugCaption, limitOps, limitProps, limitSuffix, limitText, limitValue, limitsOf, optimisticOf, parseLimit,
-  parseSizingInput, releaseValues, scrubbed, settleValues, sizingOps, stepBase, stepped, withRatio,
-  type AlignSelfValue, type AxisView, type HeldValue, type LimitProp, type LiveSizing, type ParentLayout, type SizingAxis, type SizingInput,
+  parseSizingInput, refusedInput, releaseValues, scrubbed, settleValues, sizingChoices, sizingOps, stepBase, stepped, withRatio,
+  type AlignSelfValue, type AxisView, type HeldValue, type LimitProp, type LiveSizing, type ParentLayout, type SelfLayout, type SizingAxis,
+  type SizingChoices, type SizingInput,
 } from "./sizingModel";
 import "./sizing.css";
 import { srcAttr } from "../select/srcIds";
@@ -69,6 +70,7 @@ export function SizingSection(props: LayoutGroupProps) {
 type HostInfo = {
   size: Record<SizingAxis, number | null>;
   parent: ParentLayout;
+  self: SelfLayout;
   live: Record<SizingAxis, LiveSizing>;
   limits: Record<LimitProp, number | null>;
   /** Computed align-self of the element and align-items of its parent. */
@@ -79,6 +81,7 @@ type HostInfo = {
 const noInfo: HostInfo = {
   size: { width: null, height: null },
   parent: { kind: "other", fillChildren: false },
+  self: { free: false, absolute: false, inFreeFrame: false },
   live: { width: { mode: null, px: null }, height: { mode: null, px: null } },
   limits: { minWidth: null, maxWidth: null, minHeight: null, maxHeight: null },
   alignSelf: null,
@@ -126,6 +129,12 @@ function readHost(element: HTMLElement | null): HostInfo {
   return {
     size: { width: Math.round(rect.width / zoom), height: Math.round(rect.height / zoom) },
     parent: { kind, fillChildren: (kind === "row" || kind === "column") && parent?.dataset.fillChildren === "true" },
+    // A Box is a frame without auto layout (⇧A makes it a Stack), a Screen's own layers sit at X / Y in it.
+    self: {
+      free: element.matches(".zen-box, .zen-shape"),
+      absolute: element.dataset.position === "absolute",
+      inFreeFrame: Boolean(parent?.matches(".zen-box, .studio-builder-screen")),
+    },
     live: { width: { mode: mode(element.dataset.w), px: px("--zen-layout-width") }, height: { mode: mode(element.dataset.h), px: px("--zen-layout-height") } },
     limits: { minWidth: px(limitVar.minWidth), maxWidth: px(limitVar.maxWidth), minHeight: px(limitVar.minHeight), maxHeight: px(limitVar.maxHeight) },
     alignSelf: getComputedStyle(element).alignSelf,
@@ -347,6 +356,7 @@ function SizeGroup({ api, specs, component, host, src }: LayoutGroupProps & { sr
               view={axisView(axis, read(axis), info.live[axis], info.parent)}
               measured={info.size[axis]}
               parent={info.parent}
+              choices={sizingChoices(info.self)}
               limits={limitSuffix(limitPx(min), limitPx(max))}
               disabled={disabled}
               align={axis === "width" ? "start" : "end"}
@@ -421,10 +431,12 @@ const modeIcons: Record<SizingAxis, { fixed: IconName; hug: IconName; fill: Icon
   height: { fixed: "icon-spacing-height-02-line", hug: "icon-align-vertical-center-01-line", fill: "icon-chevron-selector-vertical-line" },
 };
 
-export function SizeField({ view, measured, parent, limits, disabled, align, onWrite, onInput, limitItems = [], onLimit }: {
+export function SizeField({ view, measured, parent, choices = allChoices, limits, disabled, align, onWrite, onInput, limitItems = [], onLimit }: {
   view: AxisView;
   measured: number | null;
   parent: ParentLayout;
+  /** Hug / Fill the layer takes (sizingChoices); every mode when left out. */
+  choices?: SizingChoices;
   limits: string;
   /** Min / max items after the modes (Figma's W / H menu); `onLimit` gets the picked id. */
   limitItems?: LimitItem[];
@@ -459,6 +471,8 @@ export function SizeField({ view, measured, parent, limits, disabled, align, onW
   const commit = (input: SizingInput) => {
     if (input.kind === "invalid") { inspectorStatus.set("neutral", input.message); return; }
     if (input.kind === "revert") return;
+    const refused = refusedInput(input, choices);
+    if (refused) { inspectorStatus.set("neutral", refused); return; }
     if (onInput) onInput(input);
     else onWrite?.(sizingOps(view, input, measured));
   };
@@ -623,8 +637,9 @@ export function SizeField({ view, measured, parent, limits, disabled, align, onW
       >
         {/* Figma's W / H menu: one line per choice with its glyph, the min / max items after a divider. */}
         <PopoverItem leading={modeIcons[axis].fixed} label={`Fixed ${name.toLowerCase()}${fixedPx !== null ? ` (${fixedPx})` : ""}`} title="Keep the current size" selected={view.written && view.mode === "fixed"} onSelect={() => pick({ kind: "fixed-current" })} />
-        <PopoverItem leading={modeIcons[axis].hug} label="Hug contents" title={hugCaption(axis)} selected={view.written && view.mode === "hug"} onSelect={() => pick({ kind: "hug" })} />
-        <PopoverItem leading={modeIcons[axis].fill} label="Fill container" title={fillCaption(axis, parent)} selected={view.written && view.mode === "fill"} onSelect={() => pick({ kind: "fill" })} />
+        {/* Figma greys out the modes the layer doesn't take (Hug without auto layout, Fill outside auto layout). */}
+        <PopoverItem leading={modeIcons[axis].hug} label="Hug contents" title={choices.hug ?? hugCaption(axis)} disabled={choices.hug !== null} selected={view.written && view.mode === "hug"} onSelect={() => pick({ kind: "hug" })} />
+        <PopoverItem leading={modeIcons[axis].fill} label="Fill container" title={choices.fill ?? fillCaption(axis, parent)} disabled={choices.fill !== null} selected={view.written && view.mode === "fill"} onSelect={() => pick({ kind: "fill" })} />
         {limitItems.length && onLimit ? <Divider decorative /> : null}
         {onLimit ? limitItems.map((item) => <PopoverItem key={item.id} leading={item.icon} label={item.label} onSelect={() => { setOpen(false); onLimit(item.id); }} />) : null}
       </Popover>
