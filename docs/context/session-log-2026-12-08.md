@@ -17,5 +17,6 @@
   library; Projects home walk 1512/390, light/dark, Change folder error shown.
 - Gate 1: E2E 484/485, FW-312 broken: it rewrites a page file in Drafts from outside while Studio kept it in a
   project repo, and `list()` preferred the repo's older copy. Fixed: a page in two places shows its newest copy and
-  the next save leaves one (selftest 64); `--rows=FW-311,FW-312` 2/2.
+  the next save leaves one (selftest 64); `--rows=FW-311,FW-312` 2/2. Gate 2: shard 3 hit its 40-min limit and
+  PT-64/FW-295–297 "the Studio did not open" under two parallel gates (load); `--failed` rerun: PASS, E2E 485/485.
 - The real migration runs the first time the user's main dev server starts after merge.
