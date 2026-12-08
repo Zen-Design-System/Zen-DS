@@ -6791,6 +6791,34 @@ id: "FW-152", feature: "A Button's layer menu has no Flip: only frames and shape
       return "W / H: Hug and Fill greyed · typed fill / hug refused · double-click hug refused · page unchanged, size kept";
     },
   },
+  {
+    id: "FW-319", feature: "A frame drawn in a frame without auto layout drags to a new X / Y, as Figma moves a nested frame: pressed while not selected, it moves (no marquee) and is selected; one ⌘Z takes it back (user 2026-12-08: không di chuyển frame tự do bên trong screen được)", wp: "bug 2026-12-08", timeout: 60_000,
+    async run(ctx) {
+      const { page, id, text } = await seededPage(ctx, freeFrameText, /<Box position="absolute"/);
+      const before = await text();
+      await deselect(page);
+      const box = page.locator(`[data-zen-src^="local:${id}.zen.tsx:"][data-zen-name="Box"]`).first();
+      const zoom = await box.evaluate((node) => node.getBoundingClientRect().width / node.offsetWidth || 1);
+      const shown = await box.boundingBox();
+      const center = { x: shown.x + shown.width / 2, y: shown.y + shown.height / 2 };
+      const by = { x: 60, y: 30 };
+      await page.mouse.move(center.x, center.y);
+      await page.mouse.down();
+      for (let step = 1; step <= 12; step += 1) await page.mouse.move(center.x + (by.x * zoom * step) / 12, center.y + (by.y * zoom * step) / 12);
+      await sleep(150);
+      await page.mouse.up();
+      const moved = /<Box position="absolute" insetLeft=\{(\d+)\} insetTop=\{(\d+)\}/;
+      await until(async () => { const match = moved.exec(await text()); return Boolean(match && Number(match[1]) !== 40); }, { message: "the frame's X / Y written", timeout: 8000 })
+        .catch(async (error) => { throw new Error(`${error.message} · status: ${await statusText(page)} · selected ${JSON.stringify(await selectedSrc(page))}`); });
+      const [, x, y] = moved.exec(await text()).map(Number);
+      if (Math.abs(x - (40 + by.x)) > 6 || Math.abs(y - (40 + by.y)) > 6) throw new Error(`the frame at ${x}, ${y} (want about ${40 + by.x}, ${40 + by.y})`);
+      if (!/^Frame/.test(await selectedName(page))) throw new Error(`after the drag "${await selectedName(page)}" is selected, not the frame`);
+      await page.locator(".studio-viewport").focus();
+      await page.keyboard.press("ControlOrMeta+z");
+      await until(async () => (await text()) === before, { message: "⌘Z: the frame back at 40, 40" });
+      return `drag from 40, 40 → ${x}, ${y} (no marquee), the frame selected · ⌘Z`;
+    },
+  },
   ...pictureRows,
 ];
 

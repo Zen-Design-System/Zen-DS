@@ -16,7 +16,8 @@ How to maintain it:
 
 - Zen Studio: in a frame without auto layout, a frame drawn there takes Fixed size only, as in Figma. Its W / H menus
   grey out Hug contents and Fill container, a typed "fill" or "hug" says why, and a double-click on a side handle no
-  longer hugs it. Before, picking those made the frame jump to the wrong size.
+  longer hugs it. Before, picking those made the frame jump to the wrong size. Dragging such a frame now moves its
+  X / Y, even before it is selected; it used to start a selection marquee.
 - Docs platform: the "On this page" title starts on the same left edge as its rows (it was inset by Spacing/Padding/XSmall).
 - Icon tooltips (IconButton, the Sidebar's collapse control, TopNavigation actions, …), React and Vue: an open tooltip
   follows its control. Enter on a focused Sidebar collapse control moved the control to the rail and renamed it, while
