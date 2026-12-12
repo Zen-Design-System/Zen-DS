@@ -520,7 +520,7 @@ export function projectThemeCss(id, theme, { name, brand = projectBrand(id), fon
     // First in the sheet, as @import must be (projectStore lifts it above the other projects' modes).
     ...(fontsUrl ? [`@import url("${fontsUrl}");`] : []),
     `/* Zen Studio project ${JSON.stringify(name ?? id)}: Base Colors (Project) mode ${brand}. Generated from`,
-    `   .zen-studio/projects/${id}/project.json by tools/studio/project-theme.mjs — edit the project's theme in Studio. */`,
+    `   the project's project.json by Zen Studio (tools/studio/project-theme.mjs) — edit the project's theme in Studio. */`,
     ...(faces.length ? [...faces, ""] : []),
     `${scope},`,
     `${scope} [data-contrast]:not([data-brand]) {`,

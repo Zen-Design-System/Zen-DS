@@ -108,7 +108,25 @@ ok("full: mock type with an optional field", code.includes("export type TeamMock
 ok("full: screen and overlay types", code.includes('export type TeamScreen = "people" | "person";') && code.includes('export type TeamOverlay = "invite";'));
 ok("full: props for screen, state, navigation, back, data", ['screen?: TeamScreen;', 'state?: "empty";', "onNavigate?: (screen: TeamScreen) => void;", "onBack?: () => void;", "data?: TeamMock;"].every((line) => code.includes(line)));
 ok("full: history, overlay, toast", ["const [history, setHistory] = useState<TeamScreen[]>([first]);", "const screen = history[history.length - 1];", "const [overlay, setOverlay] = useState<TeamOverlay | null>(null);", "const { toast } = useToast();"].every((line) => code.includes(line)));
-ok("full: the state variant first", /\{screen === "people" && \(\n\s+state === "empty" \? \(\n\s+<EmptyState title="No people yet" \/>\n\s+\) : \(/.test(code));
+{
+  // Two Screens and no way between them (a project repo's app, 2026-12-08): the history is read, never set.
+  const still = compileReact([
+    '// @zen-page {"format":1,"title":"Still"}',
+    'import { Board, Screen } from "@zen-ds/react/builder";',
+    'import { Text } from "@zen-ds/react";',
+    "export default function Page() {",
+    "  return (",
+    "    <Board>",
+    '      <Screen id="one" title="One" device="phone"><Text>One</Text></Screen>',
+    '      <Screen id="two" title="Two" device="phone"><Text>Two</Text></Screen>',
+    "    </Board>",
+    "  );",
+    "}",
+    "",
+  ].join("\n"), { file: "still.zen.tsx" });
+  ok("two Screens without navigation: no setHistory (noUnusedLocals)", !("error" in still) && still.code.includes("const [history] = useState<StillScreen[]>([first]);") && !still.code.includes("setHistory"));
+}
+ok("full: the state variant first",/\{screen === "people" && \(\n\s+state === "empty" \? \(\n\s+<EmptyState title="No people yet" \/>\n\s+\) : \(/.test(code));
 ok("full: a list over the data, keyed", code.includes("{data.people.map((person, index) => (") && /<ListItem\s+key=\{index\}\s+title=\{person\.name\}\s+caption=\{person\.role\}\s+onClick=\{\(\) => navigate\("person"\)\}\s*\/>/.test(code));
 ok("full: data reads the prop", code.includes("{data.team}"));
 ok("full: the handlers", ['onClick={() => setOverlay("invite")}', "onClick={back}", 'onClick={() => toast({ title: "Saved" })}', 'onClick={() => window.open("https://example.com/help", "_blank", "noopener,noreferrer")}'].every((line) => code.includes(line)));
