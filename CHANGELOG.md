@@ -14,6 +14,9 @@ How to maintain it:
 
 ## [0.4.0] — Unreleased
 
+- Zen Studio, Fill › Gradient: the gradient bar is a pill whose end stops sit inside it (0% and 100% half its height in
+  from the ends), and a stop's handle draws its colour over a checkerboard, so a transparent stop no longer reads as an
+  empty ring hanging off the bar.
 - TopNavigation, React and Vue: a scroll-linked bar with a gradient fill (blurring, glass, overlay types; Studio Play)
   no longer shows a light line under it: the fill now spans the bar's 1px bottom rule instead of repeating its top stop there.
 - Docs platform: the "On this page" title starts on the same left edge as its rows (it was inset by Spacing/Padding/XSmall).
