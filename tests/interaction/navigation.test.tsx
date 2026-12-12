@@ -215,4 +215,23 @@ describe("TopNavigation title Dropdown, large-title Badges and scrolledType (202
     scrollScreen(0);
     await expect.poll(() => header().dataset.type).toBe("transparent-on-color");
   });
+
+  it("paints a gradient fill across its 1px rule, so no light line shows under a glass bar (user 2026-12-06)", async () => {
+    function Glass() {
+      const ref = useRef<HTMLDivElement>(null);
+      return (
+        <div ref={ref} data-testid="screen" style={{ height: 480, overflow: "auto" }}>
+          <TopNavigation sticky scrollRef={ref} type="liquid-glass" title="iPhone 1" largeTitle="iPhone 1" leading={{ icon: "icon-chevron-left-line-medium", label: "Back", onClick: () => undefined }} />
+          <div style={{ height: 2400 }} />
+        </div>
+      );
+    }
+    await render(<ZenProvider><Glass /></ZenProvider>);
+    expect(header().dataset.scrollLinked).toBe("true");
+    const fill = getComputedStyle(header(), "::before");
+    expect(fill.backgroundImage).toContain("gradient");
+    // A padding-box gradient repeats into the transparent bottom border: its top stop drew the line there.
+    expect(fill.borderBottomWidth).toBe("1px");
+    expect(fill.backgroundOrigin).toBe("border-box");
+  });
 });
