@@ -18,11 +18,12 @@ import { previewValueLabel } from "../shell/modes";
 import { useStudio } from "../store";
 import {
   DEFAULT_LOCALE, FONT_FAMILIES, MODE_VALUES, PRIMARY_RAMPS, PROJECT_LOCALES, RAMPS, SECTOR_NAMES, STATUS_ROLES, SUPPORT_FAMILIES, SUPPORT_LABELS, TYPE_ROLES, TYPE_SCALE_LIMITS,
-  TYPE_SCALE_STEPS, TYPE_STEP_LIMITS, typeStepName, chartFollowsPrimary, defaultProjectTheme, projectFontStack, projectPalettes, projectTypeScale, statusAnchor, suggestedChart,
+  TYPE_SCALE_STEPS, TYPE_STEP_LIMITS, typeStepName, brandTheme, chartFollowsPrimary, defaultProjectTheme, projectBrands, projectFontStack, projectPalettes, projectTypeScale, statusAnchor, suggestedChart,
   type ProjectLocale, type ProjectModes, type ProjectTheme, type RampName, type StatusRole, type StatusSource, type SupportFamily, type TypeRole, type TypeScale, type TypeStep, type UploadedFont,
 } from "../../../../tools/studio/project-theme.mjs";
 import { uploadOf } from "../builder/assets/uploads";
 import { openProjectHome } from "./activeProject";
+import { colorsOf } from "./projectBrands";
 import { DRAFT_BRAND, createProject, setDraftStyles, updateProject, useProject, useProjects } from "./projectStore";
 import { FONT_ACCEPT, WEIGHT_NAMES, fontGaps, listedSample, loadFontSamples, removeFont, renameFont, setFaceWeight, uploadFonts, weightOptions } from "./projectFonts";
 import { GALLERY, ThemePreview, type GalleryId } from "./ThemePreview";
@@ -41,7 +42,8 @@ import "./project.css";
  * page's changes. A full-window layer like Present: the Studio under it is inert.
  */
 
-type Setup = null | { kind: "create" } | { kind: "edit"; id: string };
+/** `brand`: the brand whose colours the Color tab edits (a key of `project.brands`; null or unset: the theme's). */
+type Setup = null | { kind: "create" } | { kind: "edit"; id: string; brand?: string | null };
 let setup: Setup = null;
 const listeners = new Set<() => void>();
 const subscribe = (listener: () => void) => { listeners.add(listener); return () => { listeners.delete(listener); }; };
@@ -70,7 +72,7 @@ const GROUPS: Array<{ id: GroupId; label: string; preview?: GalleryId }> = [
 export function ProjectSetup() {
   const current = useProjectSetup();
   if (!current) return null;
-  return <SetupLayer key={current.kind === "edit" ? current.id : "new"} setup={current} />;
+  return <SetupLayer key={current.kind === "edit" ? `${current.id}:${current.brand ?? ""}` : "new"} setup={current} />;
 }
 
 type History = { past: ProjectTheme[]; present: ProjectTheme; future: ProjectTheme[] };
@@ -86,7 +88,14 @@ function SetupLayer({ setup: current }: { setup: Exclude<Setup, null> }) {
   const [nameError, setNameError] = useState<string | null>(null);
   // The pages' language (project.json `locale`): saved with the theme, outside its undo history.
   const [locale, setLocale] = useState<ProjectLocale>(project?.locale ?? DEFAULT_LOCALE);
-  const [history, setHistory] = useState<History>(() => ({ past: [], present: project?.theme ?? defaultProjectTheme(), future: [] }));
+  // A brand besides the theme's (opened from its Variables column): the Color tab edits its colours, the other tabs the
+  // project's settings, which every brand shares.
+  const brandKey = current.kind === "edit" && current.brand && project?.brands?.some((each) => each.key === current.brand) ? current.brand : null;
+  const brands = project ? projectBrands(project) : [];
+  const editedBrand = brands.find((each) => each.key === brandKey) ?? brands[0] ?? null;
+  // The brand the project's pages show (General › Brand, user 2026-12-08), saved with the rest.
+  const [shown, setShown] = useState<string | null>(project?.brand ?? null);
+  const [history, setHistory] = useState<History>(() => ({ past: [], present: project ? brandTheme(project, brandKey) : defaultProjectTheme(), future: [] }));
   const [view, setView] = useState<"light" | "dark" | "both">(chromeTheme);
   const [busy, setBusy] = useState(false);
   const [gallery, setGallery] = useState<GalleryId>("cards");
@@ -127,8 +136,14 @@ function SetupLayer({ setup: current }: { setup: Exclude<Setup, null> }) {
         say("saved", `Created “${made.name}”`);
         closeProjectSetup();
         openProjectHome(made.id);
+      } else if (brandKey && project) {
+        // The brand keeps the Color tab's colours; the project keeps the rest (fonts, radius, sizes are every brand's).
+        const shared = { ...theme, ...colorsOf(project.theme) };
+        await updateProject(current.id, { name: value, theme: shared, locale, brand: shown ?? undefined, brands: (project.brands ?? []).map((each) => (each.key === brandKey ? { ...each, colors: colorsOf(theme) } : each)) });
+        say("saved", `Saved “${value}”`);
+        closeProjectSetup();
       } else {
-        await updateProject(current.id, { name: value, theme, locale });
+        await updateProject(current.id, { name: value, theme, locale, brand: shown ?? undefined });
         say("saved", `Saved “${value}”`);
         closeProjectSetup();
       }
@@ -179,6 +194,14 @@ function SetupLayer({ setup: current }: { setup: Exclude<Setup, null> }) {
                   onKeyDown={(event) => { if (event.key === "Enter" && !event.nativeEvent.isComposing) { event.preventDefault(); void save(); } }} />,
               ]} />
             </Section>
+            {brands.length > 1 ? (
+              <Section title="Brand" note={<SectionNote text="The brand its pages show" more="A Screen can show another: Apply variable mode › Base Colors (Project). Add a brand in Variables › Base Colors (Project)." />}>
+                <Fields name="brand" fields={[
+                  <SelectField key="brand" size="sm" layout="inline" label="Pages show" value={shown ?? ""} onValueChange={(value) => setShown(value || null)}
+                    options={brands.map((each) => ({ value: each.key ?? "", label: each.name }))} />,
+                ]} />
+              </Section>
+            ) : null}
             <Section title="Language" note={<SectionNote text="Dates and built-in words on its pages" more="On the canvas, in Play, on a phone, in Figma and in the export. Drafts stay in English." />}>
               <Fields name="locale" fields={[
                 <SelectField key="locale" size="sm" layout="inline" label="Language" value={locale} onValueChange={(value) => setLocale(value as ProjectLocale)}
@@ -188,7 +211,7 @@ function SetupLayer({ setup: current }: { setup: Exclude<Setup, null> }) {
           </>
         ) : null}
         {/* A change never switches the preview's tab (user, 2026-11-07: "Đổi chọn không nên nhảy trang preview"). */}
-        {group === "color" ? <ColorSettings theme={theme} swatches={swatches} onChange={change} /> : null}
+        {group === "color" ? <ColorSettings theme={theme} swatches={swatches} onChange={change} brand={brands.length > 1 ? editedBrand?.name : undefined} /> : null}
         {group === "typography" ? <TypographySettings theme={theme} onChange={change} /> : null}
         {group === "components" ? <ComponentSettings theme={theme} swatches={swatches} onChange={change} /> : null}
         </TabPanel>
@@ -269,7 +292,7 @@ const lead = (visual: ReactNode, text: string) => <span className="studio-projec
 
 /* ── Color ─────────────────────────────────────────────────────────────────────────────────────────────────────── */
 
-function ColorSettings({ theme, swatches, onChange }: { theme: ProjectTheme; swatches: DraftSwatches | null; onChange: (next: ProjectTheme) => void }) {
+function ColorSettings({ theme, swatches, onChange, brand }: { theme: ProjectTheme; swatches: DraftSwatches | null; onChange: (next: ProjectTheme) => void; /** The brand these colours are (a project with several). */ brand?: string }) {
   const palettes = useMemo(() => projectPalettes(theme), [theme]);
   const set = <K extends keyof ProjectTheme>(key: K, value: ProjectTheme[K]) => onChange({ ...theme, [key]: value });
   const primaryHex = palettes.primary.anchor;
@@ -319,6 +342,8 @@ function ColorSettings({ theme, swatches, onChange }: { theme: ProjectTheme; swa
 
   return (
     <>
+      {/* Which brand's colours these are, in a project with several (each brand opens from its Variables column). */}
+      {brand ? <Text as="p" textStyle="Body/Small/Regular" tone="light" className="studio-project-setup__brand">{`Colors of ${brand}`}</Text> : null}
       <Section title="Primary" note={`${onBrand.default === "#ffffff" ? "White" : "Dark"} text on Primary · Lc ${onBrand.lc}${onBrand.lc < 60 ? " — hard to read" : ""}`}>
         <ColorSelector aria-label="Primary ramp" name="studio-primary" value={theme.primary.ramp ? RAMPS[theme.primary.ramp] : ""}
           colors={PRIMARY_RAMPS.map((ramp) => ({ value: RAMPS[ramp], label: ramp }))}

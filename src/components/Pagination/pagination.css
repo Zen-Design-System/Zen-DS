@@ -38,6 +38,8 @@
   color: var(--zen-color-content-neutral-strongest, #111);
   cursor: pointer;
   font-variant-numeric: tabular-nums;
+  /* Micro-interaction: hover and the selected page fade (Fast). */
+  transition: background-color var(--zen-motion-duration-fast, 120ms) var(--zen-motion-ease-standard, ease), color var(--zen-motion-duration-fast, 120ms) var(--zen-motion-ease-standard, ease);
 }
 .zen-pagination__item[data-size="small"] {
   height: var(--zen-select-item-size-medium, 32px);

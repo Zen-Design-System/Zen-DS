@@ -215,6 +215,27 @@ function useRenderedWidth(rootRef: RefObject<HTMLDivElement | null>, on: boolean
   return on ? width : null;
 }
 
+/**
+ * The light / dark mode a Screen inherits, while it shows a brand of its own (modes={{ brand }}, user 2026-12-08): the
+ * colour tokens resolve where data-theme sits (tokens.css declares them on [data-theme]), so a brand alone on the Screen
+ * would keep the parent's colours. Read from the nearest ancestor with data-theme (the canvas, a frame's own, Present's)
+ * and kept in step with it; undefined when `on` is false.
+ */
+function useInheritedTheme(rootRef: RefObject<HTMLDivElement | null>, on: boolean) {
+  const [theme, setTheme] = useState<string | undefined>(undefined);
+  useLayoutEffect(() => {
+    const root = rootRef.current;
+    if (!on || !root) { setTheme(undefined); return undefined; }
+    const read = () => setTheme(root.parentElement?.closest("[data-theme]")?.getAttribute("data-theme") ?? undefined);
+    read();
+    // Any data-theme change above it: the canvas's Light / Dark, a frame's own mode set or cleared.
+    const observer = new MutationObserver(read);
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"], subtree: true });
+    return () => observer.disconnect();
+  }, [on, rootRef]);
+  return on ? theme : undefined;
+}
+
 /** What scrolls this screen in Present / Play (inside board/board.css .studio-present__scroll; none on the canvas): the
  *  nearest ancestor that scrolls its overflow (the example stage), else the present page itself. Linking the page while
  *  the stage scrolled left a large title open over the content (the user 2026-10-16, the Expenses phone screen). */
@@ -315,6 +336,8 @@ export function Screen({ id, title, device: drawnDevice = "desktop", layout, can
   const rendered = useRenderedWidth(rootRef, device === "desktop");
   const breakpoint: ZenBreakpointKey = screenBreakpoint(device, rendered ?? simulated?.width ?? width ?? DEVICE_WIDTH[device]);
   const scope = useModeScope(modes?.breakpoint ? modes : { ...modes, breakpoint });
+  // A brand of its own without a theme of its own: the parent's theme on the Screen too, so the colours take the brand.
+  const inheritedTheme = useInheritedTheme(rootRef, Boolean(modes?.brand && !modes?.theme));
   const shown = (modes?.breakpoint as ZenBreakpointKey | undefined) ?? breakpoint;
   const edit = useContext(ScreenCanvasContext);
   // A phone or tablet shows its OS's bars; the app runs under them and pads by the safe areas (as in PlatformPhone).
@@ -365,6 +388,7 @@ export function Screen({ id, title, device: drawnDevice = "desktop", layout, can
       data-os={bars ? barsOs : undefined}
       data-inset={inset || undefined}
       {...scope.attributes}
+      {...(inheritedTheme ? { "data-theme": inheritedTheme } : {})}
       style={safe || drawn || fill ? { ...safe, ...drawn, ...(fill ? { background: fill } : {}), ...style } : style}
       aria-label={title}
     >

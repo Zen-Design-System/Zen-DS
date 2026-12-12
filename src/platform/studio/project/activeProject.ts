@@ -91,10 +91,11 @@ export const useActiveProject = (): Project | null => useProject(useActiveProjec
 export type CanvasPreview = { preview: StudioPreviewSettings; brand: string; locale: ProjectLocale };
 
 /** The canvas's preview modes and brand with a project's modes over them (none while its theme library is off), and the
- *  project's language (a language is not part of the theme: it stays with the theme library off). */
+ *  project's language (a language is not part of the theme: it stays with the theme library off). The brand is the one
+ *  the project shows (`project.brand`, user 2026-12-08); a Screen may take another with modes={{ brand }}. */
 export function withProject(preview: StudioPreviewSettings, project: Project | null): CanvasPreview {
   const locale = project?.locale ?? DEFAULT_LOCALE;
-  return project && project.libraries.theme ? { preview: { ...preview, ...projectModes(project.theme) }, brand: projectBrand(project.id), locale } : { preview, brand: "zen", locale };
+  return project && project.libraries.theme ? { preview: { ...preview, ...projectModes(project.theme) }, brand: projectBrand(project.id, project.brand), locale } : { preview, brand: "zen", locale };
 }
 
 /** The canvas's modes for the open project (the world, its overlay layer, Present, Play, the insert previews). */

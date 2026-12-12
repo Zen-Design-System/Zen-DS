@@ -1,5 +1,6 @@
 import { typographyStyles } from "../../tokens/typography.generated";
 import { scaleKey } from "../_shared/scale";
+import { canSlide, slideOffset, slideTiming } from "../_shared/slide";
 
 /*
  * Tabs' framework-free part (the web core, src/core): sizes, a tab's look for its props, the ids that pair tabs with
@@ -51,3 +52,25 @@ export function tabsKeyTarget<T extends { id: string; disabled?: boolean }>(item
       : key === "Home" ? enabled[0]
         : key === "End" ? enabled[enabled.length - 1] : undefined;
 }
+
+/**
+ * Micro-interaction (batch B): when the selected Indicator tab changes, its 2px bar (`.zen-tab::after`, tabs.css) slides
+ * and stretches from the tab it left (Motion/Duration/Base, Ease/Standard; FLIP in `_shared/slide.ts`). Call after every
+ * render with the tab returned last time; returns the selected tab to pass next time. Subtle tabs and the first render
+ * do not slide; under reduced motion the bar jumps.
+ */
+export function slideTabIndicator(list: HTMLElement | null, previous: Element | null): Element | null {
+  const tab = list?.querySelector<HTMLElement>('.zen-tab[data-variant="indicator"][data-selected="true"]') ?? null;
+  if (!canSlide(previous, tab)) return tab;
+  const { duration, easing, movement } = slideTiming(tab);
+  const offset = movement > 0 ? slideOffset(previous as Element, tab) : undefined;
+  if (!offset) return tab;
+  const scale = 1 + (offset.fromWidth / offset.toWidth - 1) * movement;
+  const origin = getComputedStyle(tab).direction === "rtl" ? "right center" : "left center";
+  tab.animate([
+    { transform: `translateX(${offset.dx * movement}px) scaleX(${scale})`, transformOrigin: origin },
+    { transform: "none", transformOrigin: origin },
+  ], { duration, easing, pseudoElement: "::after" });
+  return tab;
+}
+

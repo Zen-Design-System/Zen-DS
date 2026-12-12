@@ -11,7 +11,7 @@ import { useControllableState } from "../_shared/use-controllable-state";
 import { useMergedRefs } from "../_shared/merge-refs";
 import { dataAttributes } from "../_shared/data-attributes";
 import { usePhoneSheet } from "../_shared/phone-sheet";
-import { measureSegmentedFit, resolveSegmentedLevel, revealSelectedSegment, segmentedChipable, segmentedChipOptions, segmentedItemModel, segmentedOptionDisabled, segmentedSize, type SegmentedFit, type SegmentedLevel, type SegmentedSize, type SegmentedState } from "./model";
+import { measureSegmentedFit, resolveSegmentedLevel, revealSelectedSegment, slideSegmentedThumb, segmentedChipable, segmentedChipOptions, segmentedItemModel, segmentedOptionDisabled, segmentedSize, type SegmentedFit, type SegmentedLevel, type SegmentedSize, type SegmentedState } from "./model";
 
 export { segmentedLevels, segmentedSizes, segmentedStates, type SegmentedLevel, type SegmentedSize, type SegmentedState } from "./model";
 
@@ -91,7 +91,9 @@ export function Segmented({ ref, options, value, defaultValue, onValueChange, on
   const shownRef = useRef<Element | null>(null);
   // A Segmented wider than its container scrolls sideways (segmented.css). When the selection changes (or on mount),
   // bring the selected segment into view inside the group only; scrollIntoView would scroll the page as well.
+  // The thumb slides from the segment it left first (model.ts slideSegmentedThumb), before the reveal measures.
   useLayoutEffect(() => {
+    slideSegmentedThumb(groupRef.current, shownRef.current);
     shownRef.current = revealSelectedSegment(groupRef.current, shownRef.current);
   });
   // Phone: chips while the segments do not fit (see above). `needed` is the width the segments take side by side, read

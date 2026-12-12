@@ -1,6 +1,6 @@
 import { defineComponent, h, onMounted, onUpdated, ref, shallowRef, watch, type ComponentPublicInstance, type PropType, type SlotsType, type VNode, type VNodeChild } from "vue";
 import {
-  measureSegmentedFit, resolveSegmentedLevel, revealSelectedSegment, segmentedChipable, segmentedChipOptions, segmentedItemModel, segmentedOptionDisabled, segmentedSize,
+  measureSegmentedFit, resolveSegmentedLevel, revealSelectedSegment, slideSegmentedThumb, segmentedChipable, segmentedChipOptions, segmentedItemModel, segmentedOptionDisabled, segmentedSize,
   type IconName, type SegmentedFit, type SegmentedLevel, type SegmentedSize, type SegmentedState,
 } from "@zen-ds/core";
 import { boolAttr, dataAttrs, restAttrs } from "../../_shared/attrs";
@@ -135,7 +135,8 @@ export const Segmented = defineComponent({
     const group = shallowRef<HTMLElement | ComponentPublicInstance | null>(null);
     // Bring the selected segment into view inside the group (only when it scrolls) on mount and after a change.
     let shown: Element | null = null;
-    const reveal = () => { shown = revealSelectedSegment(resolveElement(group), shown); };
+    // The thumb slides from the segment it left first (core slideSegmentedThumb), before the reveal measures.
+    const reveal = () => { const el = resolveElement(group); slideSegmentedThumb(el, shown); shown = revealSelectedSegment(el, shown); };
     onMounted(reveal);
     onUpdated(reveal);
     // Phone: chips while the segments do not fit (see above), measured after each render that can change it.

@@ -271,6 +271,29 @@ try {
     return `${id} · named, on a phone`;
   });
 
+  // The GitHub Pages trial has no Studio server either (user 2026-12-08: "không load được variables"): the window reads
+  // the token files the page was built with, read-only.
+  await step("Variables without the Studio server: the built token files, read-only", async () => {
+    await page.locator(".studio-viewport").focus();
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("Escape");
+    // Local variables is the Design tab's, with nothing selected (an earlier step may have left another tab open).
+    const design = page.locator("#studio-right").getByRole("tab", { name: "Design" });
+    if (await design.count()) await design.click();
+    await page.locator("#studio-right").getByRole("button", { name: "Local variables" }).click();
+    const win = page.locator('[data-e2e="variables"]');
+    await win.waitFor({ timeout: 10_000 });
+    await until(async () => (await win.locator("[data-variable]").count()) > 3, { timeout: 20_000, message: "the variables listed (not \"The Studio server did not answer\")" });
+    const status = (await win.locator(".studio-vars__status").innerText()).trim();
+    if (!/read-only/.test(status)) throw new Error(`the footer says ${JSON.stringify(status)}, not that Zen's variables are read-only`);
+    const create = win.getByRole("button", { name: "Create variable" });
+    if (!(await create.isDisabled())) throw new Error("Create variable is enabled without the server");
+    const rows = await win.locator("[data-variable]").count();
+    await page.keyboard.press("Escape");
+    await until(async () => (await win.count()) === 0, { message: "Esc closes the window" });
+    return `${rows} variables listed · "${status}" · Create variable disabled`;
+  });
+
   await step("insert a Button from Assets into the screen's Stack", async () => {
     await showLeftTab(page, "layers");
     await inspectorTab(page, "Design");
@@ -570,6 +593,57 @@ try {
     if (bad.length) throw new Error(`pictures: ${bad.map((size) => `${size.file} ${size.width}×${size.height} ${size.kb} KB`).join(", ")}`);
     await page.keyboard.press("Escape");
     return `${files.size} files: ${code}, ${sizes.map((size) => `${size.file} ${size.width}×${size.height} (${size.kb} KB)`).join(", ")}`;
+  });
+
+  // A project's brands live in its store (this browser without the server), so the trial link adds one and a Screen
+  // shows it (user 2026-12-08: "cho phép đổi mode thêm brand cho dự án"). Back to the page it left after.
+  await step("a project's brand without the server: Add mode in Base Colors (Project), a Screen shows it", async () => {
+    const back = page.url();
+    await page.getByRole("link", { name: "Home" }).or(page.getByRole("button", { name: "Home" })).first().click();
+    await page.getByRole("button", { name: "New project" }).first().click();
+    const setup = page.getByRole("dialog", { name: "New project" });
+    await setup.waitFor({ state: "visible", timeout: 10_000 });
+    const name = `Brands ${Date.now().toString(36)}`;
+    await setup.getByRole("textbox", { name: "Name" }).fill(name);
+    await setup.getByRole("button", { name: "Create project" }).click();
+    await setup.waitFor({ state: "hidden", timeout: 10_000 });
+    await page.getByRole("button", { name: "New page", exact: true }).first().click();
+    const dialog = page.getByRole("dialog", { name: "New page" });
+    await dialog.waitFor({ state: "visible", timeout: 5000 });
+    await dialog.getByRole("button", { name: /^Screen\b/ }).click();
+    await page.getByRole("option", { name: /^iPhone(?! Duo)/ }).first().click();
+    await dialog.getByRole("button", { name: "Create page" }).click();
+    await until(async () => (await page.locator('[data-studio-frame^="screen:"]').count()) > 0 && /^p-/.test((await page.locator(".studio-world").getAttribute("data-brand")) ?? ""), { timeout: 20_000, message: "the project's page, in its brand" });
+    const brand = await page.locator(".studio-world").getAttribute("data-brand");
+    await page.locator(".studio-viewport").focus();
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("Escape");
+    // Local variables is the Design tab's, with nothing selected (an earlier step may have left another tab open).
+    const design = page.locator("#studio-right").getByRole("tab", { name: "Design" });
+    if (await design.count()) await design.click();
+    await page.locator("#studio-right").getByRole("button", { name: "Local variables" }).click();
+    const win = page.locator('[data-e2e="variables"]');
+    await win.waitFor({ timeout: 10_000 });
+    await win.locator(".studio-vars__head").getByRole("button").first().click();
+    await page.getByRole("menuitem", { name: /^Base Colors \(Project\)/ }).click();
+    await win.getByRole("button", { name: "Add mode" }).click();
+    const naming = win.getByRole("textbox", { name: /^Rename mode/ });
+    await naming.waitFor({ timeout: 8000 });
+    await naming.fill("Sunset");
+    await naming.press("Enter");
+    await until(async () => (await win.locator(".studio-vars__mode").allInnerTexts()).some((text) => text.trim() === "Sunset"), { message: "the Sunset column" });
+    await page.keyboard.press("Escape");
+    await showLeftTab(page, "layers");
+    const screenId = await page.locator('[data-studio-frame^="screen:"]').first().getAttribute("data-studio-frame");
+    await page.locator(`[data-layer-id="frame:${screenId}"]`).click();
+    const section = page.locator("#studio-right .studio-inspector__section").filter({ has: page.locator("h3", { hasText: /^Screen$/ }) }).first();
+    await section.getByRole("button", { name: "Apply variable mode" }).click();
+    await page.getByRole("option", { name: "Sunset", exact: true }).first().click();
+    const screen = page.locator(".studio-builder-screen").first();
+    await until(async () => (await screen.getAttribute("data-brand")) === `${brand}--b2` && Boolean(await screen.getAttribute("data-theme")), { timeout: 10_000, message: "the Screen shows Sunset, with a theme" });
+    await page.goto(back, { waitUntil: "domcontentloaded" });
+    await page.waitForSelector("[data-studio-frame]", { timeout: 30_000 });
+    return `${name}: Add mode → Sunset · Screen › Apply variable mode → data-brand ${brand}--b2`;
   });
 
   await step("no page errors", async () => {

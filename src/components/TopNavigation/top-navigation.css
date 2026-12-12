@@ -48,7 +48,9 @@
    header instead of behind its old height. Once content runs under the bar, the opaque types show a Border/Neutral/Pale
    rule (the iOS standard appearance); the blurring, glass and overlay types keep their own edge (fade + blur). */
 .zen-top-nav[data-scroll-linked="true"] { background: none; }
-.zen-top-nav[data-scroll-linked="true"]::before { position: absolute; z-index: -1; box-sizing: border-box; inset: 0 0 var(--zen-top-nav-shrink, var(--zen-top-nav-fold, 0px)); border-bottom: 1px solid transparent; background: var(--zen-top-nav-fill); content: ""; pointer-events: none; }
+/* The fill spans the border box: a gradient fill (the blurring, glass and overlay types) sized to the padding box repeats
+   into the 1px rule, so its top stop drew a light line under the bar in Play (user 2026-12-06: "xuất hiện lằn trắng"). */
+.zen-top-nav[data-scroll-linked="true"]::before { position: absolute; z-index: -1; box-sizing: border-box; inset: 0 0 var(--zen-top-nav-shrink, var(--zen-top-nav-fold, 0px)); border-bottom: 1px solid transparent; background: var(--zen-top-nav-fill) border-box; content: ""; pointer-events: none; }
 .zen-top-nav[data-scroll-linked="true"] > .zen-top-nav__progressive { bottom: var(--zen-top-nav-shrink, var(--zen-top-nav-fold, 0px)); }
 .zen-top-nav[data-scrolled="true"]:is([data-type="default"], [data-type="alt"], [data-type="compact"], [data-type="compact-alt"])::before { border-bottom-color: var(--zen-color-border-neutral-pale-default, rgb(1 1 1 / 6%)); }
 .zen-top-nav__fold { transform: translateY(calc(-1 * var(--zen-top-nav-fold, 0px))); }

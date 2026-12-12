@@ -12,7 +12,7 @@
 // nothing is ever deleted over HTTP: trash(id) moves the folder to `.zen-studio/trash/projects/<id>-<stamp>/`.
 import fsp from "node:fs/promises";
 import path from "node:path";
-import { FONT_FILE, MAX_FONT_BYTES, PROJECT_ID, fontKindOf, normalizeProject, projectThemeCss } from "./project-theme.mjs";
+import { FONT_FILE, MAX_FONT_BYTES, PROJECT_ID, fontKindOf, normalizeProject, projectCss } from "./project-theme.mjs";
 
 export const PROJECTS_DIR = ".zen-studio/projects";
 export const MAX_PROJECT = 64 * 1024;
@@ -21,9 +21,10 @@ export class ProjectsError extends Error {
   constructor(code, message) { super(message); this.code = code; }
 }
 
-export function projectsFolder(root, { dir = PROJECTS_DIR } = {}) {
+/** `trashDir` (relative to the root): where trash(id) moves a folder; by default `trash/projects/` beside `dir`. */
+export function projectsFolder(root, { dir = PROJECTS_DIR, trashDir = null } = {}) {
   const projectsAbs = path.join(root, dir);
-  const trashAbs = path.join(path.dirname(projectsAbs), "trash", "projects");
+  const trashAbs = trashDir ? path.join(root, trashDir) : path.join(path.dirname(projectsAbs), "trash", "projects");
 
   const checkId = (id) => {
     if (typeof id !== "string" || !PROJECT_ID.test(id)) throw new ProjectsError("invalid", `Bad project id ${JSON.stringify(id)}`);
@@ -144,7 +145,7 @@ export function projectsFolder(root, { dir = PROJECTS_DIR } = {}) {
       const { abs } = await folderOf(project.id);
       await ensureDir(abs);
       await writeAtomic(abs, "project.json", `${JSON.stringify(project, null, 2)}\n`);
-      await writeAtomic(abs, "theme.css", projectThemeCss(project.id, project.theme, { name: project.name }));
+      await writeAtomic(abs, "theme.css", projectCss(project));
       const stat = await fsp.stat(path.join(abs, "project.json"));
       return { project, errors, mtime: Math.round(stat.mtimeMs) };
     },

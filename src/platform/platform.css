@@ -73,11 +73,13 @@
   --official-muted: var(--zen-color-content-neutral-base, rgb(0 0 0 / 62%));
   --official-accent: var(--zen-color-background-accent-solid-default, #ff66d4);
   /* Surface contract of the component pages (playground panel, Example cards). Every other platform
-     container uses the same values so all pages read as one system. */
+     container uses the same values so all pages read as one system. Every box is Border (theme/box-on-canvas):
+     Surface/Default with a Pale ring, never a drop shadow (user 2026-12-04). The docs' Canvas/Flat is white like
+     Canvas/Alt in light and Canvas/Default in dark, where Surface/Flat would hide the grey stages and code blocks. */
   --platform-surface-background: var(--zen-color-background-surface-default, #fff);
   --platform-surface-radius: var(--zen-corner-radius-2-xlarge, 24px);
   --platform-surface-radius-compact: var(--zen-corner-radius-large, 16px);
-  --platform-surface-shadow: var(--zen-style-shadow-bottom-level-1-shadow);
+  --platform-surface-shadow: 0 0 0 1px var(--zen-color-border-neutral-pale-default, rgb(1 1 1 / 6%));
   --platform-surface-padding: var(--zen-spacing-padding-xlarge, 24px);
   --platform-surface-divider: var(--zen-color-border-neutral-pale-default, rgb(1 1 1 / 6%));
   --platform-inset-background: var(--zen-color-background-neutral-pale-default, rgb(5 5 5 / 3%));
@@ -103,7 +105,7 @@
   --official-muted: var(--zen-color-content-neutral-base, rgb(0 0 0 / 62%));
   --official-accent: var(--zen-color-background-accent-solid-default, #ff66d4);
   --platform-surface-background: var(--zen-color-background-surface-default, #fff);
-  --platform-surface-shadow: var(--zen-style-shadow-bottom-level-1-shadow);
+  --platform-surface-shadow: 0 0 0 1px var(--zen-color-border-neutral-pale-default, rgb(1 1 1 / 6%));
   --platform-surface-divider: var(--zen-color-border-neutral-pale-default, rgb(1 1 1 / 6%));
   --platform-inset-background: var(--zen-color-background-neutral-pale-default, rgb(5 5 5 / 3%));
 }
@@ -254,8 +256,9 @@
 .official-download { align-self: center; }
 
 .official-card-grid { display: grid; width: 100%; max-width: 1600px; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: var(--zen-spacing-gap-medium, 16px); margin: 0 auto; }
-.official-card { min-height: 232px; padding: var(--zen-card-padding-medium, 24px); border: 0; border-radius: var(--zen-corner-radius-2-xlarge, 24px); background: var(--official-surface); box-shadow: var(--platform-surface-shadow); text-align: left; }
-.official-card:hover { box-shadow: var(--zen-style-shadow-bottom-level-2-shadow); transform: translateY(-1px); }
+.official-card { min-height: 232px; padding: var(--zen-card-padding-medium, 24px); border: 0; border-radius: var(--zen-corner-radius-2-xlarge, 24px); background: var(--official-surface); box-shadow: 0 0 0 1px var(--zen-color-border-neutral-subtle-default, rgb(1 1 1 / 11%)); text-align: left; }
+/* A clickable Border card, as Zen Card interactive: a Subtle ring that darkens on hover, no shadow. */
+.official-card:hover { box-shadow: 0 0 0 1px var(--zen-color-border-neutral-subtle-hover, rgb(1 1 1 / 16%)); transform: translateY(-1px); }
 .official-card--foundation,
 .official-card--components,
 .official-card--patterns,

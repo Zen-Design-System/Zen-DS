@@ -15,6 +15,9 @@
 }
 /* Title and New project together on the left: the Studio's floating corner bar holds the top right. */
 .studio-projects__head { display: flex; align-items: center; gap: var(--zen-spacing-gap-medium, 16px); }
+/* Where the projects are (ProjectsFolder.tsx): one line under the grid, Change folder beside it. */
+.studio-projects__folder { display: flex; flex-wrap: wrap; align-items: center; gap: var(--zen-spacing-gap-xsmall, 8px); }
+.studio-projects__folder p { margin: 0; min-width: 0; overflow-wrap: anywhere; }
 .studio-projects__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: var(--zen-spacing-gap-medium, 16px); margin: 0; padding: 0; list-style: none; }
 .studio-projects__grid > li { display: grid; min-width: 0; }
 .studio-projects__card { position: relative; display: grid; min-width: 0; }
@@ -140,6 +143,8 @@
 .studio-project-setup__float > .zen-segmented { padding: 0; background: transparent; }
 
 .studio-project-setup__section { display: grid; min-width: 0; gap: var(--zen-spacing-gap-xsmall, 8px); }
+/* Color tab of a project with several brands: whose colours these are, a line above the sections. */
+.studio-project-setup__brand { margin: 0; }
 .studio-project-setup__section-head { display: flex; min-height: 24px; align-items: center; justify-content: space-between; gap: var(--zen-spacing-gap-xsmall, 8px); }
 .studio-project-setup__note { margin: 0; }
 .studio-project-setup__fields { display: grid; min-width: 0; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; gap: var(--zen-spacing-gap-xsmall, 8px); }

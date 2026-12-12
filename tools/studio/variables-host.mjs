@@ -47,7 +47,7 @@ const run = (cwd, script) => new Promise((resolve) => {
  * `realRoot()`: the repo root with links resolved (draft keys are relative to it). `drafts`: the server's Map of
  * drafts (file → { content, … }).
  */
-export function variablesHost({ realRoot, drafts }) {
+export function variablesHost({ realRoot, drafts, projectPageDirs = () => [] }) {
   const disk = (rel) => fs.readFileSync(path.join(realRoot(), rel), "utf8");
   const textOf = (rel) => drafts.get(rel)?.content ?? disk(rel);
   /** The collections in the build's order (scripts/token-outputs.mjs sourceFiles): the folder's files and the
@@ -149,6 +149,19 @@ export function variablesHost({ realRoot, drafts }) {
         const rel = `${pages}/${entry.name}`;
         const text = drafts.get(rel)?.content ?? fs.readFileSync(path.join(realRoot(), rel), "utf8");
         if (pattern.test(text)) found.push(`page ${entry.name.replace(/\.zen\.tsx$/, "")}`);
+      }
+    }
+    // A project's pages live in its own repo (project-repos.mjs): absolute folders, never drafted.
+    for (const dir of projectPageDirs()) {
+      let entries = [];
+      try {
+        entries = fs.readdirSync(dir, { withFileTypes: true });
+      } catch {
+        continue;
+      }
+      for (const entry of entries) {
+        if (!entry.isFile() || !entry.name.endsWith(".zen.tsx")) continue;
+        if (pattern.test(fs.readFileSync(path.join(dir, entry.name), "utf8"))) found.push(`page ${entry.name.replace(/\.zen\.tsx$/, "")}`);
       }
     }
     return found;
