@@ -34,7 +34,6 @@ How to maintain it:
   Studio commits every save there and never pushes. Projects in `.zen-studio/projects/` move there on the next start.
 - Zen Studio export: a page with several Screens and no navigation no longer declares an unused `setHistory`
   (apps that build with `noUnusedLocals` failed on it).
-
 - Usage harness: `list-item/repeated-data-only` (warn) flags a ListItem used as a single element — not mapped, not in a
   `<List>`, no other row beside it (a profile header in a Card, the only line of a sheet). ListItem is for repeated list data.
 - Docs platform: the "On this page" title starts on the same left edge as its rows (it was inset by Spacing/Padding/XSmall).
