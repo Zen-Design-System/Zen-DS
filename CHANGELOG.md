@@ -17,6 +17,8 @@ How to maintain it:
 - Zen Studio, Fill › Gradient: the gradient bar is a pill whose end stops sit inside it (0% and 100% half its height in
   from the ends), and a stop's handle draws its colour over a checkerboard, so a transparent stop no longer reads as an
   empty ring hanging off the bar.
+- Docs platform: every box (playground panels, Example cards, Installation steps, the Overviews cards, token,
+  text-style and icon cards) is Border: a Pale ring instead of a drop shadow, as Zen boxes on a white canvas.
 - Docs platform: the "On this page" title starts on the same left edge as its rows (it was inset by Spacing/Padding/XSmall).
 - Icon tooltips (IconButton, the Sidebar's collapse control, TopNavigation actions, …), React and Vue: an open tooltip
   follows its control. Enter on a focused Sidebar collapse control moved the control to the rail and renamed it, while
