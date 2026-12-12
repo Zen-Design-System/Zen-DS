@@ -21,9 +21,10 @@ export class ProjectsError extends Error {
   constructor(code, message) { super(message); this.code = code; }
 }
 
-export function projectsFolder(root, { dir = PROJECTS_DIR } = {}) {
+/** `trashDir` (relative to the root): where trash(id) moves a folder; by default `trash/projects/` beside `dir`. */
+export function projectsFolder(root, { dir = PROJECTS_DIR, trashDir = null } = {}) {
   const projectsAbs = path.join(root, dir);
-  const trashAbs = path.join(path.dirname(projectsAbs), "trash", "projects");
+  const trashAbs = trashDir ? path.join(root, trashDir) : path.join(path.dirname(projectsAbs), "trash", "projects");
 
   const checkId = (id) => {
     if (typeof id !== "string" || !PROJECT_ID.test(id)) throw new ProjectsError("invalid", `Bad project id ${JSON.stringify(id)}`);

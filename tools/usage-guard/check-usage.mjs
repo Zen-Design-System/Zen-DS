@@ -677,6 +677,24 @@ const groupedListFinding = (tag, attrs, src, start) => {
   return false;
 };
 /**
+ * list-item/repeated-data-only (the user, 2026-12-08: "List Item chỉ dùng cho dữ liệu danh sách lặp lại, không tái sử
+ * dụng cho các chủ đích dùng element đơn lẻ"): a ListItem is one row of repeated data. Reports a row that is neither
+ * mapped nor inside a List and has no other row beside it — a one-off element dressed as a row (a profile header in a
+ * Card, a lone link, a sheet's only line). A component's root row is not judged (it is the row a list maps). Message, or false.
+ */
+const ROW_TAGS = new Set(["ListItem", "ToggleListItem"]);
+const loneListItemFinding = (attrs, src, start, end) => {
+  if (inCodeSample(src, end) || opaque(attrs)) return false;
+  const { nodes } = cardTree(src);
+  const me = nodes.find((n) => n.start === start);
+  if (!me || me.parent < 0 || me.count !== 1 || me.inRepeat) return false;
+  for (let p = me.parent; p >= 0; p = nodes[p].parent) if (nodes[p].name === "List") return false;
+  const parent = nodes[me.parent], inProp = me.start < parent.body;
+  const rows = nodes.filter((n) => n.parent === me.parent && (n.start < parent.body) === inProp && (ROW_TAGS.has(n.name) || n.count !== 1))
+    .reduce((sum, n) => sum + (Number.isFinite(n.count) ? n.count : 2), 0);
+  return rows < 2 && `is a lone row outside a List${inProp ? " (in a prop of its parent)" : ""}: ListItem is for repeated list data (people, messages, files, settings) inside <List>, never a one-off element — a profile or header is a Stack of Avatar + Text, a single action a Button or Link, a summary a Card or Metric.`;
+};
+/**
  * table/titled-box (table guideline, usage rules §14; harness inventory 2026-10-24): a Table inside a Card or ListBox is
  * a widget, and the box names it: a heading above the table in the box (Heading/Subheading, a widget title) or the
  * ListBox header. A Table that is page content sits on the page under its Heading/4 (table/title-heading-4), so it is
@@ -2026,6 +2044,9 @@ export const rules = [
   { id: "list-item/switch-row", components: ["ListItem"], severity: "warn", allow: "switch-row", guideline: "docs/guidelines/list-item.md",
     summary: "A settings row that is one switch is <ToggleListItem>, not a ListItem with a Toggle in its trailing slot: a press anywhere on the row flips it and the title names the switch.",
     check: ({ attrs }) => !has(topLevel(attrs), "onClick") && !has(topLevel(attrs), "href") && !opaque(attrs) && /<(Toggle|ToggleButton)\b/.test(value(attrs, "trailing") ?? "") && "holds a switch in its trailing slot — use <ToggleListItem title caption checked onCheckedChange> so the whole row flips it and names it." },
+  { id: "list-item/repeated-data-only", components: ["ListItem"], severity: "warn", allow: "lone-list-item", guideline: "docs/guidelines/list-item.md",
+    summary: "ListItem is one row of repeated list data (people, messages, files, settings) inside a <List>, or mapped from data — never a one-off element: a profile header, a single action, a lone line in a Card or sheet is built from what it is (Stack of Avatar + Text, Button, Link, Card, Metric).",
+    check: ({ attrs, src, start, end }) => loneListItemFinding(attrs, src, start, end) },
   { id: "chip/row-gap", components: ["Stack"], severity: "error", allow: "chip-gap", guideline: "docs/guidelines/chip.md",
     summary: "Chips side by side sit Gap/XSmall (8px) apart: a Stack of Chips takes gap=\"xs\" (ChipGroup spaces its chips so already).",
     check: ({ attrs, src, start }) => rowGapFinding("Chip", attrs, src, start) },

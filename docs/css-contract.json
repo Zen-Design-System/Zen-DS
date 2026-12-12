@@ -1346,7 +1346,8 @@
         "zen-checkbox__content",
         "zen-checkbox__label",
         "zen-checkbox__mark",
-        "zen-checkbox__row"
+        "zen-checkbox__row",
+        "zen-icon"
       ],
       "attributes": {
         "data-checked": [
@@ -3098,6 +3099,9 @@
           "medium",
           "small"
         ],
+        "data-sliding": [
+          "run"
+        ],
         "data-state": [
           "focused",
           "hover"
@@ -3106,7 +3110,9 @@
       "properties": [
         "--zen-badge-bg",
         "--zen-badge-content",
-        "--zen-badge-icon"
+        "--zen-badge-icon",
+        "--zen-segmented-thumb-fill",
+        "--zen-segmented-thumb-shadow"
       ]
     },
     "Shape": {

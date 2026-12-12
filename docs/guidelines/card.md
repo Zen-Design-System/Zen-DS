@@ -15,7 +15,7 @@ A surface that groups related content about one subject — a project, a stat, a
 
 ## Use something else for
 - Page sections that are just spacing → layout, not a card.
-- A single line of content → ListItem.
+- A single line of content → Text in the layout (ListItem only for rows of repeated data inside a List).
 - Rows of comparable data → Table.
 - Messages → Inline Message.
 - Darkening one card with a mode switch (data-theme) → theme="solid" color="neutral".

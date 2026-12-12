@@ -1,5 +1,6 @@
 import { typographyStyles } from "../../tokens/typography.generated";
 import { scaleKey } from "../_shared/scale";
+import { canSlide, slideOffset, slideTiming } from "../_shared/slide";
 
 /*
  * Segmented's framework-free part (the web core, src/core): levels and their alias, sizes, what a segment draws for its
@@ -114,3 +115,48 @@ export function revealSelectedSegment(group: HTMLElement | null, shown: Element 
   else if (rect.right > box.right - inset) group.scrollLeft += (rect.right - (box.right - inset)) / scale;
   return item;
 }
+
+/** The slide each group runs now, so a quick second pick cancels the first without the first cleaning up after it. */
+const sliding = new WeakMap<HTMLElement, Animation>();
+
+/**
+ * Micro-interaction (batch B): when the selected segment changes, its thumb slides and resizes from the segment it left
+ * (Motion/Duration/Base, Ease/Standard; FLIP in `_shared/slide.ts`), and the new label takes its colour as the thumb
+ * lands. Call before revealSelectedSegment with the segment it returned last time. Every level's thumb works the same
+ * way: `data-sliding="measure"` holds the background still while the segment's own fill, shadow and ring are read; under
+ * `data-sliding="run"` they travel on its `::before` (segmented.css). Under reduced motion the thumb jumps.
+ */
+export function slideSegmentedThumb(group: HTMLElement | null, previous: Element | null): void {
+  const item = group?.querySelector<HTMLElement>('.zen-segmented__item[data-selected="true"]') ?? null;
+  if (!group || !canSlide(previous, item)) return;
+  const { duration, easing, movement } = slideTiming(item);
+  if (!(movement > 0)) return;
+  group.setAttribute("data-sliding", "measure");
+  const offset = slideOffset(previous as Element, item);
+  const style = getComputedStyle(item);
+  if (!offset || style.position === "static") { if (!sliding.has(group)) group.removeAttribute("data-sliding"); return; }
+  item.style.setProperty("--zen-segmented-thumb-fill", style.backgroundColor);
+  item.style.setProperty("--zen-segmented-thumb-shadow", style.boxShadow);
+  group.setAttribute("data-sliding", "run");
+  const width = (from: number) => `${offset.toWidth + (from - offset.toWidth) * movement}px`;
+  const animation = item.animate([
+    { transform: `translateX(${offset.dx * movement}px)`, width: width(offset.fromWidth) },
+    { transform: "none", width: width(offset.toWidth) },
+  ], { duration, easing, pseudoElement: "::before" });
+  const prior = sliding.get(group);
+  sliding.set(group, animation);
+  prior?.cancel();
+  const done = () => {
+    if (sliding.get(group) === animation) {
+      sliding.delete(group);
+      // Back to the segment's own fill with transitions still held, then release them, so nothing fades in again.
+      group.setAttribute("data-sliding", "measure");
+      void getComputedStyle(item).backgroundColor;
+      group.removeAttribute("data-sliding");
+    }
+    item.style.removeProperty("--zen-segmented-thumb-fill");
+    item.style.removeProperty("--zen-segmented-thumb-shadow");
+  };
+  animation.finished.then(done, done);
+}
+

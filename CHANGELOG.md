@@ -17,6 +17,25 @@ How to maintain it:
 - Zen Studio, Fill › Gradient: the gradient bar is a pill whose end stops sit inside it (0% and 100% half its height in
   from the ends), and a stop's handle draws its colour over a checkerboard, so a transparent stop no longer reads as an
   empty ring hanging off the bar.
+- Docs platform: every box (playground panels, Example cards, Installation steps, the Overviews cards, token,
+  text-style and icon cards) is Border: a Pale ring instead of a drop shadow, as Zen boxes on a white canvas.
+- TopNavigation, React and Vue: a scroll-linked bar with a gradient fill (blurring, glass, overlay types; Studio Play)
+  no longer shows a light line under it: the fill now spans the bar's 1px bottom rule instead of repeating its top stop there.
+- Micro-interactions, batch B (React and Vue): the Tabs Indicator bar slides and stretches from the tab it left, and the
+  Segmented thumb slides and resizes from the segment it left, every level, its shadow and focus ring included; the new
+  label takes its colour as the thumb lands. Base, Standard, no overshoot. Reduced motion: they jump, as before. No new
+  element: the selected item's own pseudo-element moves (`_shared/slide.ts`, exported through the web core).
+- Micro-interactions, batch A (React and Vue; `docs/context/micro-interactions-research-2026-12-08.md`): the Checkbox
+  check appears with a fade and a small grow, the RadioButton dot grows and fades both ways (XFast), and their fills and
+  hover halos fade (Fast). Hover and selection colours fade in Tabs, Segmented, Pagination, Tag, Stepper and Input's
+  clickable leading/trailing (the Search filter). Reduced motion keeps the fades without the grow.
+- Zen Studio: each project is its own git repo, outside Zen-DS (`~/Documents/Zen-Projects/<project>/` by default, Projects ›
+  Change folder). It holds the project's theme, its pages and a runnable Vite + `@zen-ds/react` app written from them;
+  Studio commits every save there and never pushes. Projects in `.zen-studio/projects/` move there on the next start.
+- Zen Studio export: a page with several Screens and no navigation no longer declares an unused `setHistory`
+  (apps that build with `noUnusedLocals` failed on it).
+- Usage harness: `list-item/repeated-data-only` (warn) flags a ListItem used as a single element — not mapped, not in a
+  `<List>`, no other row beside it (a profile header in a Card, the only line of a sheet). ListItem is for repeated list data.
 - Docs platform: the "On this page" title starts on the same left edge as its rows (it was inset by Spacing/Padding/XSmall).
 - Icon tooltips (IconButton, the Sidebar's collapse control, TopNavigation actions, …), React and Vue: an open tooltip
   follows its control. Enter on a focused Sidebar collapse control moved the control to the rail and renamed it, while

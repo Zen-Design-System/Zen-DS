@@ -21,12 +21,18 @@ export type Record = (event: string, ...args: unknown[]) => void;
  * tooltip on keyboard focus) sees then depends only on the scenario's own steps. After a click the pointer moves away;
  * after a hover it stays.
  */
-export type Step =
+export type Step = (
   | { click: string; nth?: number }
   | { hover: string; nth?: number }
   | { press: string }
   | { upload: string; files: string[]; nth?: number }
-  | { wait: number };
+  | { wait: number }
+) & {
+  /** `false`: the screen right after this step is not compared, because it lasts only until a timer that a loaded
+   *  runner can pass before the snapshot (a dismissed toast's row stays "closing" for TOAST_EXIT_FALLBACK_MS, 600 ms;
+   *  gate 2026-12-04: Vue's had already gone). Its events go into the next step's snapshot, which compares as usual. */
+  compare?: false;
+};
 
 /** State a scenario's screen keeps (a controlled component's parent), the same in both libraries. */
 function ReactState<T>({ initial, render }: { initial: T; render: (value: T, set: (next: T) => void) => ReactElement }) {
@@ -202,7 +208,7 @@ export async function play(scenario: Scenario, side: "react" | "vue") {
     for (const step of scenario.steps) {
       await perform(host, before, step);
       await settle();
-      snapshots.push(snapshot(host, before, events.splice(0)));
+      snapshots.push(step.compare === false ? "(not compared)" : snapshot(host, before, events.splice(0)));
     }
   } finally {
     unmount();

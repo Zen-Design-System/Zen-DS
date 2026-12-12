@@ -37,10 +37,13 @@ export class PagesError extends Error {
   constructor(code, message) { super(message); this.code = code; }
 }
 
-/** `dir`: the pages folder relative to the root (the E2E server uses its own); its trash is the sibling `trash/`. */
-export function pagesFolder(root, { validate = () => [], dir = PAGES_DIR } = {}) {
+/**
+ * `dir`: the pages folder relative to the root (the E2E server uses its own); its trash is the sibling `trash/` unless
+ * `trashDir` (relative to the root) names another (a project repo's gitignored `.trash/`, project-repos.mjs).
+ */
+export function pagesFolder(root, { validate = () => [], dir = PAGES_DIR, trashDir = null } = {}) {
   const pagesAbs = path.join(root, dir);
-  const trashAbs = path.join(path.dirname(pagesAbs), path.basename(TRASH_DIR));
+  const trashAbs = trashDir ? path.join(root, trashDir) : path.join(path.dirname(pagesAbs), path.basename(TRASH_DIR));
 
   const checkId = (id) => {
     if (typeof id !== "string" || !PAGE_ID.test(id)) throw new PagesError("invalid", `Bad page id ${JSON.stringify(id)}`);
