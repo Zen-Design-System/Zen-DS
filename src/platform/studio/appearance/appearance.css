@@ -47,12 +47,13 @@
 .studio-gradient-fill { display: grid; min-width: 0; gap: var(--zen-spacing-gap-xsmall, 8px); }
 .studio-gradient-fill__row { display: grid; min-width: 0; grid-template-columns: minmax(0, 1fr) var(--zen-button-size-xsmall, 24px); align-items: center; column-gap: var(--zen-spacing-gap-xsmall, 8px); }
 /* The bar (Figma's gradient bar): the stops left to right over a checkerboard (a transparent stop shows it), a handle
-   per stop in its colour; a press on the bar adds a stop there. */
+   per stop in its colour; a press on the bar adds a stop there. A pill: 0% and 100% sit half its height in from the ends
+   (--studio-stop-inset, GradientFillRow stopLeft), so an end handle stays inside, concentric with the rounded end. */
 .studio-gradient-fill__bar {
+  --studio-stop-inset: calc(var(--zen-button-size-xsmall, 24px) / 2);
   position: relative;
   height: var(--zen-button-size-xsmall, 24px);
-  margin-inline: calc(var(--zen-element-size-popular-small, 16px) / 2);
-  border-radius: var(--zen-corner-radius-xsmall, 4px);
+  border-radius: var(--zen-corner-radius-rounded, 1000px);
   background: repeating-conic-gradient(var(--zen-color-background-neutral-subtle-default) 0 25%, var(--zen-color-background-surface-default) 0 50%) 0 0 / var(--zen-spacing-gap-xsmall, 8px) var(--zen-spacing-gap-xsmall, 8px);
   box-shadow: inset 0 0 0 1px var(--zen-color-border-neutral-pale-default);
   cursor: copy;
@@ -61,6 +62,7 @@
 .studio-gradient-fill__bar[data-disabled] { cursor: default; }
 .studio-gradient-fill__preview { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; }
 /* A handle: the stop's colour (currentColor) in a white ring, as Figma's stop; the selected one ringed in Accent. */
+/* zen-allow-tinted-shadow: a thumb (Slide-Dot's shadow); its checkerboard only shows a stop's transparency under the colour, not a tinted surface */
 .studio-gradient-fill__handle {
   position: absolute;
   top: 50%;
@@ -69,7 +71,8 @@
   box-sizing: border-box;
   border: 2px solid var(--zen-color-background-white-solid-default, #fff);
   border-radius: var(--zen-corner-radius-rounded, 1000px);
-  background: currentColor;
+  /* The stop's colour over the bar's checkerboard: a transparent stop shows the checks, never an empty ring. */
+  background: linear-gradient(currentColor, currentColor), repeating-conic-gradient(var(--zen-color-background-neutral-subtle-default) 0 25%, var(--zen-color-background-surface-default) 0 50%) 0 0 / var(--zen-spacing-gap-2-xsmall, 4px) var(--zen-spacing-gap-2-xsmall, 4px);
   /* zen-allow-raw-shadow: Slide-Dot's thumb shadow (the ColorPicker handle's), 0 0 4 in Color/Shadow/Neutral/Strong. */
   box-shadow: 0 0 4px var(--zen-color-shadow-neutral-strong);
   transform: translate(-50%, -50%);
