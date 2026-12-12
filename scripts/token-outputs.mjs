@@ -2,6 +2,7 @@
 // files come in through `readSource`, so scripts/build-tokens.mjs (from disk) and the Zen Studio dev server (with the
 // Variables window's drafts, docs/research/studio-figma-native-parity-2026-10-17.md §10) build the same CSS.
 import { HIGH_CONTRAST_MODE, HIGH_CONTRAST_ROLES, highContrastValues, neutralRampsOf } from "./high-contrast.mjs";
+import { SOURCE_FILES, isCreatedSlug, sourceFiles } from "./token-sources.mjs";
 
 /** The collections whose modes are a ZenProvider axis (each a data-* attribute, modeSelector below), by axis name. */
 export const MODE_AXES = {
@@ -15,33 +16,9 @@ export const MODE_AXES = {
   "typography-configuration": "typography",
 };
 
-/** The 11 Figma JSON exports in tokens/source/figma and the slug each is built under. */
-export const SOURCE_FILES = [
-  ["global-colors.json", "global-colors"],
-  ["global-dimensions.json", "global-dimensions"],
-  ["base-colors-project.json", "base-colors-project"],
-  ["mode-colors-semantic.json", "mode-colors-semantic"],
-  ["component-theme.json", "component-colors-theme"],
-  ["component-size.json", "component-size"],
-  ["spacing.json", "spacing"],
-  ["corner-radius.json", "corner-radius"],
-  ["emphasis-level.json", "emphasis-level"],
-  ["breakpoint-grids.json", "breakpoint-grids"],
-  ["typography-configuration.json", "typography-configuration"],
-];
-
-/**
- * The collections of a tokens/source/figma listing (file names) and their slugs: the 11 Figma exports first, in their
- * order, then the collections made in Zen Studio (Studio Variables, user 2026-10-23: "chỉ một mode (:root)"), by file
- * name, each under its file name.
- */
-export function sourceFiles(names) {
-  const known = new Set(SOURCE_FILES.map(([file]) => file));
-  const created = [...new Set(names)].filter((name) => /^[a-z0-9-]+\.json$/.test(name) && !known.has(name)).sort();
-  return [...SOURCE_FILES, ...created.map((file) => [file, file.replace(/\.json$/, "")])];
-}
-/** A collection made in Zen Studio (not one of the 11 Figma exports): one mode, declared on :root. */
-export const isCreatedSlug = (slug) => !SOURCE_FILES.some(([, known]) => known === slug);
+// The source files and their order live beside this build (token-sources.mjs, no Node imports: the Studio reads the
+// same files in a browser).
+export { SOURCE_FILES, isCreatedSlug, sourceFiles };
 
 /** The docs' manifest entries (tokens/source/figma.collections.json) of the collections made in Zen Studio. */
 const MADE_IN = "Zen Studio";

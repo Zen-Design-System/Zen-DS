@@ -23,7 +23,10 @@ import { EditVariable } from "./EditVariable";
 import "./variables.css";
 import { useActiveProject } from "../project/activeProject";
 import { openProjectSetup } from "../project/ProjectSetup";
-import { PROJECT_COLLECTION, withProjectMode } from "../project/projectVariables";
+import { PROJECT_COLLECTION, brandOfMode, withProjectMode } from "../project/projectVariables";
+import { addBrand, deleteBrand, renameBrand, showBrand } from "../project/projectBrands";
+import { isShared } from "../project/projectStore";
+import { projectBrand } from "../../../../tools/studio/project-theme.mjs";
 
 /*
  * Figma's Local variables window on the Zen tokens (research docs/research/studio-figma-native-parity-2026-10-17.md §10;
@@ -43,6 +46,8 @@ const TYPE_ICON: Readonly<Record<VariableType, IconName>> = { COLOR: "icon-palet
 const DERIVED_MODE = "Zen-High-Contrast";
 /** Inside a project, Base Colors (Project) is its theme: Project settings changes it. */
 const PROJECT_LOCKED = "This project's colors change in Project settings";
+/** Without the Studio server (the GitHub Pages trial) the window reads the built token files: Zen's stay as shipped. */
+const READ_ONLY = "Zen's variables are read-only here: edit them in Zen Studio on your computer";
 
 type Editing = { name: string; mode: string; rect: DOMRect; tab: "custom" | "variables" };
 type Focus = { row: number; col: number };
@@ -190,6 +195,8 @@ function VariablesPanel() {
   const [collections, setCollections] = useState<VariableCollection[] | null>(null);
   const [figma, setFigma] = useState<VariablesFigma>({ changes: 0, since: null });
   const [error, setError] = useState<string | null>(null);
+  // Read from the built token files (no Studio server): Zen's variables stay as shipped, a project's brands still change.
+  const [readOnly, setReadOnly] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [file, setFile] = useState<string | null>(null);
   const [group, setGroup] = useState("");
@@ -219,6 +226,7 @@ function VariablesPanel() {
     const reply = await readVariables();
     if (!reply.ok) { setError(reply.error); return; }
     setError(null);
+    setReadOnly(Boolean(reply.bundled));
     setCollections(reply.collections);
     setFigma(reply.figma);
   }, []);
@@ -251,8 +259,12 @@ function VariablesPanel() {
   const shownCollections = useMemo(() => withProjectMode(collections, project) as VariableCollection[] | null, [collections, project]);
   const index = useMemo(() => indexOf(shownCollections ?? []), [shownCollections]);
   const collection = shownCollections?.find((each) => each.file === file) ?? shownCollections?.find((each) => each.name === "Mode Colors (Semantic)") ?? shownCollections?.[0] ?? null;
-  const projectMode = project && collection?.name === PROJECT_COLLECTION ? collection.modes[0] : null;
-  const editableRows = editable && !projectMode;
+  // Inside a project its brands are Base Colors (Project)'s modes (user 2026-12-08): their columns are the project's,
+  // changed through its store; the rows stay the Zen collection's.
+  const projectCollection = Boolean(project && collection?.name === PROJECT_COLLECTION);
+  const ownsProject = Boolean(project && editable && !isShared(project.id));
+  const shownBrand = project ? projectBrand(project.id, project.brand) : null;
+  const editableRows = editable && !projectCollection && !readOnly;
   const groups = useMemo(() => (collection ? groupsOf(collection) : []), [collection]);
   const rows: Row[] = useMemo(() => (collection ? rowsOf(collection, { group, query, type }) : []), [collection, group, query, type]);
   const modes = collection?.modes ?? [];
@@ -263,7 +275,8 @@ function VariablesPanel() {
 
   const run = useCallback(async (ops: VariableOp[], label: string) => {
     if (!collection) return false;
-    if (projectMode) { say(PROJECT_LOCKED); return false; }
+    if (projectCollection) { say(PROJECT_LOCKED); return false; }
+    if (readOnly) { say(READ_ONLY); return false; }
     if (!editable) { say("View only"); return false; }
     const response = await applyVariableEdit({ file: collection.file, ops }, label);
     if (!response.ok) { say(response.error); return false; }
@@ -275,7 +288,7 @@ function VariablesPanel() {
     } catch { /* the read below brings it */ }
     void load();
     return true;
-  }, [collection, editable, load, projectMode]);
+  }, [collection, editable, load, projectCollection, readOnly]);
 
   // Rows on screen (virtual list): those in the scrolled window and a few around it.
   const first = Math.max(0, Math.floor(scroll.top / ROW_HEIGHT) - OVERSCAN);
@@ -309,8 +322,9 @@ function VariablesPanel() {
     if (!entry || entry.kind !== "variable" || col < 1) return;
     const mode = modes[col - 1];
     if (collection?.name === "Global Colors" && mode === DERIVED_MODE) { say(`${DERIVED_MODE} follows the Zen values (the high-contrast algorithm): change the Zen value`); return; }
-    // The project's column is its theme's output: Project settings changes it (Primary, Neutral, status colours).
-    if (project && mode === projectMode) { openProjectSetup({ kind: "edit", id: project.id }); return; }
+    // A brand's column is its theme's output: Project settings changes it (Primary, Neutral, status colours).
+    if (project && projectCollection) { openProjectSetup({ kind: "edit", id: project.id, brand: brandOfMode(project, mode)?.key ?? null }); return; }
+    if (readOnly) { say(READ_ONLY); return; }
     if (!editable) { say("View only"); return; }
     const cell = gridRef.current?.querySelector<HTMLElement>(`[data-cell="${row}:${col}"]`);
     if (!cell) return;
@@ -440,7 +454,7 @@ function VariablesPanel() {
     if (row?.kind !== "variable") return;
     if (event.key === "Enter" || event.key === "F2") {
       event.preventDefault();
-      if (focus.col === 0) { if (projectMode) say(PROJECT_LOCKED); else setRenaming({ name: row.variable.name, text: shortName(row.variable.name) }); }
+      if (focus.col === 0) { if (projectCollection) say(PROJECT_LOCKED); else if (!editableRows) say(readOnly ? READ_ONLY : "View only"); else setRenaming({ name: row.variable.name, text: shortName(row.variable.name) }); }
       else startEdit(focus.row, focus.col);
     } else if ((event.key === "Delete" || event.key === "Backspace") && focus.col === 0) {
       event.preventDefault();
@@ -457,7 +471,7 @@ function VariablesPanel() {
   const detailed = details ? index.get(details.name)?.variable ?? null : null;
   // Modes (v2, user 2026-10-23): a ZenProvider axis's collection adds, renames, duplicates and deletes its modes; Global
   // Colors' high contrast, a project's theme column and the single-mode collections keep theirs.
-  const modesEditable = Boolean(collection && editableRows && MODE_COLLECTIONS.has(collection.name));
+  const modesEditable = Boolean(collection && ((editableRows && MODE_COLLECTIONS.has(collection.name)) || (projectCollection && ownsProject)));
   // Figma names a new column in place: once the collection shows it, its header opens for typing.
   const modesBeforeAdd = useRef<Set<string> | null>(null);
   useEffect(() => {
@@ -467,9 +481,21 @@ function VariablesPanel() {
     modesBeforeAdd.current = null;
     setRenamingMode({ mode: added, text: added });
   }, [modes]);
+  /** A project's brand change (its store, not a token file): the error said as an edit's is. */
+  const brandEdit = async (change: () => Promise<unknown>) => {
+    try {
+      await change();
+      return true;
+    } catch (error) {
+      say(error instanceof Error ? error.message : String(error));
+      return false;
+    }
+  };
   const addMode = async (from?: string) => {
     modesBeforeAdd.current = new Set(modes);
-    const done = await run([{ op: "addMode", ...(from ? { from } : {}) }], from ? `Duplicate mode ${from}` : "Add mode");
+    const done = project && projectCollection
+      ? await brandEdit(() => addBrand(project, from === undefined ? undefined : brandOfMode(project, from)?.key ?? null))
+      : await run([{ op: "addMode", ...(from ? { from } : {}) }], from ? `Duplicate mode ${from}` : "Add mode");
     if (!done) modesBeforeAdd.current = null;
   };
   const commitModeRename = async () => {
@@ -478,14 +504,23 @@ function VariablesPanel() {
     setRenamingMode(null);
     const to = text.trim();
     if (!to || to === mode) return;
+    if (project && projectCollection) { const brand = brandOfMode(project, mode); if (brand) await brandEdit(() => renameBrand(project, brand.key, to)); return; }
     await run([{ op: "renameMode", mode, to }], `Rename mode ${mode} → ${to}`);
   };
-  const modeMenu = (mode: string): MenuEntry[] => [
-    { id: "rename-mode", label: "Rename mode", onSelect: () => setRenamingMode({ mode, text: mode }) },
-    { id: "duplicate-mode", label: "Duplicate mode", onSelect: () => { void addMode(mode); } },
-    { type: "separator", id: "mode-separator" },
-    { id: "delete-mode", label: "Delete mode", danger: true, disabled: modes.length < 2, onSelect: () => { void run([{ op: "deleteMode", mode }], `Delete mode ${mode}`); } },
-  ];
+  const modeMenu = (mode: string): MenuEntry[] => {
+    const brand = project && projectCollection ? brandOfMode(project, mode) : null;
+    return [
+      // A brand's own action first: the one the project's pages show (General › Brand in Project settings too).
+      ...(project && brand ? [{ id: "show-brand", label: "Show on the project's pages", disabled: brand.brand === shownBrand, onSelect: () => { void brandEdit(() => showBrand(project, brand.key)); } }, { type: "separator" as const, id: "brand-separator" }] : []),
+      { id: "rename-mode", label: "Rename mode", onSelect: () => setRenamingMode({ mode, text: mode }) },
+      { id: "duplicate-mode", label: "Duplicate mode", onSelect: () => { void addMode(mode); } },
+      { type: "separator", id: "mode-separator" },
+      project && brand
+        // The theme's brand is the project's own: it stays (Delete takes one of the others).
+        ? { id: "delete-mode", label: "Delete mode", danger: true, disabled: brand.key === null, onSelect: () => { if (brand.key) void brandEdit(() => deleteBrand(project, brand.key!)); } }
+        : { id: "delete-mode", label: "Delete mode", danger: true, disabled: modes.length < 2, onSelect: () => { void run([{ op: "deleteMode", mode }], `Delete mode ${mode}`); } },
+    ];
+  };
   const rowMenu = (variable: Variable): MenuEntry[] => [
     { id: "edit", label: "Edit variable", onSelect: () => openDetails(variable) },
     { id: "rename", label: "Rename", shortcut: "Enter", disabled: !editableRows, onSelect: () => setRenaming({ name: variable.name, text: shortName(variable.name) }) },
@@ -532,7 +567,7 @@ function VariablesPanel() {
           <div className="studio-vars__row studio-vars__row--head" role="row" aria-rowindex={1}>
             <div className={`studio-vars__cell studio-vars__cell--name ${typographyStyles["Body/Small/Medium"]}`} role="columnheader">Name</div>
             {modes.map((mode) => (
-              <div key={mode} className={`studio-vars__cell studio-vars__mode ${typographyStyles["Body/Small/Medium"]}`} role="columnheader" title={collection.name === "Global Colors" && mode === DERIVED_MODE ? "Follows the Zen values (the high-contrast algorithm)" : mode === projectMode ? "This project's theme — change it in Project settings" : undefined}
+              <div key={mode} className={`studio-vars__cell studio-vars__mode ${typographyStyles["Body/Small/Medium"]}`} role="columnheader" title={collection.name === "Global Colors" && mode === DERIVED_MODE ? "Follows the Zen values (the high-contrast algorithm)" : projectCollection ? `${project && brandOfMode(project, mode)?.brand === shownBrand ? "The brand the project's pages show" : "A brand of this project"} — its colors change in Project settings` : undefined}
                 onDoubleClick={() => { if (modesEditable) setRenamingMode({ mode, text: mode }); }}>
                 {renamingMode?.mode === mode ? (
                   <InputField
@@ -548,7 +583,13 @@ function VariablesPanel() {
                       else if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); setRenamingMode(null); }
                     }}
                   />
-                ) : <span className="studio-vars__mode-name">{mode}</span>}
+                ) : (
+                  <span className="studio-vars__mode-name">
+                    {/* The brand the project's pages show, when it has several (Show on the project's pages). */}
+                    {project && projectCollection && modes.length > 1 && brandOfMode(project, mode)?.brand === shownBrand ? <Icon name="icon-check-line" size={16} title="Shown on the project's pages" /> : null}
+                    {mode}
+                  </span>
+                )}
                 {modesEditable && renamingMode?.mode !== mode ? (
                   <Menu aria-label={`${mode} mode actions`} align="end" items={modeMenu(mode)} trigger={<IconButton icon="icon-dots-horizontal-line" appearance="flat" size="xs" aria-label={`${mode} mode actions`} tooltip="Mode actions" className="studio-vars__mode-menu" />} />
                 ) : null}
@@ -612,7 +653,7 @@ function VariablesPanel() {
                   </div>
                   {modes.map((mode, modeIndex) => {
                     const col = modeIndex + 1;
-                    const derived = (collection.name === "Global Colors" && mode === DERIVED_MODE) || mode === projectMode;
+                    const derived = (collection.name === "Global Colors" && mode === DERIVED_MODE) || projectCollection;
                     return (
                       <div
                         key={mode}
@@ -702,7 +743,7 @@ function VariablesPanel() {
           items={(["COLOR", "FLOAT", "STRING", "BOOLEAN"] as const).map((each) => ({ id: each, label: TYPE_LABEL[each], icon: TYPE_ICON[each], onSelect: () => { void create(each); } }))}
           trigger={<Button level="primary" appearance="flat" size="sm" startIcon="icon-plus-line" disabled={!editableRows || !collection}>Create variable</Button>}
         />
-        <span className="studio-vars__status" role="status">{notice ?? (drafted.length ? `${drafted.map((each) => each.name).join(", ")}: not saved` : figma.changes ? `${figma.changes} saved ${figma.changes === 1 ? "change" : "changes"} not in Figma yet` : "")}</span>
+        <span className="studio-vars__status" role="status">{notice ?? (readOnly && !projectCollection ? READ_ONLY : drafted.length ? `${drafted.map((each) => each.name).join(", ")}: not saved` : figma.changes ? `${figma.changes} saved ${figma.changes === 1 ? "change" : "changes"} not in Figma yet` : "")}</span>
         {drafted.length ? <Button level="primary" size="sm" disabled={!editable} onClick={() => { void saveDrafts(drafted.map((each) => each.file)).then(() => load()); }}>Save · build tokens</Button> : null}
         {!drafted.length && figma.changes ? (
           copied

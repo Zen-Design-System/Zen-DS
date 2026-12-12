@@ -2,7 +2,7 @@ import { useEffect, useSyncExternalStore } from "react";
 import { authorized } from "../api";
 import { assetUrl, loadUploads, onUploadsChange } from "../builder/assets/uploads";
 import { run, SETTINGS } from "../builder/store/pageStore";
-import { normalizeProject, projectIdFor, projectThemeCss, type Project, type ProjectLibraries, type ProjectLocale, type ProjectTheme } from "../../../../tools/studio/project-theme.mjs";
+import { normalizeProject, projectCss, projectIdFor, projectThemeCss, type Project, type ProjectLibraries, type ProjectLocale, type ProjectTheme } from "../../../../tools/studio/project-theme.mjs";
 import { pullFonts, pushFonts } from "./projectFonts";
 
 /*
@@ -52,7 +52,7 @@ function syncStyles() {
   const sheets = projects.map((project) => {
     const cached = cssCache.get(project.id);
     if (cached && cached.at === project.updatedAt) return cached.css;
-    const next = projectThemeCss(project.id, project.theme, { name: project.name, fontUrl });
+    const next = projectCss(project, { fontUrl });
     cssCache.set(project.id, { at: project.updatedAt, css: next });
     return next;
   });
@@ -204,7 +204,9 @@ export async function adoptProject(raw: unknown): Promise<Project | null> {
 }
 
 /** Saves a project's new name, theme or language (Project settings), or its libraries (the Libraries dialog). */
-export async function updateProject(id: string, change: { name?: string; theme?: ProjectTheme; libraries?: ProjectLibraries; locale?: ProjectLocale }): Promise<Project> {
+/** A project's settings, its brands included (`brand: undefined` shows the theme's brand again). */
+export type ProjectChange = Partial<Pick<Project, "name" | "theme" | "libraries" | "locale" | "brands" | "brandName" | "brand">>;
+export async function updateProject(id: string, change: ProjectChange): Promise<Project> {
   await load();
   if (isShared(id)) throw new Error("Only the project's owner changes its settings");
   const current = projects.find((project) => project.id === id);

@@ -86,7 +86,7 @@ function ProjectCard({ project, pages }: { project: Project | null; pages: numbe
     <Card theme="border" spacing="sm" className="studio-projects__card">
       {/* zen-allow-mode-override: the thumbnail keeps the Studio chrome's own mode (chromeTheme); it re-declares it so the
           project's brand colours resolve in that scope, without switching Light/Dark. */}
-      <ZenProvider className="studio-projects__thumb" brand={(project ? projectBrand(project.id) : "zen") as ZenBrand} theme={chromeTheme}
+      <ZenProvider className="studio-projects__thumb" brand={(project ? projectBrand(project.id, project.brand) : "zen") as ZenBrand} theme={chromeTheme}
         componentTheme={modes?.componentTheme ?? "neutral-s1"} radius={modes?.radius ?? "rounded"} density="compact" typography="dashboard" contrast="standard" breakpoint="desktop" portal={false} syncDocument={false} inert aria-hidden="true">
         <ol className="studio-projects__swatches">
           {Array.from({ length: 12 }, (_, index) => <li key={index} style={{ background: `var(--zen-${chromeTheme}-brand-${index + 1})` }} />)}
@@ -163,7 +163,7 @@ export function ProjectsList({ onNewPage }: { onNewPage: () => void }) {
         {[null, ...projects].map((project, index) => (
           <li key={project?.id ?? DRAFTS} className="studio-pages__item">
             <button type="button" className="studio-pages__row" tabIndex={index === 0 ? 0 : -1} onClick={() => openProjectHome(project?.id ?? DRAFTS)}>
-              {project ? <span className="studio-project-bar__dot" data-brand={projectBrand(project.id)} data-theme="light" aria-hidden="true" /> : <Icon name="icon-file-code-line" size="sm" decorative />}
+              {project ? <span className="studio-project-bar__dot" data-brand={projectBrand(project.id, project.brand)} data-theme="light" aria-hidden="true" /> : <Icon name="icon-file-code-line" size="sm" decorative />}
               <Text as="span" textStyle="Body/Small/Medium" className="studio-pages__name" truncate>{project?.name ?? "Drafts"}</Text>
             </button>
           </li>

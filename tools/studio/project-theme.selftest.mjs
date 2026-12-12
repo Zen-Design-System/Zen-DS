@@ -226,4 +226,32 @@ ok(() => assert.equal(chartFollowsPrimary({ ...defaultProjectTheme(), chart: [{ 
   ok(() => assert.match(css, /--zen-typography-letter-spacing-heading-1: -1px;/), "CSS: a step's own");
 }
 
+// Brands (user 2026-12-08: "cho phép đổi mode thêm brand cho dự án"): more Base Colors (Project) modes per project.
+{
+  const { brandKeyFor, brandTheme, freeBrandName, projectBrand, projectBrands, projectCss } = await import("./project-theme.mjs");
+  const base = { id: "acme", name: "Acme", theme: { primary: { ramp: "Indigo" } } };
+  const one = normalizeProject(base).project;
+  ok(() => assert.deepEqual(["brands", "brand", "brandName"].filter((field) => field in one), []), "a one-brand project.json stays as it was");
+  ok(() => assert.deepEqual(projectBrands(one), [{ key: null, name: "Acme", brand: "p-acme" }]), "its theme's brand, named after it");
+  const two = normalizeProject({ ...base, brandName: "Acme Blue", brand: "b2", brands: [{ key: "b2", name: "Acme Red", colors: { primary: { hex: "#E5484D" }, typo: 1 } }] });
+  ok(() => assert.deepEqual(two.errors, []), "a second brand reads clean");
+  ok(() => assert.deepEqual(projectBrands(two.project).map((each) => [each.key, each.name, each.brand]), [[null, "Acme Blue", "p-acme"], ["b2", "Acme Red", "p-acme--b2"]]), "the brands, the theme's first");
+  ok(() => assert.deepEqual(Object.keys(two.project.brands[0].colors), ["primary", "neutral", "status", "chart"]), "a brand keeps colours only");
+  ok(() => assert.deepEqual(brandTheme(two.project, "b2").primary, { hex: "#E5484D" }), "its theme: its Primary");
+  ok(() => assert.deepEqual(brandTheme(two.project, "b2").type, two.project.theme.type), "the project's fonts");
+  ok(() => assert.deepEqual(brandTheme(two.project, null).primary, { ramp: "Indigo" }), "the theme's brand: the theme");
+  ok(() => assert.equal(projectBrand("acme", "b2"), "p-acme--b2"), "a brand's data-brand");
+  ok(() => assert.equal(brandKeyFor(two.project), "b3"), "the next key");
+  ok(() => assert.equal(freeBrandName(two.project, "Acme Red"), "Acme Red 2"), "a name another brand has, numbered");
+  ok(() => assert.equal(freeBrandName(two.project, "Acme Red", "b2"), "Acme Red"), "its own name stays free to itself");
+  const css = projectCss(two.project);
+  ok(() => assert.match(css, /\[data-brand="p-acme"\],/), "CSS: the theme's mode");
+  ok(() => assert.match(css, /\[data-brand="p-acme--b2"\],\n\[data-brand="p-acme--b2"\] \[data-contrast\]/), "CSS: the brand's mode");
+  ok(() => assert.equal((css.match(/@import/g) ?? []).length, (projectThemeCss("acme", two.project.theme).match(/@import/g) ?? []).length), "the fonts declared once");
+  const bad = normalizeProject({ ...base, brand: "nope", brands: [{ key: "B 2", name: "x" }, { key: "b2", name: "" }, { key: "b3", name: "Acme" }, { key: "b4", name: "Acme" }] });
+  ok(() => assert.deepEqual(bad.project.brands.map((each) => [each.key, each.name]), [["b3", "Acme 2"], ["b4", "Acme 3"]]), "bad keys and empty names go; repeated names are numbered");
+  ok(() => assert.equal("brand" in bad.project, false), "an unknown shown brand goes");
+  ok(() => assert.equal(bad.errors.length, 5), "each named");
+}
+
 console.log(`project-theme selftest: ${checks} checks passed`);

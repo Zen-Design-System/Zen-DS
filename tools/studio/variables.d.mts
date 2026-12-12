@@ -51,7 +51,7 @@ export class VariableEditError extends Error {
 }
 export function cssNameOf(name: string): string;
 export function aliasOf(value: unknown): string | null;
-export function readCollection(text: string): { name: string; modes: string[]; tokens: VariableToken[] };
+export function readCollection(text: string): { name: string; modes: string[]; tokens: VariableToken[]; body: { layer?: "primitive" | "semantic" | "component" | "layout"; purpose?: string; [field: string]: unknown } };
 export function normalizeColor(value: unknown): string | null;
 export function resolveValue(variables: Map<string, VariableEntry>, name: string, mode: string, seen?: Set<string>): VariableValue | null;
 export function typeWord(type: string): string;

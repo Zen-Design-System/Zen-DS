@@ -226,6 +226,46 @@ async function libraryPage(ctx) {
   await until(async () => (await page.locator(".studio-world").getAttribute("data-brand")) === `p-${LIBRARY_PROJECT}`, { timeout: 10_000, message: "the page draws in its project's theme" });
   return { page, id: libraryMade };
 }
+
+/* ── A project's brands (user 2026-12-08: project-theme.mjs brands, Variables › Base Colors (Project)) ──────────────── */
+
+const BRANDS_PROJECT = "e2e-brands";
+const brandsProjectFile = (ctx) => path.join(ctx.root, path.dirname(pagesDirOf(ctx.server.port)), "projects", BRANDS_PROJECT, "project.json");
+const brandsPageText = (title) => [
+  `// @zen-page ${JSON.stringify({ format: 1, title, project: BRANDS_PROJECT })}`,
+  'import { Board, Screen } from "@zen-ds/react/builder";',
+  'import { Button, Stack } from "@zen-ds/react";',
+  "",
+  "export const mock = {};",
+  "",
+  "export default function Page() {",
+  "  return (",
+  "    <Board>",
+  `      <Screen id="screen-1" title=${JSON.stringify(title)} device="phone">`,
+  '        <Stack padding="lg"><Button level="primary">Book now</Button></Stack>',
+  "      </Screen>",
+  "    </Board>",
+  "  );",
+  "}",
+  "",
+].join("\n");
+/** The project "E2E Brands" (Indigo Primary, `brands` besides its own) written fresh to the server's folder, and its
+ *  page open in it: the canvas draws the project's brand. */
+async function brandsPage(ctx, brands) {
+  const { page } = await ctx.studio();
+  fs.mkdirSync(path.dirname(brandsProjectFile(ctx)), { recursive: true });
+  fs.writeFileSync(brandsProjectFile(ctx), JSON.stringify({ format: 1, id: BRANDS_PROJECT, name: "E2E Brands", createdAt: Date.now(), updatedAt: Date.now(), theme: { primary: { ramp: "Indigo" } }, ...(brands ? { brands } : {}) }));
+  const id = `${BRANDS_PROJECT}-page`;
+  fs.writeFileSync(path.join(ctx.root, pagesDirOf(ctx.server.port), `${id}.zen.tsx`), brandsPageText("E2E Brands page"));
+  await mineOption(page, /^Sync with the folder/);
+  await until(async () => /"project":"e2e-brands"/.test((await pageText(page, id)) ?? ""), { timeout: 15_000, message: "the project's page in the browser" });
+  // Opened again: the project store reads the folder as the Studio starts (the folder wins over the browser's copy).
+  await page.goto(`${ctx.server.url}/studio.html?page=${encodeURIComponent(`local:${id}`)}`, { waitUntil: "domcontentloaded" });
+  await page.locator('[data-studio-frame^="screen:"]').first().waitFor({ state: "attached", timeout: 20_000 });
+  await until(async () => (await page.locator(".studio-world").getAttribute("data-brand")) === `p-${BRANDS_PROJECT}`, { timeout: 10_000, message: "the page draws in its project's brand" });
+  return { page, id };
+}
+
 /** Assets' book button (⌥⌘O is Outline stroke while a layer is selected), the switch `name` set to `on`, Done; then
  *  project.json says so. */
 async function setLibrary(ctx, page, name, key, on) {
@@ -5314,6 +5354,61 @@ id: "FW-152", feature: "A Button's layer menu has no Flip: only frames and shape
         await written(page, id, /<Screen [^>]*modes=/, "⌘Z: no Screen modes", true);
         return "Screen › Apply variable mode › Comfortable → modes on the Screen · data-density=comfortable · ⌘Z";
       });
+    },
+  },
+  {
+    id: "FW-318", feature: "A project's brands (user 2026-12-08: \"cho phép đổi mode thêm brand cho dự án\"): in Variables › Base Colors (Project), Add mode adds a brand named in place (project.json brands), its ⋯ Show on the project's pages makes the canvas draw it (data-brand p-<id>--b2), Delete mode takes it away and the canvas goes back", wp: "user 2026-12-08", timeout: 90_000,
+    async run(ctx) {
+      const { page } = await brandsPage(ctx);
+      await page.locator(".studio-viewport").focus();
+      await page.keyboard.press("Escape");
+      await page.keyboard.press("Escape");
+      await page.locator("#studio-right").getByRole("button", { name: "Local variables" }).click();
+      const win = page.locator('[data-e2e="variables"]');
+      await win.waitFor({ timeout: 10_000 });
+      await win.locator(".studio-vars__head").getByRole("button").first().click();
+      await page.getByRole("menuitem", { name: /^Base Colors \(Project\)/ }).click();
+      const heads = () => win.locator(".studio-vars__mode").allInnerTexts().then((texts) => texts.map((text) => text.trim()));
+      await until(async () => JSON.stringify(await heads()) === JSON.stringify(["E2E Brands"]), { message: "one column: the project's brand" });
+      await win.getByRole("button", { name: "Add mode" }).click();
+      const naming = win.getByRole("textbox", { name: /^Rename mode/ });
+      await naming.waitFor({ timeout: 8000 });
+      await naming.fill("Sunset");
+      await naming.press("Enter");
+      const saved = () => JSON.parse(fs.readFileSync(brandsProjectFile(ctx), "utf8"));
+      await until(async () => saved().brands?.[0]?.name === "Sunset", { timeout: 8000, message: "project.json: the brand Sunset" });
+      await until(async () => JSON.stringify(await heads()) === JSON.stringify(["E2E Brands", "Sunset"]), { message: "two columns" });
+      await win.getByRole("button", { name: "Sunset mode actions" }).click();
+      await page.getByRole("menuitem", { name: "Show on the project's pages" }).click();
+      await until(async () => saved().brand === "b2", { message: "project.json: brand b2" });
+      await until(async () => (await page.locator(".studio-world").getAttribute("data-brand")) === `p-${BRANDS_PROJECT}--b2`, { message: "the canvas draws Sunset" });
+      await win.getByRole("button", { name: "Sunset mode actions" }).click();
+      await page.getByRole("menuitem", { name: "Delete mode" }).click();
+      await until(async () => !saved().brands && !saved().brand, { message: "project.json: no brands" });
+      await until(async () => (await page.locator(".studio-world").getAttribute("data-brand")) === `p-${BRANDS_PROJECT}`, { message: "the canvas draws the project's brand again" });
+      return "Add mode → Sunset (b2) · Show on the project's pages → data-brand p-e2e-brands--b2 · Delete mode → p-e2e-brands";
+    },
+  },
+  {
+    id: "FW-319", feature: "A Screen shows another brand of its project (Screen section › Apply variable mode › Base Colors (Project), user 2026-12-08): modes={{ brand: \"p-<id>--b2\" }} in the page, the Screen takes data-brand and the canvas's data-theme, and its Accent is the brand's Primary; Auto takes it back", wp: "user 2026-12-08", timeout: 90_000,
+    async run(ctx) {
+      const { page, id } = await brandsPage(ctx, [{ key: "b2", name: "Sunset", colors: { primary: { hex: "#E5484D" } } }]);
+      const screen = page.locator('[data-screen="screen-1"]').first();
+      const accent = () => screen.evaluate((element) => getComputedStyle(element).getPropertyValue("--zen-color-background-accent-solid-default").trim().toUpperCase());
+      const before = await accent();
+      await selectFrameRow(page, "screen:screen-1");
+      const section = right(page).locator(".studio-inspector__section").filter({ has: page.locator("h3", { hasText: /^Screen$/ }) }).first();
+      await section.getByRole("button", { name: "Apply variable mode" }).click();
+      await page.getByRole("option", { name: "Sunset", exact: true }).first().click();
+      await written(page, id, new RegExp(`<Screen [^>]*modes=\\{\\{ brand: "p-${BRANDS_PROJECT}--b2" \\}\\}`), "the Screen's brand written");
+      await until(async () => (await screen.getAttribute("data-brand")) === `p-${BRANDS_PROJECT}--b2` && (await screen.getAttribute("data-theme")) === (await page.locator(".studio-world").getAttribute("data-theme")), { message: "the Screen: Sunset, in the canvas's theme" });
+      await until(async () => (await accent()) === "#E5484D", { message: `its Accent is Sunset's Primary (was ${before})` });
+      await section.getByRole("button", { name: "Apply variable mode" }).click();
+      // Base Colors (Project) is the list's last collection: its Auto is the last.
+      await page.getByRole("option", { name: /^Auto/ }).last().click();
+      await written(page, id, /<Screen [^>]*modes=/, "Auto: no Screen modes", true);
+      await until(async () => (await screen.getAttribute("data-brand")) === null && (await accent()) === before, { message: "Auto: the project's brand again" });
+      return `Screen › Apply variable mode › Sunset → modes={{ brand }} · data-brand + data-theme · Accent ${before} → #E5484D · Auto`;
     },
   },
   {
