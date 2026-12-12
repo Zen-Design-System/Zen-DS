@@ -21,6 +21,10 @@ How to maintain it:
   text-style and icon cards) is Border: a Pale ring instead of a drop shadow, as Zen boxes on a white canvas.
 - TopNavigation, React and Vue: a scroll-linked bar with a gradient fill (blurring, glass, overlay types; Studio Play)
   no longer shows a light line under it: the fill now spans the bar's 1px bottom rule instead of repeating its top stop there.
+- Micro-interactions, batch B (React and Vue): the Tabs Indicator bar slides and stretches from the tab it left, and the
+  Segmented thumb slides and resizes from the segment it left, every level, its shadow and focus ring included; the new
+  label takes its colour as the thumb lands. Base, Standard, no overshoot. Reduced motion: they jump, as before. No new
+  element: the selected item's own pseudo-element moves (`_shared/slide.ts`, exported through the web core).
 - Micro-interactions, batch A (React and Vue; `docs/context/micro-interactions-research-2026-12-08.md`): the Checkbox
   check appears with a fade and a small grow, the RadioButton dot grows and fades both ways (XFast), and their fills and
   hover halos fade (Fast). Hover and selection colours fade in Tabs, Segmented, Pagination, Tag, Stepper and Input's

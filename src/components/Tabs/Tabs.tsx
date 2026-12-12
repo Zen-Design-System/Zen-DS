@@ -1,4 +1,4 @@
-import { useId, useRef, type ButtonHTMLAttributes, type KeyboardEvent, type ReactNode, type Ref } from "react";
+import { useId, useLayoutEffect, useRef, type ButtonHTMLAttributes, type KeyboardEvent, type ReactNode, type Ref } from "react";
 import { BadgeCounter } from "../Badge";
 import type { IconName } from "../Icon";
 import { renderIcon } from "../_shared/icon";
@@ -9,7 +9,7 @@ import { useNested, type NestedOverrides } from "../_shared/nested";
 import { useControllableState } from "../_shared/use-controllable-state";
 import { useMergedRefs } from "../_shared/merge-refs";
 import { dataAttributes } from "../_shared/data-attributes";
-import { tabAriaLabel, tabId, tabItemModel, tabPanelId, tabsDefaultValue, tabsKeyTarget, tabSizes, type TabSize, type TabState, type TabVariant } from "./model";
+import { slideTabIndicator, tabAriaLabel, tabId, tabItemModel, tabPanelId, tabsDefaultValue, tabsKeyTarget, tabSizes, type TabSize, type TabState, type TabVariant } from "./model";
 
 export { tabSizes, tabStates, tabVariants, type TabSize, type TabState, type TabVariant } from "./model";
 
@@ -120,6 +120,9 @@ export function Tabs({ ref, items: itemsProp, children, value, defaultValue, onV
   });
   const listRef = useRef<HTMLDivElement>(null);
   const rootRef = useMergedRefs(ref, listRef);
+  // The Indicator bar slides from the tab it left (model.ts slideTabIndicator); it keeps the tab selected last time.
+  const shownRef = useRef<Element | null>(null);
+  useLayoutEffect(() => { shownRef.current = slideTabIndicator(listRef.current, shownRef.current); });
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     const next = tabsKeyTarget(items, current, event.key);
     if (!next) return;
