@@ -29,9 +29,16 @@ const TYPE_LABELS: Readonly<Record<string, string>> = { none: "None", ...gradien
 const mark = (name: IconName) => <Icon name={name} size="sm" decorative />;
 const clampAt = (value: number) => Math.min(100, Math.max(0, Math.round(value)));
 
-/** The bar's preview: the stops left to right, whatever the type (Figma's gradient bar). */
+/**
+ * Where a stop sits on the bar: 0% and 100% half the bar's height in from its ends, so a handle at either end stays
+ * inside the bar, concentric with its rounded end (user 2026-12-12, with a screenshot: the end handles hung half out of
+ * the bar), as the ColorPicker's hue slider holds half a thumb at each end. `--studio-stop-inset` is that half.
+ */
+const stopLeft = (at: number) => `calc(var(--studio-stop-inset) + (100% - 2 * var(--studio-stop-inset)) * ${at / 100})`;
+
+/** The bar's preview: the stops left to right, whatever the type (Figma's gradient bar); the end colours fill the ends. */
 const barImage = (stops: readonly GradientStop[]) => {
-  const shown = [...stops].sort((a, b) => a.at - b.at).map((stop) => `${fillPaint(stop.color) ?? "transparent"} ${stop.at}%`);
+  const shown = [...stops].sort((a, b) => a.at - b.at).map((stop) => `${fillPaint(stop.color) ?? "transparent"} ${stopLeft(stop.at)}`);
   return shown.length > 1 ? `linear-gradient(to right, ${shown.join(", ")})` : undefined;
 };
 
@@ -83,7 +90,9 @@ export function GradientFillRow({ api, specs, shapeFill }: { api: FieldApi; spec
   const moveStop = (index: number, at: number) => { if (gradient && clampAt(at) !== gradient.stops[index].at) write(setGradientStop(gradient, index, { at }), `Stop ${index + 1} → ${clampAt(at)}%`); };
   const atOf = (event: PointerEvent) => {
     const box = barRef.current?.getBoundingClientRect();
-    return box && box.width ? clampAt(((event.clientX - box.left) / box.width) * 100) : 0;
+    // The stops' run: the bar less half its height at each end (stopLeft).
+    const run = box ? box.width - box.height : 0;
+    return box && run > 0 ? clampAt(((event.clientX - box.left - box.height / 2) / run) * 100) : 0;
   };
   const onHandleKey = (event: KeyboardEvent, index: number) => {
     if (!gradient) return;
@@ -117,7 +126,7 @@ export function GradientFillRow({ api, specs, shapeFill }: { api: FieldApi; spec
               <span className="studio-gradient-fill__preview" style={{ backgroundImage: barImage(stops) }} aria-hidden="true" />
               {stops.map((each, index) => (
                 <span key={index} role="slider" tabIndex={locked ? -1 : 0} className="studio-gradient-fill__handle" aria-label={`Stop ${index + 1}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={each.at} aria-valuetext={`${each.at}%, ${fillPalette.label(each.color)}`}
-                  aria-disabled={locked || undefined} data-selected={index === selected || undefined} style={{ left: `${each.at}%`, color: fillPaint(each.color) }}
+                  aria-disabled={locked || undefined} data-selected={index === selected || undefined} style={{ left: stopLeft(each.at), color: fillPaint(each.color) }}
                   onFocus={() => setPicked(index)}
                   onKeyDown={(event) => onHandleKey(event, index)}
                   onPointerDown={(event) => { if (locked) return; event.preventDefault(); event.currentTarget.focus(); event.currentTarget.setPointerCapture(event.pointerId); setPicked(index); setDrag({ index, at: each.at }); }}

@@ -42,8 +42,10 @@ import { annotate, applyOps, describeElement, isAnnotatedFile, parseSource, sha1
 import { SLOT_OPS, describeSlots, requiredFromApi, withSlots } from "./slots.mjs";
 import { componentModulesFrom } from "./component-modules.mjs";
 import { validateDialect } from "./dialect.mjs";
-import { PAGES_DIR, PagesError, pagesFolder } from "./pages-folder.mjs";
-import { PROJECTS_DIR, ProjectsError, projectsFolder } from "./projects-folder.mjs";
+import { PAGES_DIR, PagesError } from "./pages-folder.mjs";
+import { ProjectsError } from "./projects-folder.mjs";
+import { DEFAULT_PROJECTS_ROOT, studioStore } from "./project-repos.mjs";
+import { writeProjectApp } from "./project-app.mjs";
 import { PROMOTE_DIR, planPromotion, typecheck, writePromotion } from "./promote.mjs";
 import { MAX_MEDIA_BYTES, MEDIA_DIR, isWebp, mediaFileName, withCredits } from "./repo-media.mjs";
 import { attachRelay, createRelay } from "./mcp/relay.mjs";
@@ -67,7 +69,7 @@ const DRAFTS_DIR = "node_modules/.cache/zen-studio";
 const STATUS = { forbidden: 403, "not-found": 404, stale: 409, invalid: 400, confirm: 409 };
 const ROUTES = new Set(["/ping", "/source", "/element", "/detach-plan", "/edit", "/write", "/css-edit", "/drafts", "/frame-drafts", "/save", "/discard", "/parity", "/parity-keep", "/parity-revert", "/binding-diff", "/pages", "/pages/write", "/pages/trash", "/pages/asset", "/pages/asset-write", "/pages/comments", "/pages/comments-write", "/pages/figma", "/pages/figma-write", "/pages/asset-trash", "/promote", "/media"]);
 /** Studio projects (2026-10-17, projects-folder.mjs): their own set, so the routes above merge cleanly. */
-const PROJECT_ROUTES = new Set(["/projects", "/projects/write", "/projects/trash", "/projects/font"]);
+const PROJECT_ROUTES = new Set(["/projects", "/projects/write", "/projects/trash", "/projects/font", "/projects/root"]);
 /** A frame request names at most this many frames and locs (a page renders a few thousand elements). */
 const MAX_FRAMES = 200;
 const MAX_LOCS = 50_000;
@@ -92,7 +94,7 @@ export function zenStudio() {
   /* Admin drafts: repo-relative real path → { base, baseHash, content, updatedAt } (drafts.mjs). */
   const drafts = new Map();
   /** The Variables window's side (variables-host.mjs): token sources drafted like any Studio file. */
-  const variables = variablesHost({ realRoot: () => realRoot, drafts });
+  const variables = variablesHost({ realRoot: () => realRoot, drafts, projectPageDirs: () => store().pageDirs() });
   /** changedLines per draft object (a draft is replaced on every change, so the object is the cache key). */
   const lineCounts = new WeakMap();
   /** Per draft object: its content's AST and its line changes (frame-scope.mjs), for /frame-drafts. */
@@ -178,6 +180,13 @@ export function zenStudio() {
         } catch (error) {
           logger.warn?.(`[zen-studio] pages folder not watched (${error?.message ?? error}): open tabs see outside changes on reload`);
         }
+        // Projects still in the old .zen-studio/projects/ move to their own repos once (project-repos.mjs migrate), then
+        // the repos' pages are watched as the Drafts are. The E2E server's projects folder is its own: nothing to move.
+        const moving = process.env.ZEN_STUDIO_PROJECTS_DIR ? Promise.resolve() : store().migrate().then(({ moved, root: dir }) => {
+          for (const project of moved) logger.info?.(`[zen-studio] project ${project.id} (${project.pages} page${project.pages === 1 ? "" : "s"}) moved to its own repo ${path.join(dir, project.id)}`);
+        }, (error) => logger.warn?.(`[zen-studio] projects not moved to their repos (${error?.message ?? error}): they stay in .zen-studio/projects`));
+        void moving.finally(watchRepos);
+        server.httpServer?.once("close", () => { clearTimeout(reposTimer); reposWatcher?.close(); void storeCache?.close(); });
       }
       // The Studio MCP (mcp/server.mjs): AI clients call /__zen-studio/mcp, the open Studio tab runs each call.
       const relay = createRelay();
@@ -409,6 +418,20 @@ export function zenStudio() {
         checkWriteHeaders(req);
         const body = await readJson(req);
         const result = await exclusive(() => projectsCall(() => (route === "POST /projects/write" ? projects().write(body.project) : projects().trash(body.id))));
+        return send(res, 200, { ok: true, ...result });
+      }
+      // The projects root (project-repos.mjs): each project there is its own git repo; POST points Studio at another
+      // folder and keeps it in ~/.zen-studio/settings.json.
+      if (route === "GET /projects/root") {
+        checkToken(req);
+        return send(res, 200, { ok: true, dir: store().root(), defaultDir: DEFAULT_PROJECTS_ROOT, fixed: Boolean(process.env.ZEN_STUDIO_PROJECTS_DIR) });
+      }
+      if (route === "POST /projects/root") {
+        checkWriteHeaders(req);
+        if (process.env.ZEN_STUDIO_PROJECTS_DIR) throw new HttpError("forbidden", "This server's projects folder is fixed (ZEN_STUDIO_PROJECTS_DIR)");
+        const body = await readJson(req);
+        const result = await exclusive(() => projectsCall(() => store().setRoot(body.dir)));
+        watchRepos();
         return send(res, 200, { ok: true, ...result });
       }
       // A project's uploaded font: its bytes as base64 both ways (the body is JSON, as every write here).
@@ -1365,15 +1388,44 @@ export function zenStudio() {
     return typographyCache;
   }
 
-  let pagesCache = null;
-  /** The builder pages folder (pages-folder.mjs); a write must be a valid page with this library's components. */
-  function pages() {
-    // ZEN_STUDIO_PAGES_DIR (relative to the root): the Studio E2E server keeps its pages apart from the real ones.
-    pagesCache ??= pagesFolder(root, {
-      dir: process.env.ZEN_STUDIO_PAGES_DIR || PAGES_DIR,
+  let storeCache = null;
+  /**
+   * Drafts in .zen-studio/pages/, each project its own git repo under the projects root (project-repos.mjs, user
+   * 2026-12-08). ZEN_STUDIO_PAGES_DIR / ZEN_STUDIO_PROJECTS_DIR (relative to the root): the E2E server keeps its own;
+   * ZEN_STUDIO_GIT=0 saves without commits. A page write must be a valid page with this library's components.
+   */
+  function store() {
+    storeCache ??= studioStore(root, {
+      draftsDir: process.env.ZEN_STUDIO_PAGES_DIR || PAGES_DIR,
       validate: (text) => validateDialect(text, { components: new Set([...slotData().componentModules.keys()].filter((name) => /^[A-Z]/.test(name))) }),
+      git: process.env.ZEN_STUDIO_GIT !== "0" && !process.env.VITEST,
+      // ZEN_STUDIO_SETTINGS: another settings file (a private test server's projects root).
+      ...(process.env.ZEN_STUDIO_SETTINGS ? { settingsFile: process.env.ZEN_STUDIO_SETTINGS } : {}),
+      log: logger,
+      beforeCommit: (abs) => writeProjectApp(abs, { root, version: packageVersion(root), log: logger }),
     });
-    return pagesCache;
+    return storeCache;
+  }
+  const pages = () => store().pages;
+  let reposWatcher = null;
+  let reposTimer = null;
+  /** A page changed in a project repo from outside a tab (a git checkout, an editor): open tabs sync, as for Drafts. */
+  function watchRepos() {
+    if (process.env.VITEST || !devServer) return;
+    reposWatcher?.close();
+    reposWatcher = null;
+    const dir = store().root();
+    try {
+      fs.mkdirSync(dir, { recursive: true });
+      reposWatcher = fs.watch(dir, { recursive: true }, (_event, name) => {
+        if (!/(?:^|[\\/])pages[\\/][^\\/]+\.zen\.tsx$/.test(String(name ?? ""))) return;
+        clearTimeout(reposTimer);
+        reposTimer = setTimeout(() => devServer.ws.send({ type: "custom", event: "zen-studio:pages-changed", data: {} }), 150);
+      });
+      reposWatcher.on("error", () => reposWatcher?.close());
+    } catch (error) {
+      logger.warn?.(`[zen-studio] project repos not watched (${error?.message ?? error}): open tabs see outside changes on reload`);
+    }
   }
   async function pagesCall(task) {
     try {
@@ -1384,12 +1436,7 @@ export function zenStudio() {
     }
   }
 
-  let projectsCache = null;
-  /** The Studio projects folder (projects-folder.mjs). ZEN_STUDIO_PROJECTS_DIR keeps the E2E server's apart. */
-  function projects() {
-    projectsCache ??= projectsFolder(root, { dir: process.env.ZEN_STUDIO_PROJECTS_DIR || PROJECTS_DIR });
-    return projectsCache;
-  }
+  const projects = () => store().projects;
   async function projectsCall(task) {
     try {
       return await task();

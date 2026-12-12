@@ -16,6 +16,7 @@ One row of a vertical list: a leading visual, a title with an optional caption, 
 - Choices users toggle in a form → Checkbox / RadioButton / Toggle groups.
 - Menu options in a popover → Popover items.
 - Horizontal card grids → Card.
+- A one-off element (a profile header, a single action, one line in a Card or sheet) → Stack of Avatar + Text, Button, Link, Card or Metric: ListItem is for repeated list data only (harness: list-item/repeated-data-only).
 
 ## Figma → React
 | Figma | Prop | Values / notes |
@@ -132,7 +133,7 @@ type Responsive<T> = T | { desktop?: T; tablet?: T; mobile?: T }
 - Give a ListBox footer action ("Open calendar", "Go to Inbox") as a Tertiary Button (the Button default), straight in the footer: it fills the box on desktop and tablet and hugs its label on mobile (harness: listbox/footer-action-tertiary).
 - Make a settings row that is one on/off switch a `<ToggleListItem>`, not a ListItem with a Toggle in its trailing slot.
 - Lead a row that needs an icon with a Dock Icon: leading={<DockIcon icon="icon-calendar-line" size="md" background="subtle" />} (the user 2026-10-24: "các list item hạn chế dùng icon không. Thường nên dùng dock icon"; harness: list-item/leading-dock-icon).
-- Wrap rows in <List aria-label> so the group is named.
+- Use ListItem only for repeated list data: rows inside a <List aria-label>, or mapped from data (the user 2026-12-08: "List Item chỉ dùng cho dữ liệu danh sách lặp lại"). Wrap rows in <List aria-label> so the group is named.
 - Put a box of List-Item rows in `<ListBox>` (header and footer optional) instead of a Box or Card you pad yourself: its Card-padding-medium and 2XLarge corners are right on every device. Content that is not rows (a DescriptionList, labelled Toggles, a form) goes in a Card.
 - Pick the ListBox theme by where it sits (usage rules §16): default on Canvas/Default and on a Surface-Alt phone screen; flat-border on a Canvas/Flat page; shadow beside a default Sidebar (elevation follows the Sidebar); border on a white page (Canvas/Alt, a white phone screen) or inside another Surface (a Card); on-container inside a Dialog, ModalForm, SidePanel or BottomSheet (their Container fill; harness listbox/on-container-in-overlay).
 - Make the whole row the target (onClick / href) when it opens one thing; for drill-down add a passive chevron.
@@ -163,6 +164,7 @@ type Responsive<T> = T | { desktop?: T; tablet?: T; mobile?: T }
 - Don't give a static row an onClick just to get hover, and don't mark a static row selected.
 - Don't use a list for data users compare across columns.
 - Don't hand-build rows (a div with a Text and a Badge or Button); use ListItem so padding, hit area and focus are consistent.
+- Don't reuse a ListItem as a single element (a profile header in a Card, a lone clickable line, the only line of a sheet): a lone row outside a List is not list data and renders an `<li>` with no list. Build it from what it is (harness: list-item/repeated-data-only).
 - Don't make a row title a heading, and don't signal unread by weight alone.
 - Don't make group labels inside a Menu, Popover, Select or Listbox headings; they are labels.
 - Don't box the list that closes a phone page in a ListBox (a Transactions or To-do list under the screen's widgets): it joins the page as an open section (§19).
@@ -192,6 +194,7 @@ type Responsive<T> = T | { desktop?: T; tablet?: T; mobile?: T }
 | `list-item/clickable-row-toggle` | warn | A clickable row (onClick/href) doesn't also carry a Toggle or Checkbox — the row click and the switch compete. Trailing icon buttons are fine (Figma Slot-Actions). | `zen-allow-row-toggle: <reason>` |
 | `list-item/leading-dock-icon` | warn | A list row's leading is a DockIcon (<DockIcon icon="…" size="md" background="subtle" />), an Avatar or a thumbnail, never a bare icon name or <Icon>. | `zen-allow-list-item-bare-icon: <reason>` |
 | `list-item/switch-row` | warn | A settings row that is one switch is <ToggleListItem>, not a ListItem with a Toggle in its trailing slot: a press anywhere on the row flips it and the title names the switch. | `zen-allow-switch-row: <reason>` |
+| `list-item/repeated-data-only` | warn | ListItem is one row of repeated list data (people, messages, files, settings) inside a <List>, or mapped from data — never a one-off element: a profile header, a single action, a lone line in a Card or sheet is built from what it is (Stack of Avatar + Text, Button, Link, Card, Metric). | `zen-allow-lone-list-item: <reason>` |
 | `list-item/trailing-button-medium` | warn | Buttons in a List-Item trailing slot are size Medium (md). | `zen-allow-trailing-size: <reason>` |
 | `api/deprecated-prop` | warn | A deprecated prop still works but has a canonical name (onValueChange, onCheckedChange, checked, selected, level…); apps get a warning with the replacement. (App mode only; the repo migrates gradually.) | `zen-allow-deprecated: <reason>` |
 | `api/overrides-studio-only` | error | `overrides` (Figma instance overrides of the layers a component draws itself: `{ "Sub-Action": { level: "danger" } }`) is written by Zen Studio on the pages it makes; hand-written code sets the component's own props or composes the parts (the user's call, 2026-10-10). | `zen-allow-overrides: <reason>` |
