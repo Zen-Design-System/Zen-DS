@@ -14,6 +14,10 @@ How to maintain it:
 
 ## [0.4.0] — Unreleased
 
+- Docs platform: the pages sit on Canvas/Default (light grey) with the header and the navigation on Surface/Alt,
+  seamless on it, and the boxes white (Border). It was Canvas/Flat.
+- AppShell, React and Vue: the header takes the canvas's twin surface (Canvas/Default ↔ Surface/Alt, Alt ↔
+  Surface/Default, Flat ↔ Surface/Flat) instead of the canvas token. The colours are the same in both modes.
 - Zen Studio, Fill › Gradient: the gradient bar is a pill whose end stops sit inside it (0% and 100% half its height in
   from the ends), and a stop's handle draws its colour over a checkerboard, so a transparent stop no longer reads as an
   empty ring hanging off the bar.
