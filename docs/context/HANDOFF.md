@@ -60,8 +60,10 @@ Last updated: 2026-11-22.
 - **Studio project = own git repo (2026-12-08, user "Mỗi dự án nên có repo riêng"):** branch
   `zen/feat/studio-project-repos-20261208` (worktree `../Zen-DS-repos`). Projects live outside Zen-DS
   (`~/Documents/Zen-Projects/<id>/`, Change folder on Projects home), one local git repo each (commits 10 s after a save,
-  never pushes), pages in `pages/`, a runnable app in `src/`. HTTP API unchanged; Drafts stay in `.zen-studio/pages/`;
-  old projects migrate on dev-server start. Spec `docs/research/studio-project-repos-2026-12-08.md`.
+  push only on the user's Push), pages in `pages/`, a runnable app in `src/`. HTTP API unchanged; Drafts stay in `.zen-studio/pages/`;
+  old projects migrate on dev-server start. Spec `docs/research/studio-project-repos-2026-12-08.md`. 2026-12-12:
+  Connect repo + Push in Project settings › General › Repo (`project-remote.mjs`; machine credentials, no token), same
+  PR #478.
 - **Code view in other languages, P1 (2026-11-13, user 2026-11-12):** every snippet (classic + Studio Code tab) has a
   language picker (`src/platform/code/SnippetCode.tsx`): all six languages with honest states, one choice per viewer +
   `?code=`; only React has code. Status per component: `src/platform/code-languages.generated.json` (built with the

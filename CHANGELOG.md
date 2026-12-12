@@ -35,7 +35,9 @@ How to maintain it:
   clickable leading/trailing (the Search filter). Reduced motion keeps the fades without the grow.
 - Zen Studio: each project is its own git repo, outside Zen-DS (`~/Documents/Zen-Projects/<project>/` by default, Projects ›
   Change folder). It holds the project's theme, its pages and a runnable Vite + `@zen-ds/react` app written from them;
-  Studio commits every save there and never pushes. Projects in `.zen-studio/projects/` move there on the next start.
+  Studio commits every save there. Projects in `.zen-studio/projects/` move there on the next start.
+- Zen Studio: Project settings › General › Repo connects a project to a repo you made (paste its HTTPS or SSH address)
+  and pushes it with Push, signing in with this computer's own git credentials. Studio keeps no password or token.
 - Zen Studio export: a page with several Screens and no navigation no longer declares an unused `setHistory`
   (apps that build with `noUnusedLocals` failed on it).
 - Usage harness: `list-item/repeated-data-only` (warn) flags a ListItem used as a single element — not mapped, not in a
