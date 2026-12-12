@@ -331,6 +331,11 @@ export const Bad = () => <>
   <Card theme="default"><Table aria-label="Recent claims" columns={[]} rows={[]} getRowId={(r) => r.id} /></Card>
   {/* expect: list-item/switch-row */}
   <ListItem title="Daily digest" trailing={<ToggleButton aria-label="Daily digest" />} />
+  {/* A one-off element dressed as a row: a profile header in a Card, a lone line in a sheet. */}
+  {/* expect: list-item/repeated-data-only */}
+  <Card theme="default"><ListItem title="Ava Chen" caption="Product designer" /></Card>
+  {/* expect: list-item/repeated-data-only */}
+  <BottomSheet open={open} onOpenChange={setOpen} title="Plan"><ListItem title="Pro plan" caption="Renews on 1 Jan" /></BottomSheet>
   {/* expect: chip/radio-is-chip-group */}
   <Chip variant="normal" role="radio" aria-checked onClick={act}>Daily</Chip>
   {/* expect: list-item/clickable-row-toggle */}
