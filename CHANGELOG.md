@@ -36,6 +36,12 @@ How to maintain it:
   (apps that build with `noUnusedLocals` failed on it).
 - Usage harness: `list-item/repeated-data-only` (warn) flags a ListItem used as a single element — not mapped, not in a
   `<List>`, no other row beside it (a profile header in a Card, the only line of a sheet). ListItem is for repeated list data.
+- Zen Studio: a project can hold several brands, modes of Base Colors (Project) with their own Primary, Neutral,
+  status and chart colours. In Variables › Base Colors (Project), Add mode adds a brand; Rename, Duplicate and Delete
+  mode work on brands; "Show on the project's pages" picks the brand every page draws (also in Project settings ›
+  General › Brand). A Screen can show another brand: Screen › Apply variable mode › Base Colors (Project).
+- Zen Studio without its server (the GitHub Pages trial): the Variables window opens again, reading the token files the
+  page was built with. Zen's variables are read-only there; a project's brands still change.
 - Docs platform: the "On this page" title starts on the same left edge as its rows (it was inset by Spacing/Padding/XSmall).
 - Icon tooltips (IconButton, the Sidebar's collapse control, TopNavigation actions, …), React and Vue: an open tooltip
   follows its control. Enter on a focused Sidebar collapse control moved the control to the rail and renamed it, while

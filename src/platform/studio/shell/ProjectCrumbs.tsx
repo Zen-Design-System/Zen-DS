@@ -21,7 +21,7 @@ import "./shell.css";
 export function ProjectAvatar({ project }: { project: Project | null }) {
   if (!project) return <Avatar size="2xs" shape="square" theme="neutral" background="subtle" alt=""><Icon name="icon-file-code-line" size="xs" decorative /></Avatar>;
   const initial = Array.from(project.name.trim())[0]?.toUpperCase() ?? "P";
-  return <Avatar size="2xs" shape="square" theme="accent" background="solid" alt="" data-brand={projectBrand(project.id)} data-theme="light">{initial}</Avatar>;
+  return <Avatar size="2xs" shape="square" theme="accent" background="solid" alt="" data-brand={projectBrand(project.id, project.brand)} data-theme="light">{initial}</Avatar>;
 }
 
 /** The project the bar names: the open page's, else the one the Studio home shows (null: Drafts). */

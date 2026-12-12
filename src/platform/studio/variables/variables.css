@@ -54,6 +54,8 @@
 /* Mode columns (v2): the header names the mode, its ⋯ shows on hover or focus; + adds a mode after the last column. */
 .studio-vars__mode { justify-content: space-between; }
 .studio-vars__mode-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+/* A project's shown brand: a check before its name, on the name's line. */
+.studio-vars__mode-name > .zen-icon { margin-inline-end: var(--zen-spacing-gap-2-xsmall, 4px); vertical-align: middle; }
 .studio-vars__mode .zen-input-field { min-width: 0; flex: 1 1 auto; }
 .studio-vars__mode-menu { opacity: 0; }
 .studio-vars__mode:is(:hover, :focus-within) .studio-vars__mode-menu, .studio-vars__mode-menu[aria-expanded="true"] { opacity: 1; }

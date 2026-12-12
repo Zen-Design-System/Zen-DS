@@ -5,7 +5,8 @@ import { askShared, sharedConfirmed } from "./sharedConfirm";
 import { isLocalFile, localDetachPlan, localEdit, localElement, localSource, localWrite } from "./builder/localApi";
 import { canEdit, flushStudioStore, studioStore, useStudio } from "./store";
 import { STUDIO_API, STUDIO_ROLE_HEADER, STUDIO_TOKEN_HEADER } from "./types";
-import type { VariableOp, VariableToken, VariablesPackage } from "../../../tools/studio/variables.mjs";
+import { readCollection, type VariableOp, type VariableToken, type VariablesPackage } from "../../../tools/studio/variables.mjs";
+import { isCreatedSlug, sourceFiles } from "../../../scripts/token-sources.mjs";
 import type { DetachPlan, DiscardResult, DraftConflict, DraftInfo, EditRequest, FrameDraft, FrameDraftsResponse, EditResponse, PingResponse, SaveResult, SavedDraft, SourceElement, SourceFile, StudioEditRecord, StudioSnippetSync, StudioWrite, TokensBuild, WriteRequest, WriteResponse } from "./types";
 
 /** GET /detach-plan as the client sees it: `unavailable` when no dev server answers it (offline, or one started before detach existed). */
@@ -732,10 +733,37 @@ export type VariableCollection = {
 };
 /** What Figma does not have yet: saved variable changes since the last hand-over. */
 export type VariablesFigma = { changes: number; since: string | null };
-export type VariablesReply = { ok: true; collections: VariableCollection[]; figma: VariablesFigma } | { ok: false; error: string };
+/** `bundled`: read from the files the page was built with (no Studio server): Zen's variables are read-only then. */
+export type VariablesReply = { ok: true; collections: VariableCollection[]; figma: VariablesFigma; bundled?: true } | { ok: false; error: string };
 
-/** Every token collection (Figma's Local variables). */
+/** tokens/source/figma as the page was built, each file loaded when the Variables window first asks for it. */
+const BUNDLED_SOURCES = import.meta.glob<string>("../../../tokens/source/figma/*.json", { query: "?raw", import: "default" });
+
+/**
+ * The token collections of a build without the Studio server (the GitHub Pages trial, user 2026-12-08: "không load
+ * được variables"): the same files the server reads, in the build's order, without drafts. Changing Zen's variables is
+ * the local Studio's (its server writes the token files); a project's brands still change, in the project's store.
+ */
+async function bundledVariables(): Promise<VariablesReply> {
+  try {
+    const loaders = new Map(Object.entries(BUNDLED_SOURCES).map(([at, load]) => [at.slice(at.lastIndexOf("/") + 1), load]));
+    const collections: VariableCollection[] = [];
+    for (const [file, slug] of sourceFiles([...loaders.keys()])) {
+      const load = loaders.get(file);
+      if (!load) continue;
+      const collection = readCollection(await load());
+      const made = isCreatedSlug(slug) ? { created: true, layer: collection.body.layer ?? "semantic", ...(collection.body.purpose ? { purpose: collection.body.purpose } : {}) } : {};
+      collections.push({ file: `tokens/source/figma/${file}`, name: collection.name, modes: collection.modes, tokens: collection.tokens, hash: "", draft: false, ...made });
+    }
+    return { ok: true, collections, figma: { changes: 0, since: null }, bundled: true };
+  } catch (error) {
+    return { ok: false, error: error instanceof Error ? error.message : "The variables could not be read" };
+  }
+}
+
+/** Every token collection (Figma's Local variables): the Studio server's (drafts included), else the built ones. */
 export async function readVariables(): Promise<VariablesReply> {
+  if (!DEV) return bundledVariables();
   const reply = await authorized<VariablesReply>("/variables");
   if (!reply) return { ok: false, error: NO_SERVER };
   if (reply.status !== 200 || !reply.body || reply.body.ok !== true) return { ok: false, error: errorOf(reply.body, "The variables could not be read").error };

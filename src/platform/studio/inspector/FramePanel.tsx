@@ -14,7 +14,9 @@ import { frameWidthPresets, isCustomFrameWidth } from "../board/frameLayout";
 import { useStudioFrames } from "../board/frames";
 import { presentFrame } from "../board/presentFrame";
 import { pageKey, setFrameOverride, useStudio } from "../store";
-import { modeCode, VariableModesPicker } from "../appearance/VariableModes";
+import { modeCode, VariableModesPicker, type ModeOption } from "../appearance/VariableModes";
+import { useActiveProject } from "../project/activeProject";
+import { projectBrands } from "../../../../tools/studio/project-theme.mjs";
 import type { ZenModes } from "../../../components/_shared/zen-context";
 import { applyEdit, squashEdits } from "../api";
 import { DEVICE_WIDTH, pageOsOf, type PageDevice, type ScreenCanvas } from "../builder/proto/runtime";
@@ -88,6 +90,10 @@ function ScreenSection({ frameId }: { frameId: string }) {
   const node = tree?.board?.children.find((child): child is PageNode => child.kind === "element" && child.name === "Screen" && literal(child, "id") === screenId);
   // The frame on the canvas: Corner radius measures its steps there ("Large 16px", in the frame's radius mode).
   const frameElement = useStudioFrames().find((entry) => entry.id === frameId)?.element ?? null;
+  // A project's brands are Base Colors (Project)'s modes for its Screens (user 2026-12-08: "Cả hai": the project shows one,
+  // a Screen may show another). Not while its theme library is off: the canvas shows Zen then.
+  const project = useActiveProject();
+  const brands: ModeOption[] | undefined = project?.libraries.theme ? projectBrands(project).map((each) => ({ value: each.brand, label: each.name })) : undefined;
   if (!localPage || !node) return null;
   const device = (literal(node, "device") as PageDevice | undefined) ?? "desktop";
   const surface = literal(node, "surface") as string | undefined;
@@ -238,7 +244,7 @@ function ScreenSection({ frameId }: { frameId: string }) {
   };
   return (
     <>
-    <InspectorSection title={plain ? "Frame" : "Screen"} fieldGrid actions={<VariableModesPicker modes={screenModes} disabled={!admin} onChange={writeModes} />}>
+    <InspectorSection title={plain ? "Frame" : "Screen"} fieldGrid actions={<VariableModesPicker modes={screenModes} disabled={!admin} onChange={writeModes} brands={brands} />}>
       <InspectorFields
         name="screen"
         code="Screen frame"

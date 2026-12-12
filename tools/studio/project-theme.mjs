@@ -7,10 +7,17 @@
 //   defaultProjectTheme()            the Zen look (Zen + Gray, Brand-S1, Compact, Rounded, Dashboard)
 //   normalizeProject(input)          { project, errors }: a project.json made safe (unknown values → defaults)
 //   PROJECT_LOCALES                  the languages a project's pages can be in (its `locale`, en-US by default)
-//   projectBrand(id)                 "p-<id>": the project's data-brand value
+//   projectBrand(id, key?)           "p-<id>": the project's data-brand value; "p-<id>--<key>" one of its other brands
+//   projectBrands(project)           its brands in order (its theme's first), each { key, name, brand }
+//   brandTheme(project, key?)        the theme a brand draws: the project's, with that brand's colours
 //   projectPalettes(theme)           the Primary / Neutral ramps (12 solid + 12 alpha, Light and Dark) and On-Brand
 //   projectThemeCss(id, theme)       the mode as CSS (what theme.css holds and Studio injects)
+//   projectCss(project)              every brand's mode as CSS
 //   projectModes(theme)              the ZenProvider modes a project's frames render in
+//
+// Brands (user, 2026-12-08: "cho phép đổi mode thêm brand cho dự án"): a project may hold more modes of Base Colors
+// (Project), each its own colours (Primary, Neutral, status, chart: BRAND_FIELDS) over the project's other settings.
+// `brand` is the one its pages show; a Screen picks another with modes={{ brand }}.
 //
 // Primary and Neutral either alias a shipped ramp (Zen, Indigo … exactly as the Zen mode aliases Zen and Gray, so high
 // contrast still applies) or are a custom colour: then the Zen Figma plugin's own generator (zen-ramp.generated.mjs)
@@ -203,7 +210,72 @@ export function defaultProjectTheme() {
   };
 }
 
-export const projectBrand = (id) => `p-${id}`;
+/** The data-brand of a project's brand: its theme's (`p-<id>`), or another of its brands' (`p-<id>--<key>`: a project id
+ *  never holds "--", so no other project's mode can take it). */
+export const projectBrand = (id, key) => (key ? `p-${id}--${key}` : `p-${id}`);
+
+/** What a brand owns: the theme's colours, the Base Colors (Project) values. Fonts, radius, sizes stay the project's. */
+export const BRAND_FIELDS = ["primary", "neutral", "status", "chart"];
+export const BRAND_KEY = /^[a-z0-9]{1,16}$/;
+/** Brands besides the theme's own. */
+export const MAX_BRANDS = 8;
+
+/** The project's brands in the Variables window's order: its theme's first (named `brandName`, else the project's
+ *  name), then the others. `key` null is the theme's. */
+export function projectBrands(project) {
+  return [
+    { key: null, name: project.brandName ?? project.name, brand: projectBrand(project.id) },
+    ...(project.brands ?? []).map((each) => ({ key: each.key, name: each.name, brand: projectBrand(project.id, each.key) })),
+  ];
+}
+
+/** The theme a brand draws: the project's, its colours replaced by the brand's. */
+export function brandTheme(project, key) {
+  const brand = key ? (project.brands ?? []).find((each) => each.key === key) : null;
+  return brand ? { ...project.theme, ...brand.colors } : project.theme;
+}
+
+/** A free key for a new brand ("b2", "b3"…). */
+export function brandKeyFor(project) {
+  const taken = new Set((project.brands ?? []).map((each) => each.key));
+  for (let n = 2; ; n += 1) if (!taken.has(`b${n}`)) return `b${n}`;
+}
+
+/** A brand name no other brand of the project has: `name`, else "name 2", "name 3"… */
+export function freeBrandName(project, name, except) {
+  const taken = new Set(projectBrands(project).filter((each) => each.key !== except).map((each) => each.name));
+  if (!taken.has(name)) return name;
+  for (let n = 2; ; n += 1) if (!taken.has(`${name} ${n}`)) return `${name} ${n}`;
+}
+
+function normalizeBrands(input, theme, errors) {
+  if (input === undefined || input === null) return [];
+  if (!Array.isArray(input)) {
+    errors.push("brands: not a list");
+    return [];
+  }
+  const brands = [];
+  for (const [index, raw] of input.entries()) {
+    if (brands.length >= MAX_BRANDS) {
+      errors.push(`brands: at most ${MAX_BRANDS} besides the theme's`);
+      break;
+    }
+    const key = raw?.key;
+    const name = typeof raw?.name === "string" ? raw.name.trim().slice(0, 40) : "";
+    if (typeof key !== "string" || !BRAND_KEY.test(key) || brands.some((each) => each.key === key)) {
+      errors.push(`brands[${index}].key: ${JSON.stringify(key)} must match ${BRAND_KEY} once`);
+      continue;
+    }
+    if (!name) {
+      errors.push(`brands[${index}].name: a brand needs a name`);
+      continue;
+    }
+    const colors = raw.colors && typeof raw.colors === "object" ? raw.colors : {};
+    const full = normalizeTheme({ ...theme, ...Object.fromEntries(BRAND_FIELDS.filter((field) => field in colors).map((field) => [field, colors[field]])) }, errors);
+    brands.push({ key, name, colors: Object.fromEntries(BRAND_FIELDS.map((field) => [field, full[field]])) });
+  }
+  return brands;
+}
 
 /** A free id for a project name ("Acme CRM" → "acme-crm", then "acme-crm-2"…). */
 export function projectIdFor(name, taken = new Set()) {
@@ -377,6 +449,25 @@ export function normalizeProject(input) {
     locale: normalizeLocale(value.locale),
   };
   if (value.locale !== undefined && project.locale !== value.locale) errors.push(`locale: ${JSON.stringify(value.locale)} is not one of ${Object.keys(PROJECT_LOCALES).join(", ")}`);
+  // Brands: written only once a project has more than its theme's, so a one-brand project.json stays as it was.
+  const brands = normalizeBrands(value.brands, project.theme, errors);
+  if (brands.length) project.brands = brands;
+  const brandName = typeof value.brandName === "string" ? value.brandName.trim().slice(0, 40) : "";
+  if (brandName && brandName !== name) project.brandName = brandName;
+  if (value.brand !== undefined && value.brand !== null) {
+    if (brands.some((each) => each.key === value.brand)) project.brand = value.brand;
+    else errors.push(`brand: ${JSON.stringify(value.brand)} is not one of the project's brands`);
+  }
+  // Mode names are the Variables window's columns: one each (a hand-written copy may repeat one).
+  for (const each of brands) {
+    const others = new Set([project.brandName ?? name, ...brands.filter((other) => other !== each).map((other) => other.name)]);
+    if (others.has(each.name)) {
+      let n = 2;
+      while (others.has(`${each.name} ${n}`)) n += 1;
+      errors.push(`brands: ${JSON.stringify(each.name)} named twice`);
+      each.name = `${each.name} ${n}`;
+    }
+  }
   return { project, errors };
 }
 
@@ -482,7 +573,7 @@ const cssHex = (hex) => hex.toUpperCase();
  * data-brand value (the theme editor's draft, "studio-draft"). `fontUrl(file)`: where an uploaded font's file is (theme.css
  * beside its fonts/ folder by default; the Studio's object URL); null leaves that file out.
  */
-export function projectThemeCss(id, theme, { name, brand = projectBrand(id), fontUrl = (file) => `fonts/${file}` } = {}) {
+export function projectThemeCss(id, theme, { name, brand = projectBrand(id), fontUrl = (file) => `fonts/${file}`, faces: withFaces = true } = {}) {
   const palettes = projectPalettes(theme);
   const base = [
     ...rampLines("brand", palettes.primary),
@@ -509,8 +600,8 @@ export function projectThemeCss(id, theme, { name, brand = projectBrand(id), fon
       `  --zen-typography-letter-spacing-${token}: ${value.letterSpacing}px;`,
     ]),
   ];
-  const fontsUrl = projectFontsUrl(theme);
-  const faces = (theme.type?.uploads ?? []).flatMap((font) => font.faces.flatMap((face) => {
+  const fontsUrl = withFaces ? projectFontsUrl(theme) : null;
+  const faces = (withFaces ? theme.type?.uploads ?? [] : []).flatMap((font) => font.faces.flatMap((face) => {
     const url = fontUrl(face.file);
     if (!url) return [];
     const weight = Array.isArray(face.weight) ? face.weight.join(" ") : face.weight;
@@ -533,6 +624,15 @@ export function projectThemeCss(id, theme, { name, brand = projectBrand(id), fon
     "}",
     "",
     ...(type.length ? [`${scope}[data-typography],`, `${scope} [data-typography]:not([data-brand]) {`, ...type, "}", ""] : []),
+  ].join("\n");
+}
+
+/** Every brand's mode as CSS (theme.css, the Studio's sheet): the theme's with the project's fonts, then each other
+ *  brand's on its own data-brand (the same fonts, declared once). */
+export function projectCss(project, { fontUrl } = {}) {
+  return [
+    projectThemeCss(project.id, project.theme, { name: project.name, ...(fontUrl ? { fontUrl } : {}) }),
+    ...(project.brands ?? []).map((each) => projectThemeCss(project.id, brandTheme(project, each.key), { name: `${project.name} · ${each.name}`, brand: projectBrand(project.id, each.key), faces: false })),
   ].join("\n");
 }
 

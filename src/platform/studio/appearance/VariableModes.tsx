@@ -34,7 +34,11 @@ export function modesOf(api: FieldApi): ZenModes {
 }
 
 const modeCode = (modes: ZenModes) => `{ ${Object.entries(modes).map(([axis, mode]) => `${axis}: ${JSON.stringify(mode)}`).join(", ")} }`;
-const modeName = (axis: keyof ZenModes, mode: string) => (tokenModeNames[axis] as Record<string, string> | undefined)?.[mode] ?? mode;
+
+/** A mode a collection offers here: its value in `modes` and the name the list shows. */
+export type ModeOption = { value: string; label: string };
+/** The shipped modes of an axis (the Studio's own "studio" left out). */
+const shippedModes = (axis: keyof ZenModes): ModeOption[] => (tokenModes[axis] ?? []).filter((mode) => mode !== "studio").map((mode) => ({ value: mode, label: (tokenModeNames[axis] as Record<string, string> | undefined)?.[mode] ?? mode }));
 
 /** The frame's `modes` from the Inspector's field API: picking writes the prop (Auto everywhere removes it). */
 export function VariableModesButton({ api }: { api: FieldApi }) {
@@ -55,7 +59,13 @@ export { modeCode };
  * The picker itself (a Stack, Grid or Box's Appearance header, a Screen's section): `onChange(next | null, label)`,
  * null when every axis is back to Auto.
  */
-export function VariableModesPicker({ modes, disabled, onChange }: { modes: ZenModes; disabled: boolean; onChange: (next: ZenModes | null, label: string) => void }) {
+export function VariableModesPicker({ modes, disabled, onChange, brands }: {
+  modes: ZenModes; disabled: boolean; onChange: (next: ZenModes | null, label: string) => void;
+  /** Base Colors (Project)'s modes on a Screen of a project with several brands (user 2026-12-08): its brands. */
+  brands?: ModeOption[];
+}) {
+  const optionsOf = (axis: keyof ZenModes): ModeOption[] => (axis === "brand" ? brands ?? [] : shippedModes(axis));
+  const modeName = (axis: keyof ZenModes, mode: string) => optionsOf(axis).find((option) => option.value === mode)?.label ?? mode;
   const own = AXES.filter(([axis]) => modes[axis]);
   const [open, setOpen] = useState(false);
   const [withKeys, setWithKeys] = useState(false);
@@ -85,13 +95,13 @@ export function VariableModesPicker({ modes, disabled, onChange }: { modes: ZenM
         onClick={(event) => { setWithKeys(event.detail === 0); setOpen((shown) => !shown); }}
       />
       <Popover open={open} onOpenChange={(next) => { if (!next) setOpen(false); }} anchorRef={anchor} align="end" autoFocus={withKeys} aria-label="Apply variable mode">
-        {AXES.filter(([axis]) => (tokenModes[axis] ?? []).filter((mode) => mode !== "studio").length > 1).map(([axis, collection], index) => (
+        {AXES.filter(([axis]) => optionsOf(axis).length > 1).map(([axis, collection], index) => (
           <Fragment key={axis}>
             {index ? <Divider decorative /> : null}
             <Text as="span" textStyle="Caption/Medium" tone="light" className="studio-modes__collection">{collection}</Text>
             <PopoverItem label="Auto" caption="The parent's" selected={!modes[axis]} onSelect={() => pick(axis, null)} />
-            {tokenModes[axis].filter((mode) => mode !== "studio").map((mode) => (
-              <PopoverItem key={mode} label={modeName(axis, mode)} selected={modes[axis] === mode} onSelect={() => pick(axis, mode)} />
+            {optionsOf(axis).map((option) => (
+              <PopoverItem key={option.value} label={option.label} selected={modes[axis] === option.value} onSelect={() => pick(axis, option.value)} />
             ))}
           </Fragment>
         ))}

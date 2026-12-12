@@ -38,7 +38,18 @@ export type ProjectTheme = {
 export type ProjectLibraries = { zen: boolean; components: boolean; theme: boolean };
 /** The language of a project's pages (ZenProvider `locale`). */
 export type ProjectLocale = "en-US" | "vi-VN";
-export type Project = { format: 1; id: string; name: string; createdAt: number; updatedAt: number; theme: ProjectTheme; libraries: ProjectLibraries; locale: ProjectLocale };
+/** A brand besides the theme's own: its colours over the project's other settings (`p-<id>--<key>`). */
+export type ProjectBrandColors = Pick<ProjectTheme, "primary" | "neutral" | "status" | "chart">;
+export type ProjectBrandEntry = { key: string; name: string; colors: ProjectBrandColors };
+export type Project = {
+  format: 1; id: string; name: string; createdAt: number; updatedAt: number; theme: ProjectTheme; libraries: ProjectLibraries; locale: ProjectLocale;
+  /** Brands besides the theme's (written once there is one). */
+  brands?: ProjectBrandEntry[];
+  /** The theme's brand name (the project's name by default). */
+  brandName?: string;
+  /** The brand the project's pages show (a `brands` key); unset: the theme's. */
+  brand?: string;
+};
 export type Palette = { lightSolid: string[]; darkSolid: string[]; lightAlpha: string[]; darkAlpha: string[]; darkBackground: string; anchor: string; alias: RampName | null };
 export type OnBrand = { default: string; hover: string; pressed: string; lc: number };
 
@@ -74,7 +85,15 @@ export function shippedTypeScale(mode: ProjectModes["typography"]): Record<strin
 export const TYPE_STEP_LIMITS: Record<keyof TypeStep, { min: number; max: number }>;
 export function projectFontsUrl(theme: ProjectTheme): string | null;
 export function defaultProjectTheme(): ProjectTheme;
-export function projectBrand(id: string): string;
+export function projectBrand(id: string, key?: string | null): string;
+export const BRAND_FIELDS: ReadonlyArray<keyof ProjectBrandColors>;
+export const BRAND_KEY: RegExp;
+export const MAX_BRANDS: number;
+/** The project's brands, its theme's first (`key` null). */
+export function projectBrands(project: Project): Array<{ key: string | null; name: string; brand: string }>;
+export function brandTheme(project: Project, key?: string | null): ProjectTheme;
+export function brandKeyFor(project: Project): string;
+export function freeBrandName(project: Project, name: string, except?: string | null): string;
 export function projectIdFor(name: string, taken?: Set<string>): string;
 export function normalizeTheme(input: unknown, errors?: string[]): ProjectTheme;
 export function normalizeProject(input: unknown): { project: Project | null; errors: string[] };
@@ -91,6 +110,7 @@ export function chartFollowsPrimary(theme: ProjectTheme): boolean;
 export type StatusPalette = ({ anchor: string; alias: RampName; lc: number } | (Palette & { alias: null; lc: number }));
 export function projectPalettes(theme: ProjectTheme): { primary: Palette; neutral: Palette; status: Record<StatusRole, StatusPalette>; onBrand: { light: OnBrand; dark: OnBrand } };
 export function statusAnchor(source: StatusSource): string;
-export function projectThemeCss(id: string, theme: ProjectTheme, options?: { name?: string; brand?: string; fontUrl?: (file: string) => string | null }): string;
+export function projectThemeCss(id: string, theme: ProjectTheme, options?: { name?: string; brand?: string; fontUrl?: (file: string) => string | null; faces?: boolean }): string;
+export function projectCss(project: Project, options?: { fontUrl?: (file: string) => string | null }): string;
 export function projectModes(theme: ProjectTheme): ProjectModes;
 export function projectBaseValues(theme: ProjectTheme): Record<string, string>;

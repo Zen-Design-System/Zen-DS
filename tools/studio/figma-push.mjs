@@ -397,10 +397,12 @@ function figmaProps(entry, code, mapping, notes, where, only = null, filled = nu
 const NOT_LIBRARY = new Set(["Use", "Text", "Heading", "Stack", "Grid", "Box", "Shape"]);
 /** The ZenProvider axes a frame's `modes` may set (components/_shared/zen-context.ts zenModeAttributes). */
 const MODE_AXES = new Set(["theme", "componentTheme", "density", "radius", "emphasis", "breakpoint", "typography", "brand"]);
-/** A frame's `modes` as the push writes them ({ axis: mode id }), or null when there are none. */
+/** A frame's `modes` as the push writes them ({ axis: mode id }), or null when there are none. A Studio project's brand
+ *  (`p-<id>`, `p-<id>--<key>`) is no mode of the Zen library's Base Colors (Project): Figma gets the projects' modes in
+ *  a later phase, so the frame keeps the file's. */
 const frameModes = (value) => {
   if (!value || typeof value !== "object") return null;
-  const modes = Object.fromEntries(Object.entries(value).filter(([axis, mode]) => MODE_AXES.has(axis) && typeof mode === "string"));
+  const modes = Object.fromEntries(Object.entries(value).filter(([axis, mode]) => MODE_AXES.has(axis) && typeof mode === "string" && !(axis === "brand" && mode.startsWith("p-"))));
   return Object.keys(modes).length ? modes : null;
 };
 /** The layers that take `sticky` (Layout/position.ts): Figma's Scroll behavior on a frame or a shape. */
