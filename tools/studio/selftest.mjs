@@ -1843,10 +1843,10 @@ const wrapTsc = [];
     return `${before.split(/\r?\n/).length}:${at - Math.max(before.lastIndexOf("\n"), -1) - 1}`;
   };
   /** Wrap the nth `needle` element and run the checks every wrap must pass; returns the result (or the error). */
-  const wrapAt = (label, code, needle, name, op = {}, { nth = 0, file = PAGE, snippets = true } = {}) => {
+  const wrapAt = (label, code, needle, name, op = {}, { nth = 0, file = PAGE, snippets = true, allow } = {}) => {
     const result = applyOps(code, locOf(code, needle, nth), name, [{ op: "wrap", tag: "Box", props: {}, ...op }], { file, snippets });
     if ("error" in result) return result;
-    wrapGuards.push({ label, before: code, after: result.code });
+    wrapGuards.push({ label, before: code, after: result.code, allow });
     wrapTsc.push({ label, code: result.code, before: code, file });
     const before = parseSource(code.replace(/^﻿/, ""));
     const after = parseSource(result.code.replace(/^﻿/, ""));
@@ -2184,7 +2184,8 @@ const wrapTsc = [];
     const listed = parts(["  <List>", '    <ListItem title="One" />', '    {[1].map((n) => <ListItem key={n} title="Row" />)}', "  </List>"]);
     check("wrap a ListItem in its List: refused, names the List", /<ListItem> only works directly inside its List.*Wrap the List instead/.test(wrapAt("wrap ListItem", listed, "<ListItem title=\"One", "ListItem").error), true);
     check("wrap a .map ListItem row: refused", wrapAt("wrap ListItem row", listed, "<ListItem key", "ListItem").code, "invalid");
-    check("wrap a ListItem as=\"div\": allowed", Boolean(wrapAt("wrap ListItem div", parts(['  <ListItem as="div" title="One" />']), "<ListItem", "ListItem").wrapped), true);
+    // A lone row in a Box is list-item/repeated-data-only's warning (2026-12-08); this case only checks that the wrap is allowed.
+    check("wrap a ListItem as=\"div\": allowed", Boolean(wrapAt("wrap ListItem div", parts(['  <ListItem as="div" title="One" />']), "<ListItem", "ListItem", {}, { allow: ["list-item/repeated-data-only|ListItem"] }).wrapped), true);
     check("wrap any child of a List: refused", /directly inside a List \(<ul>\)/.test(wrapAt("wrap in List", parts(["  <List>", "    <Button>x</Button>", "  </List>"]), "<Button", "Button").error), true);
     check("wrap a host <li> / a child of <ul>: refused", [wrapAt("wrap li", nest(["  <ul><li>x</li></ul>"]), "<li", "li").code, /directly inside a list \(<ul>\)/.test(wrapAt("wrap in ul", nest(["  <ul><b>x</b></ul>"]), "<b", "b").error)], ["invalid", true]);
     check("wrap a MenuItem / a child of Menu: refused", [wrapAt("wrap MenuItem", parts(['  <Menu trigger={<Button>Open</Button>}><MenuItem label="A" /></Menu>']), "<MenuItem", "MenuItem").code, /Menu \(role="menu"\)/.test(wrapAt("wrap in Menu", parts(['  <Menu trigger={<Button>Open</Button>}><Button>B</Button></Menu>']), "<Button>B", "Button").error)], ["invalid", true]);
