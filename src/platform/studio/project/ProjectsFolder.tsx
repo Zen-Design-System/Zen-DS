@@ -28,7 +28,7 @@ export function ProjectsFolder({ admin }: { admin: boolean }) {
   return (
     <div className="studio-projects__folder">
       <Text as="p" textStyle="Caption/Regular" tone="light">
-        Each project is its own git repo in <code>{short(root.dir)}</code>. Studio commits your saves there and never pushes.
+        Each project is its own git repo in <code>{short(root.dir)}</code>. Studio commits your saves there; Push in a project's settings sends them to its repo.
       </Text>
       {admin && !root.fixed ? <Button level="tertiary" size="sm" onClick={() => setEditing(true)}>Change folder</Button> : null}
       {editing ? <ChangeFolderDialog dir={root.dir} onClose={() => setEditing(false)} /> : null}

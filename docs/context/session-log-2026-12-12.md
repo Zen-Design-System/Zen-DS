@@ -13,3 +13,18 @@ cut off. Asked once what was wrong (2026-12-06, no answer) instead of reading th
 - appearance.css: the bar is a pill (Corner Radius/Rounded), full width of its column; a handle paints its colour over
   a checkerboard (4px squares), as the bar does.
 - E2E FW-182's bar press at 25% of the stops' run. FW-181 / FW-182 work; screenshot before/after sent to the user.
+
+## Studio: Connect repo + Push (session "Repo riêng cho mỗi dự án", after PR #478)
+
+- User asked whether people should pick git when they create a project. Recommendation: no choice at creation (local
+  git always); later a Connect repo step in Project settings. User: "Làm Kết nối repo".
+- New `tools/studio/project-remote.mjs`: `checkRemoteUrl` (HTTPS or SSH only; refuses file paths, `ext::`, options,
+  plain http, a password or token in the address), `remoteStatus`, `connectRemote` (another address starts over),
+  `disconnectRemote`, `pushRepo` (`git push -u origin <branch>`, `GIT_TERMINAL_PROMPT=0`, SSH BatchMode, HTTPS/SSH
+  transports only, 2-min stop, plain messages for rejected / sign-in / not found / unreachable). The store gains
+  `remote.{status,connect,disconnect,push}` (push commits waiting saves first; `projectGit.pending`); routes
+  `GET/POST /projects/remote`, `POST /projects/push` (push outside the edit lock).
+- UI: `projectRemote.ts` + `RepoSettings` in `ProjectSetup.tsx` (General › Repo, edit only, admin acts; Viewer reads).
+- Checked: selftest 91 (bare repo on disk as the server: push, ahead count, rejected push, transport refused, re-connect,
+  disconnect); private server walk (:5187): bad address error, connect writes `origin`, Push to an unreachable host
+  shows "Couldn't reach …", Disconnect removes it; 1512 and 390 screenshots.

@@ -69,7 +69,7 @@ const DRAFTS_DIR = "node_modules/.cache/zen-studio";
 const STATUS = { forbidden: 403, "not-found": 404, stale: 409, invalid: 400, confirm: 409 };
 const ROUTES = new Set(["/ping", "/source", "/element", "/detach-plan", "/edit", "/write", "/css-edit", "/drafts", "/frame-drafts", "/save", "/discard", "/parity", "/parity-keep", "/parity-revert", "/binding-diff", "/pages", "/pages/write", "/pages/trash", "/pages/asset", "/pages/asset-write", "/pages/comments", "/pages/comments-write", "/pages/figma", "/pages/figma-write", "/pages/asset-trash", "/promote", "/media"]);
 /** Studio projects (2026-10-17, projects-folder.mjs): their own set, so the routes above merge cleanly. */
-const PROJECT_ROUTES = new Set(["/projects", "/projects/write", "/projects/trash", "/projects/font", "/projects/root"]);
+const PROJECT_ROUTES = new Set(["/projects", "/projects/write", "/projects/trash", "/projects/font", "/projects/root", "/projects/remote", "/projects/push"]);
 /** A frame request names at most this many frames and locs (a page renders a few thousand elements). */
 const MAX_FRAMES = 200;
 const MAX_LOCS = 50_000;
@@ -433,6 +433,24 @@ export function zenStudio() {
         const result = await exclusive(() => projectsCall(() => store().setRoot(body.dir)));
         watchRepos();
         return send(res, 200, { ok: true, ...result });
+      }
+      // A project repo's remote (project-remote.mjs, user 2026-12-12): POST { project, url } connects (an empty url
+      // disconnects), POST /projects/push pushes with this computer's git credentials. Pushes skip the edit lock: one
+      // can take a minute, and the repo's own commit queue keeps it in order with saves.
+      if (route === "GET /projects/remote") {
+        checkToken(req);
+        return send(res, 200, { ok: true, ...(await projectsCall(() => store().remote.status(url.searchParams.get("project")))) });
+      }
+      if (route === "POST /projects/remote") {
+        checkWriteHeaders(req);
+        const body = await readJson(req);
+        const result = await exclusive(() => projectsCall(() => (body.url ? store().remote.connect(body.project, body.url) : store().remote.disconnect(body.project))));
+        return send(res, 200, { ok: true, ...result });
+      }
+      if (route === "POST /projects/push") {
+        checkWriteHeaders(req);
+        const body = await readJson(req);
+        return send(res, 200, { ok: true, ...(await projectsCall(() => store().remote.push(body.project))) });
       }
       // A project's uploaded font: its bytes as base64 both ways (the body is JSON, as every write here).
       if (route === "GET /projects/font") {
