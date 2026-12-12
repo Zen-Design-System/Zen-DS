@@ -4,7 +4,7 @@
 //
 //   projectsRootOf(root, { env, settingsFile }) → absolute folder
 //   studioStore(root, { validate, draftsDir, git, log, settingsFile, beforeCommit }) →
-//     { pages, projects, root(), pageDirs(), setRoot(abs), migrate(), flush(), close() }
+//     { pages, projects, root(), pageDirs(), setRoot(abs), migrate(), remote: { status, connect, disconnect, push }, flush(), close() }
 //
 // `pages` and `projects` answer as pagesFolder / projectsFolder do (the HTTP routes stay the same): a page goes to the
 // repo its header's project names, else to Drafts; a page whose project changes moves with its comments, Figma bases
@@ -16,6 +16,7 @@ import path from "node:path";
 import { pageHeader } from "./dialect.mjs";
 import { PAGES_DIR, PagesError, pagesFolder } from "./pages-folder.mjs";
 import { projectGit } from "./project-git.mjs";
+import { connectRemote, disconnectRemote, pushRepo, remoteStatus } from "./project-remote.mjs";
 import { PROJECT_ID } from "./project-theme.mjs";
 import { PROJECTS_DIR, ProjectsError, projectsFolder } from "./projects-folder.mjs";
 
@@ -72,6 +73,10 @@ export function studioStore(root, { validate = () => [], draftsDir = PAGES_DIR, 
   const projectsOf = () => (projects ??= projectsFolder(reposAbs, { dir: ".", trashDir: REPO_TRASH }));
   const repoAbs = (id) => path.join(reposAbs, id);
   const hasRepo = (id) => typeof id === "string" && PROJECT_ID.test(id) && isFile(path.join(repoAbs(id), "project.json"));
+  const repoOf = (id) => {
+    if (!hasRepo(id)) throw new ProjectsError("not-found", `No project ${JSON.stringify(id)}`);
+    return repoAbs(id);
+  };
   function pagesOf(id) {
     if (!repoPages.has(id)) repoPages.set(id, pagesFolder(repoAbs(id), { validate, dir: REPO_PAGES, trashDir: REPO_TRASH }));
     return repoPages.get(id);
@@ -308,6 +313,26 @@ export function studioStore(root, { validate = () => [], draftsDir = PAGES_DIR, 
       return { dir: abs };
     },
     migrate,
+    /** A project repo's remote (project-remote.mjs): `pending` is a save still waiting for its commit. Push commits first. */
+    remote: {
+      async status(id) {
+        const abs = repoOf(id);
+        return { ...(await remoteStatus(abs)), pending: history.pending(abs), dir: abs };
+      },
+      async connect(id, url, options) {
+        const abs = repoOf(id);
+        return { ...(await connectRemote(abs, url, options)), pending: history.pending(abs), dir: abs };
+      },
+      async disconnect(id) {
+        const abs = repoOf(id);
+        return { ...(await disconnectRemote(abs)), pending: history.pending(abs), dir: abs };
+      },
+      async push(id, options) {
+        const abs = repoOf(id);
+        await history.flush(abs);
+        return { ...(await pushRepo(abs, options)), pending: history.pending(abs), dir: abs };
+      },
+    },
     flush: () => history.flush(),
     close: () => history.close(),
   };

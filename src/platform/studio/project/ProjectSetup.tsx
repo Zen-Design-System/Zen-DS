@@ -25,6 +25,7 @@ import { uploadOf } from "../builder/assets/uploads";
 import { openProjectHome } from "./activeProject";
 import { colorsOf } from "./projectBrands";
 import { DRAFT_BRAND, createProject, setDraftStyles, updateProject, useProject, useProjects } from "./projectStore";
+import { connectRemote, pushProject, readRemote, remoteHost, type ProjectRemote, type RemoteAnswer } from "./projectRemote";
 import { FONT_ACCEPT, WEIGHT_NAMES, fontGaps, listedSample, loadFontSamples, removeFont, renameFont, setFaceWeight, uploadFonts, weightOptions } from "./projectFonts";
 import { GALLERY, ThemePreview, type GalleryId } from "./ThemePreview";
 // The floating bars are the editor's tools pill (canvas.css .studio-canvas-tools), loaded with it.
@@ -208,6 +209,7 @@ function SetupLayer({ setup: current }: { setup: Exclude<Setup, null> }) {
                   options={(Object.keys(PROJECT_LOCALES) as ProjectLocale[]).map((code) => ({ value: code, label: PROJECT_LOCALES[code] }))} />,
               ]} />
             </Section>
+            {editing ? <RepoSettings id={current.id} name={project?.name ?? current.id} /> : null}
           </>
         ) : null}
         {/* A change never switches the preview's tab (user, 2026-11-07: "Đổi chọn không nên nhảy trang preview"). */}
@@ -241,6 +243,65 @@ function SetupLayer({ setup: current }: { setup: Exclude<Setup, null> }) {
         </div>
       </main>
     </div>
+  );
+}
+
+/**
+ * General › Repo (projectRemote.ts): the project's git remote and Push. They act at once, outside Save and Cancel, as
+ * git does. A Viewer sees the address and where it stands; a server without git shows nothing.
+ */
+function RepoSettings({ id, name }: { id: string; name: string }) {
+  const admin = useStudio((state) => state.role === "admin");
+  const [remote, setRemote] = useState<ProjectRemote | null>(null);
+  const [address, setAddress] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState<"connect" | "push" | "disconnect" | null>(null);
+  useEffect(() => {
+    let live = true;
+    void readRemote(id).then((next) => { if (live) setRemote(next); });
+    return () => { live = false; };
+  }, [id]);
+  if (!remote?.git) return null;
+
+  const run = async (kind: NonNullable<typeof busy>, task: () => Promise<RemoteAnswer>, done: (next: ProjectRemote) => string) => {
+    setBusy(kind);
+    setError(null);
+    const answer = await task();
+    setBusy(null);
+    if ("error" in answer) { setError(answer.error); return; }
+    setRemote(answer.remote);
+    say("saved", done(answer.remote));
+  };
+  const connect = () => {
+    if (!address.trim()) { setError("Paste the repo's address"); return; }
+    void run("connect", () => connectRemote(id, address), (next) => `Connected “${name}” to ${remoteHost(next.url ?? "")}`);
+  };
+  const host = remote.url ? remoteHost(remote.url) : "";
+  const toPush = remote.ahead > 0 || remote.pending || !remote.pushed;
+  const state = !remote.pushed ? "Not pushed yet" : remote.ahead ? `${remote.ahead} commit${remote.ahead === 1 ? "" : "s"} to push` : remote.pending ? "Changes to push" : `Up to date with ${host}`;
+  return (
+    <Section title="Repo" note={<SectionNote text={remote.url ? state : "Git on this computer"} more={`Studio commits each save in ${remote.dir}. Connect a repo you made on GitHub, GitLab or your own server, and Push sends the commits there. Git signs in with this computer's credentials: Studio keeps no password or token. Connect and Push act at once.`} />}>
+      {remote.url ? (
+        <>
+          <Fields name="remote" fields={[<InputField key="url" size="sm" layout="inline" label="Remote" value={remote.url} readOnly />]} />
+          {admin ? (
+            <div className="studio-project-setup__actions">
+              <Button level="tertiary" size="sm" disabled={busy !== null || !toPush} aria-busy={busy === "push" || undefined}
+                onClick={() => void run("push", () => pushProject(id), () => `Pushed “${name}” to ${host}`)}>{busy === "push" ? "Pushing…" : "Push"}</Button>
+              <Button level="tertiary" size="sm" disabled={busy !== null} onClick={() => void run("disconnect", () => connectRemote(id, ""), () => `Disconnected “${name}” from ${host}`)}>Disconnect</Button>
+            </div>
+          ) : null}
+          {error ? <Text as="p" role="alert" textStyle="Body/Small/Regular" tone="negative" className="studio-project-setup__note">{error}</Text> : null}
+        </>
+      ) : admin ? (
+        <Fields name="remote" columns="minmax(0, 1fr) auto" fields={[
+          <InputField key="url" size="sm" layout="inline" label="Remote" placeholder="https://github.com/you/project.git" value={address} error={error ?? undefined} spellCheck={false} autoCapitalize="off"
+            onChange={(event) => { setAddress(event.target.value); if (error) setError(null); }}
+            onKeyDown={(event) => { if (event.key === "Enter" && !event.nativeEvent.isComposing) { event.preventDefault(); connect(); } }} />,
+          <Button key="connect" level="tertiary" size="sm" disabled={busy !== null} aria-busy={busy === "connect" || undefined} onClick={connect}>{busy === "connect" ? "Connecting…" : "Connect"}</Button>,
+        ]} />
+      ) : <Text as="p" textStyle="Body/Small/Regular" tone="light" className="studio-project-setup__note">No repo connected</Text>}
+    </Section>
   );
 }
 

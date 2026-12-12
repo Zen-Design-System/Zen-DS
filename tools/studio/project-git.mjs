@@ -1,8 +1,8 @@
 // Local git for Studio project repos (docs/research/studio-project-repos-2026-12-08.md, the user's "Mỗi dự án nên có
-// repo riêng"): each project folder is its own repo. Studio commits a project `delay` ms after its last write, never adds
-// a remote and never pushes.
+// repo riêng"): each project folder is its own repo. Studio commits a project `delay` ms after its last write; a remote
+// and Push are the user's own step (project-remote.mjs).
 //
-//   projectGit({ enabled, delay, log, beforeCommit }) → { ensure(abs, message), touch(abs, note), flush(), close() }
+//   projectGit({ enabled, delay, log, beforeCommit }) → { ensure(abs, message), touch(abs, note), flush(), pending(abs), forget(abs), close() }
 //
 // - ensure(abs, message): `git init -b main`, a .gitignore when there is none, then a first commit of everything.
 // - touch(abs, note): remembers the note ("edit Home") and (re)starts the project's timer.
@@ -16,11 +16,11 @@ export const GITIGNORE = ["node_modules/", "dist/", ".trash/", ".*.tmp", ".DS_St
 const FALLBACK_AUTHOR = ["-c", "user.name=Zen Studio", "-c", "user.email=studio@zen-ds.local"];
 const SUBJECT_MAX = 72;
 
-/** Runs git in `cwd`: { code, stdout, stderr, missing } (missing: no git on PATH). */
-export function runGit(cwd, args) {
+/** Runs git in `cwd`: { code, stdout, stderr, missing, timedOut } (missing: no git on PATH). */
+export function runGit(cwd, args, { env, timeout = 60_000 } = {}) {
   return new Promise((resolve) => {
-    execFile("git", args, { cwd, timeout: 60_000, maxBuffer: 16 * 1024 * 1024, encoding: "utf8" }, (error, stdout, stderr) => {
-      resolve({ code: error ? (typeof error.code === "number" ? error.code : -1) : 0, stdout, stderr, missing: error?.code === "ENOENT" });
+    execFile("git", args, { cwd, env, timeout, maxBuffer: 16 * 1024 * 1024, encoding: "utf8" }, (error, stdout, stderr) => {
+      resolve({ code: error ? (typeof error.code === "number" ? error.code : -1) : 0, stdout, stderr, missing: error?.code === "ENOENT", timedOut: Boolean(error?.killed) });
     });
   });
 }
@@ -122,6 +122,8 @@ export function projectGit({ enabled = true, delay = 10_000, log = console, befo
     flush(abs) {
       return abs ? commitPending(abs) : Promise.all([...pending.keys()].map(commitPending));
     },
+    /** True while `abs` has saves waiting for their commit. */
+    pending: (abs) => pending.has(abs),
     /** Drops `abs`'s pending notes without committing (its folder is about to move). */
     forget(abs) {
       clearTimeout(pending.get(abs)?.timer);

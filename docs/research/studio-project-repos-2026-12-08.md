@@ -40,7 +40,7 @@ Each project is one folder there and one git repo:
 - **Trash a project:** its pages go back to Drafts (as before), then the repo folder moves to `<root>/.trash/`.
 - **Git:** a repo is created (`git init -b main`, `.gitignore`, first commit) when the project is. Saves are committed
   10 s after the last write to that project ("Studio: edit Home, Settings"), and on server close. The author is the
-  user's git config, else "Zen Studio". Studio never adds a remote or pushes. `ZEN_STUDIO_GIT=0` turns commits off (the
+  user's git config, else "Zen Studio". Studio adds a remote and pushes only on the user's Connect and Push (below). `ZEN_STUDIO_GIT=0` turns commits off (the
   E2E server); no `git` on PATH → files only, one warning.
 - **App:** before each commit the app files are regenerated from the pages (`compileReact`, the export's compiler):
   one component per page in `src/pages/`, `src/App.tsx` picks a page from the URL hash, `theme.css` is imported and the
@@ -50,7 +50,14 @@ Each project is one folder there and one git repo:
   with its pages, comments, Figma bases and photos, committed "Import from Zen-DS .zen-studio", and the originals move
   to `.zen-studio/trash/moved-to-repos-<stamp>/` (nothing deleted). Runs once per project.
 
+- **Connect repo (2026-12-12, user "Làm Kết nối repo"):** Project settings › General › Repo. An admin pastes the
+  address of a repo they made (HTTPS or SSH; a password or token in it is refused) and Studio keeps it as `origin`;
+  Push commits waiting saves and runs `git push -u origin <branch>` with the computer's own git credentials, never a
+  prompt. The section shows "Not pushed yet", "N commits to push" or "Up to date with <host>"; a rejected push (the
+  remote has other commits), a failed sign-in or an unreachable host each say what to do. Another address starts over;
+  Disconnect removes `origin`. `project-remote.mjs`, `projectRemote.ts`.
+
 ## Not in scope
 
-GitHub repos or pushes from Studio; the cloud copy (collaboration GĐ 2, PocketBase) and the hosted Studio, which have
+Creating GitHub repos, storing tokens, pull or sync from Studio; the cloud copy (collaboration GĐ 2, PocketBase) and the hosted Studio, which have
 no dev server; Drafts as a repo.

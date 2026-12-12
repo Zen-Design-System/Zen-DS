@@ -327,8 +327,8 @@ The result must parse at least as well as the original, or the edit is refused (
   outside Zen-DS: `ZEN_STUDIO_PROJECTS_DIR`, else `projectsRoot` in `~/.zen-studio/settings.json`
   (`ZEN_STUDIO_SETTINGS` names another file), else `~/Documents/Zen-Projects`. The folder holds `project.json`,
   `theme.css`, `fonts/`, its pages in `pages/` and a runnable app (`project-app.mjs`: `src/`, `package.json`…).
-  Studio commits a project 10 s after its last save (`project-git.mjs`; `ZEN_STUDIO_GIT=0` turns it off) and never
-  pushes. Drafts stay in `.zen-studio/pages/`. On start the dev server moves each project still in
+  Studio commits a project 10 s after its last save (`project-git.mjs`; `ZEN_STUDIO_GIT=0` turns it off) and pushes
+  only when the user presses Push (Project settings › General › Repo, `project-remote.mjs`). Drafts stay in `.zen-studio/pages/`. On start the dev server moves each project still in
   `.zen-studio/projects/` to its repo once (the originals go to `.zen-studio/trash/moved-to-repos-<stamp>/`).
 - **Endpoints:**
   - `GET /projects`: `{ ok, dir, projects: [{ project, errors, mtime }] }`. Needs the token.
@@ -337,6 +337,10 @@ The result must parse at least as well as the original, or the edit is refused (
   - `POST /projects/trash` with `{ id }`: its pages go back to Drafts, the folder to the root's `.trash/`.
   - `GET /projects/root` → `{ dir, defaultDir, fixed }`; `POST /projects/root` with `{ dir }` (absolute, under the home
     folder, outside Zen-DS) points Studio at another root and keeps it in the settings file.
+  - `GET /projects/remote?project=<id>` → `{ git, branch, url, pushed, ahead, pending, dir }`; `POST /projects/remote`
+    with `{ project, url }` keeps an HTTPS or SSH address (no password or token in it) as `origin`, an empty `url`
+    removes it; `POST /projects/push` with `{ project }` commits waiting saves, then `git push -u origin <branch>` with
+    this computer's git credentials, no prompt (`GIT_TERMINAL_PROMPT=0`, SSH BatchMode), HTTPS/SSH transports only.
 - **Pages:** a page names its project in its header (`"project":"<id>"`); `/pages*` routes it to that repo (Drafts
   when the root has no such project), moving it with its comments, Figma bases and photos when the project changes.
 - **Ramps:** custom Primary and Neutral ramps come from `zen-ramp.generated.mjs` (the Zen plugin's generator; rerun

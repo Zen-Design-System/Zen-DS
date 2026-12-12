@@ -1,4 +1,4 @@
-// Selftest of tools/studio/project-repos.mjs, project-git.mjs and project-app.mjs: node tools/studio/project-repos.selftest.mjs
+// Selftest of tools/studio/project-repos.mjs, project-git.mjs, project-remote.mjs and project-app.mjs: node tools/studio/project-repos.selftest.mjs
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
@@ -6,6 +6,7 @@ import os from "node:os";
 import path from "node:path";
 import { projectsRootOf, studioStore } from "./project-repos.mjs";
 import { commitMessage } from "./project-git.mjs";
+import { checkRemoteUrl } from "./project-remote.mjs";
 import { GENERATED, projectAppFiles, writeProjectApp } from "./project-app.mjs";
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "zen-repos-"));
@@ -115,6 +116,46 @@ try {
   await ok(() => assert.equal(git(path.join(repos, "acme"), "log", "-1", "--format=%s"), "Studio: delete Home"));
   await ok(() => assert.ok(fs.readdirSync(path.join(repos, "acme/.trash")).some((name) => name.startsWith("home-"))));
   await ok(() => assert.match(fs.readFileSync(path.join(repos, "acme/.gitignore"), "utf8"), /^\.trash\/$/m));
+
+  // Connect repo: HTTPS or SSH addresses without a secret; a bare repo on disk stands in for the server.
+  for (const good of ["https://github.com/you/acme.git", "git@github.com:you/acme.git", "ssh://git@gitlab.com:2222/you/acme.git", "  https://example.com/a  "]) {
+    await ok(() => assert.equal(checkRemoteUrl(good), good.trim()));
+  }
+  for (const [bad, why] of [["", /Paste/], ["http://github.com/you/acme.git", /HTTPS or SSH/], ["ext::sh -c touch% /tmp/x", /isn't a repo address/], ["--upload-pack=x", /isn't a repo address/],
+    ["file:///tmp/x", /HTTPS or SSH/], ["/tmp/x", /isn't a repo address/], ["https://me:ghp_secret@github.com/you/acme.git", /password or token/], ["https://me@github.com/you/acme.git", /password or token/], ["https://github.com/", /path/]]) {
+    await ok(() => assert.throws(() => checkRemoteUrl(bad), why));
+  }
+  await ok(async () => assert.deepEqual(await store.remote.status("acme"), { git: true, branch: "main", url: null, pushed: false, ahead: 0, pending: false, dir: path.join(repos, "acme") }));
+  await ok(() => assert.rejects(store.remote.status("nope"), /No project/));
+  await ok(() => assert.rejects(store.remote.push("acme"), /Connect a repo first/));
+  await ok(() => assert.rejects(store.remote.connect("acme", "/tmp/server.git"), /isn't a repo address/));
+  const server = path.join(tmp, "server.git");
+  execFileSync("git", ["init", "-q", "--bare", "-b", "main", server]);
+  const commits = Number(git(path.join(repos, "acme"), "rev-list", "--count", "HEAD"));
+  const connected = await store.remote.connect("acme", server, { allowLocal: true });
+  await ok(() => assert.deepEqual([connected.url, connected.pushed, connected.ahead], [server, false, commits]));
+  await store.pages.write("later", page("Later", "acme"));
+  await ok(async () => assert.equal((await store.remote.status("acme")).pending, true));
+  // Push commits the waiting save first, then sends everything.
+  const pushed = await store.remote.push("acme", { allowLocal: true });
+  await ok(() => assert.deepEqual([pushed.pushed, pushed.ahead, pushed.pending], [true, 0, false]));
+  await ok(() => assert.equal(git(server, "log", "-1", "--format=%s", "main"), "Studio: add Later"));
+  await store.pages.write("later", page("Later 2", "acme"));
+  await store.flush();
+  await ok(async () => assert.equal((await store.remote.status("acme")).ahead, 1));
+  // The remote moved on without us: Push says so and leaves both sides alone.
+  const other = path.join(tmp, "other-clone");
+  execFileSync("git", ["clone", "-q", server, other]);
+  execFileSync("git", ["-c", "user.name=T", "-c", "user.email=t@x", "commit", "-q", "--allow-empty", "-m", "elsewhere"], { cwd: other });
+  execFileSync("git", ["push", "-q", "origin", "main"], { cwd: other });
+  await ok(() => assert.rejects(store.remote.push("acme", { allowLocal: true }), /has commits this project doesn't/));
+  await ok(() => assert.rejects(store.remote.push("acme"), /protocol|transport|git:/));
+  // Another address starts over (no upstream); an empty one disconnects.
+  const elsewhere = await store.remote.connect("acme", "https://github.com/you/acme.git");
+  await ok(() => assert.deepEqual([elsewhere.url, elsewhere.pushed], ["https://github.com/you/acme.git", false]));
+  const gone = await store.remote.disconnect("acme");
+  await ok(() => assert.equal(gone.url, null));
+  await ok(() => assert.equal(git(path.join(repos, "acme"), "remote"), ""));
 
   // A new project: its repo, and the Drafts pages that already named it.
   await store.pages.write("early", page("Early", "beta"));
