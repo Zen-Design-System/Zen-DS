@@ -415,12 +415,14 @@ export function PlatformApp() {
     {/* The shell is Typography Configuration Dashboard plus the platform-only Zen-Platform overrides (platform.css);
         component previews apply the Appearance panel's modes themselves. */}
     <div className="official-platform" data-brand="zen" data-theme={settings.theme} data-component-theme={settings.componentTheme} data-density={settings.density} data-radius={settings.radius} data-emphasis={settings.emphasis} data-contrast={settings.contrast} data-typography="dashboard" data-page-width={readingPages.has(activePage) ? "reading" : "wide"}>
-      {/* Figma B5 · Docs / Learning (◇ Master-Layout 15917:6719): Layout=Docs on Canvas/Flat, the header across, the docs
-          navigation and "On this page" in two Canvas panes (no box). Under 1024px the navigation opens as the drawer. */}
+      {/* Figma B5 · Docs / Learning (◇ Master-Layout 15917:6719): Layout=Docs, the header across, the docs navigation and
+          "On this page" in two Canvas panes (no box). On Canvas/Default (user 2026-12-12: "nền canvas nên dùng
+          canvas-default và nền của top navigation nên dùng surface alt"): the header and the navigation are Surface/Alt,
+          seamless on it; the boxes are white. Under 1024px the navigation opens as the drawer. */}
       <AppShell
         className="official-shell"
         pattern="docs"
-        canvas="flat"
+        canvas="default"
         layout={wide ? "desktop" : "drawer"}
         navOpen={navOpen}
         onNavOpenChange={setNavOpen}
@@ -461,7 +463,7 @@ export function PlatformApp() {
           <Sidebar
             className="official-nav-pane official-drawer"
             aria-label="Documentation"
-            background="flat"
+            background="alt"
             shadow={false}
             brand={(
               <span className="official-brand">

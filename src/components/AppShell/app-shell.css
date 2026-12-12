@@ -8,6 +8,7 @@
    top also clear --zen-app-shell-header-height (both measured by AppShell). */
 .zen-app-shell {
   --zen-app-shell-canvas: var(--zen-color-background-canvas-default, #f7f7f7);
+  --zen-app-shell-surface: var(--zen-color-background-surface-alt, #f7f7f7);
   --zen-app-shell-top: var(--zen-app-shell-banner-height, 0px);
   --zen-app-shell-under-header: calc(var(--zen-app-shell-top) + var(--zen-app-shell-header-height, 0px));
   position: relative;
@@ -19,8 +20,8 @@
 }
 /* zen-allow-canvas-layer: AppShell is the page frame; it paints Canvas (default, alt or flat) like ZenProvider. */
 .zen-app-shell { background: var(--zen-app-shell-canvas); }
-.zen-app-shell[data-canvas="alt"] { --zen-app-shell-canvas: var(--zen-color-background-canvas-alt, #fff); }
-.zen-app-shell[data-canvas="flat"] { --zen-app-shell-canvas: var(--zen-color-background-canvas-flat); }
+.zen-app-shell[data-canvas="alt"] { --zen-app-shell-canvas: var(--zen-color-background-canvas-alt, #fff); --zen-app-shell-surface: var(--zen-color-background-surface-default, #fff); }
+.zen-app-shell[data-canvas="flat"] { --zen-app-shell-canvas: var(--zen-color-background-canvas-flat); --zen-app-shell-surface: var(--zen-color-background-surface-flat, #fff); }
 /* Canvas/Flat ↔ Surface/Flat (Figma theme pairing): Top-Navigation has no Flat type, so the Bar's Default is repainted. */
 .zen-app-shell[data-canvas="flat"] .zen-app-shell__top-nav .zen-top-nav[data-type="default"] { --zen-top-nav-fill: var(--zen-color-background-surface-flat, #fff); }
 
@@ -116,7 +117,10 @@
 /* ───────────── Header (Header/AppShell) ───────────── */
 
 /* zen-allow-canvas-layer: the sticky header continues the page Canvas so content scrolls under it. */
-.zen-app-shell__header { position: sticky; z-index: 20; top: var(--zen-app-shell-top); flex: 0 0 auto; background: var(--zen-app-shell-canvas); }
+/* The header on the canvas's twin surface (Figma theme pairing, as the Sidebar and the phone bar): Canvas/Default ↔
+   Surface/Alt, Alt ↔ Surface/Default, Flat ↔ Surface/Flat — the canvas's own colour in both modes, named for its role
+   (user 2026-12-12: "nền của top navigation nên dùng surface alt"). */
+.zen-app-shell__header { position: sticky; z-index: 20; top: var(--zen-app-shell-top); flex: 0 0 auto; background: var(--zen-app-shell-surface); }
 .zen-app-shell-header { display: flex; min-width: 0; flex: 0 0 auto; flex-direction: column; }
 /* Main (Header/AppShell Theme=Default, 16243:290461): Margin-Comfortable above and at the sides, Spacing/Padding/Small
    below, Spacing/Gap/Large between the rows. */

@@ -319,6 +319,7 @@
         "--zen-app-shell-header-height",
         "--zen-app-shell-height",
         "--zen-app-shell-pane-bleed",
+        "--zen-app-shell-surface",
         "--zen-app-shell-toggle-bleed",
         "--zen-app-shell-top",
         "--zen-app-shell-under-header",

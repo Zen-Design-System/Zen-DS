@@ -67,15 +67,15 @@
 
 .official-platform {
   --platform-code-font: "JetBrains Mono";
-  --official-canvas: var(--zen-color-background-canvas-flat, #fff);
+  --official-canvas: var(--zen-color-background-canvas-default, #f7f7f7);
   --official-surface: var(--zen-color-background-surface-default, #fff);
   --official-ink: var(--zen-color-content-neutral-strongest, #111);
   --official-muted: var(--zen-color-content-neutral-base, rgb(0 0 0 / 62%));
   --official-accent: var(--zen-color-background-accent-solid-default, #ff66d4);
   /* Surface contract of the component pages (playground panel, Example cards). Every other platform
      container uses the same values so all pages read as one system. Every box is Border (theme/box-on-canvas):
-     Surface/Default with a Pale ring, never a drop shadow (user 2026-12-04). The docs' Canvas/Flat is white like
-     Canvas/Alt in light and Canvas/Default in dark, where Surface/Flat would hide the grey stages and code blocks. */
+     Surface/Default with a Pale ring, never a drop shadow (user 2026-12-04), on the docs' Canvas/Default (user
+     2026-12-12). */
   --platform-surface-background: var(--zen-color-background-surface-default, #fff);
   --platform-surface-radius: var(--zen-corner-radius-2-xlarge, 24px);
   --platform-surface-radius-compact: var(--zen-corner-radius-large, 16px);

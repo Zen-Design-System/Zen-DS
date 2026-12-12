@@ -31,3 +31,23 @@ cut off. Asked once what was wrong (2026-12-06, no answer) instead of reading th
 - Rebased on main c74d2e88 (#481 with #478, #482). Gate (`--isolated`, scoped to the 8 files): the first run crossed a
   lid-closed sleep (16:49–21:30; 3 shards hit 40 min, 4 timeout "regressions"); re-run with `--failed` after GO 21:35:
   **✓ PASS**, Studio E2E 485 works · 0 broken (report `.qa/reports/2026-12-12T14-35-39-74013713.md`). No new FW ids.
+
+## Docs on Canvas/Default, header on Surface/Alt (Bug, L: platform chrome + AppShell CSS)
+
+User, with a screenshot of the Button docs page: "Phần document nền canvas nên dùng canvas-default và nền của top
+navigation nên dùng surface alt".
+- PlatformApp.tsx: the docs AppShell `canvas="default"` (was "flat"); the docs Sidebar `background="alt"` (Surface/Alt,
+  the Sidebar that is seamless on Canvas/Default; "flat" would be a white panel on the grey page).
+- platform.css: `--official-canvas` Canvas/Default; the boxes stay Border (Surface/Default + Pale ring), which
+  theme/box-on-canvas allows on Canvas/Default.
+- app-shell.css: `--zen-app-shell-surface` per canvas (Default → Surface/Alt, Alt → Surface/Default, Flat → Surface/Flat),
+  the header's fill; it painted `--zen-app-shell-canvas`. Same values in light and dark (light-neutral-2 / white /
+  white; dark-neutral-1 / dark-neutral-2 / dark-neutral-1), no component theme re-declares them: other apps look the
+  same.
+- Gate `--isolated --all --keep-going`: PASS (report .qa/reports/2026-12-12T15-19-28-92715053.md): Vitest 123/123, audit
+  1512/390/320 + dark 0 new, Studio E2E 485/485. One new behaviour ⚠ (dead click, E3 Product list heart at 1512) did not
+  come back in 3 reruns of the page on a private server: load flake. docs/css-contract.json stale (another session's).
+- CI on #485 failed: docs/css-contract.json stale (the new `--zen-app-shell-surface`); the gate had called it another
+  session's because this worktree's ledger was empty (the hook does not record a sibling worktree's edits; memory
+  qa-gate-in-worktree). Regenerated it, and the gate (`tools/qa/run.mjs`) now takes the branch's changes against
+  origin/main as its scope in a worktree with no recorded edits and no --files / --since.
