@@ -28,3 +28,6 @@ cut off. Asked once what was wrong (2026-12-06, no answer) instead of reading th
 - Checked: selftest 91 (bare repo on disk as the server: push, ahead count, rejected push, transport refused, re-connect,
   disconnect); private server walk (:5187): bad address error, connect writes `origin`, Push to an unreachable host
   shows "Couldn't reach …", Disconnect removes it; 1512 and 390 screenshots.
+- Rebased on main c74d2e88 (#481 with #478, #482). Gate (`--isolated`, scoped to the 8 files): the first run crossed a
+  lid-closed sleep (16:49–21:30; 3 shards hit 40 min, 4 timeout "regressions"); re-run with `--failed` after GO 21:35:
+  **✓ PASS**, Studio E2E 485 works · 0 broken (report `.qa/reports/2026-12-12T14-35-39-74013713.md`). No new FW ids.
