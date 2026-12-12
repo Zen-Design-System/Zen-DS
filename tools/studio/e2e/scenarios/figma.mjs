@@ -6771,8 +6771,7 @@ id: "FW-152", feature: "A Button's layer menu has no Flip: only frames and shape
         await field.getByRole("button", { name: `${name} options` }).click();
         const menu = page.getByRole("listbox", { name: `${name} sizing` });
         for (const label of ["Hug contents", "Fill container"]) {
-          const disabled = await menu.getByRole("option", { name: new RegExp(`^${label}`) }).first().getAttribute("aria-disabled");
-          if (disabled !== "true") throw new Error(`${name} › ${label} is offered on a frame without auto layout in a frame without auto layout`);
+          if (!(await menu.getByRole("option", { name: new RegExp(`^${label}`) }).first().isDisabled())) throw new Error(`${name} › ${label} is offered on a frame without auto layout in a frame without auto layout`);
         }
         await page.keyboard.press("Escape");
         await sleep(150);
