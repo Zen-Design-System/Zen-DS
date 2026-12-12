@@ -1346,7 +1346,8 @@
         "zen-checkbox__content",
         "zen-checkbox__label",
         "zen-checkbox__mark",
-        "zen-checkbox__row"
+        "zen-checkbox__row",
+        "zen-icon"
       ],
       "attributes": {
         "data-checked": [

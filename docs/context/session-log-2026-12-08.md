@@ -1,0 +1,23 @@
+# Session log 2026-12-08
+
+## Micro-interactions: research + batch A (S)
+
+User: "Tôi cần nghiên cứu làm các micro interaction cho các component", then "Làm đợt A". Research in
+`docs/context/micro-interactions-research-2026-12-08.md` (follows the 2026-10-01 motion review; batches A–E, four open
+decisions). Batch A, CSS only, motion tokens only:
+
+- Checkbox: box colours fade (Fast); the icon plays `zen-checkbox-mark-in` (opacity + scale .6 × movement, XFast) when it
+  mounts; the hover halo `::before` is always present at opacity 0 and fades; the focus ring reuses it with
+  `transition: none`.
+- RadioButton: the dot is no longer `display: none` when unchecked but opacity 0 + `scale(1 - movement)`, XFast both ways;
+  ring colours and halo as Checkbox. `tools/figma-contract/interactions.mjs` "exactly one dot" now waits for
+  `document.getAnimations()` and counts opacity, not display.
+- Colour transitions (Fast): Tabs (label colour, indicator `::before` fill, subtle container fill), Segmented item,
+  Pagination item, Tag, Stepper item, Input `.zen-input-leading-trailing--interactive` (the Search filter affordance;
+  the field itself already faded).
+- Known: on blur without hover the halo pseudo goes from ring to halo and fades out over 120ms (6% neutral), accepted.
+- Checked: Storybook (private :6116) shows the transitions and `zen-checkbox-mark-in` on click. Gate (`--isolated
+  --keep-going`, 16 pages): static, Figma contracts (all suites), platform audit 1512/390/320, dark, behaviour all ✓,
+  contact sheets looked at. Vitest ✗ only on load flakes outside this change: `code-languages` "Vue type-checks" (9.4 s
+  alone, fails only inside the parallel gate) and once `vue-behaviour/tooltip-toast` (Vue's 600 ms closing-row fallback
+  fires before the step-2 snapshot under load); both pass alone (10/10, 4/4 ×3). `npm run build` ✓.

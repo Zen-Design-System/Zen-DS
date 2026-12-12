@@ -45,7 +45,9 @@ check("checkbox: keyboard focus shows the 2px accent ring", await page.evaluate(
 await page.focus('.zen-radio-button input[value="s"]');
 await page.keyboard.press("ArrowRight");
 check("radio: arrow keys move the selection", await page.isChecked('.zen-radio-button input[value="m"]'));
-check("radio: exactly one dot is visible in the group", (await page.$$eval(".zen-radio-button__ring > .zen-icon", (els) => els.filter((el) => getComputedStyle(el).display !== "none").length)) === 1);
+// The unchecked dot fades out (opacity 0) instead of display: none, so let the transitions settle first.
+await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished)));
+check("radio: exactly one dot is visible in the group", (await page.$$eval(".zen-radio-button__ring > .zen-icon", (els) => els.filter((el) => getComputedStyle(el).display !== "none" && getComputedStyle(el).opacity !== "0").length)) === 1);
 
 // Chip Normal
 await page.click("#normal");
