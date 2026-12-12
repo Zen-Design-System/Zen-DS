@@ -5164,7 +5164,8 @@ id: "FW-152", feature: "A Button's layer menu has no Flip: only frames and shape
         const shape = page.locator(`[data-zen-src^="local:${id}.zen.tsx:"][data-zen-name="Shape"]`).first();
         await until(async () => (await shape.evaluate((node) => getComputedStyle(node).backgroundImage)).split("linear-gradient(").length - 1 === 4, { message: "four quadrants on the canvas" });
         const bar = await right(page).getByRole("group", { name: "Gradient stops" }).boundingBox();
-        await page.mouse.click(bar.x + bar.width * 0.25, bar.y + 3);
+        // 25% of the stops' run: the bar less half its height at each end (GradientFillRow stopLeft).
+        await page.mouse.click(bar.x + bar.height / 2 + (bar.width - bar.height) * 0.25, bar.y + bar.height / 2);
         await until(async () => (await tag()).match(/\{ color: /g)?.length === 3 && /at: 2[3-7] \}\] \}\}/.test(await tag()), { message: "a stop where the bar was pressed (about 25%)" });
         await right(page).getByRole("button", { name: /^Remove stop/ }).click();
         await until(async () => (await tag()).match(/\{ color: /g)?.length === 2, { message: "two stops" });

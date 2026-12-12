@@ -14,6 +14,9 @@ How to maintain it:
 
 ## [0.4.0] — Unreleased
 
+- Zen Studio, Fill › Gradient: the gradient bar is a pill whose end stops sit inside it (0% and 100% half its height in
+  from the ends), and a stop's handle draws its colour over a checkerboard, so a transparent stop no longer reads as an
+  empty ring hanging off the bar.
 - Zen Studio: in a frame without auto layout, a frame drawn there takes Fixed size only, as in Figma. Its W / H menus
   grey out Hug contents and Fill container, a typed "fill" or "hug" says why, and a double-click on a side handle no
   longer hugs it. Before, picking those made the frame jump to the wrong size. Dragging such a frame now moves its
