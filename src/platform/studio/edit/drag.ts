@@ -793,7 +793,9 @@ export function pressLayer(event: PointerEvent, picked: FiberHit, select: () => 
   // On the background of a layout that is not selected (no child layer under the pointer): a marquee inside it, as on a
   // Figma frame (⇧ adds to the selection); a click still selects it (⇧: toggles it).
   const selectedNow = state.selection?.kind === "node" && state.selection.src === picked.src;
-  if (!selectedNow && isDropContainer(picked) && !childHits(picked).some((kid) => { const r = rectOf(kid.hosts); return Boolean(r && event.clientX >= r.left && event.clientX <= r.right && event.clientY >= r.top && event.clientY <= r.bottom); })) {
+  // A frame placed in a frame without auto layout (a Box drawn in a Screen) is a layer there: a drag moves its X / Y, as
+  // Figma moves a nested frame (user 2026-12-08: "không di chuyển frame tự do bên trong screen được").
+  if (!selectedNow && isDropContainer(picked) && !placedFree(picked.hosts[0]) && !childHits(picked).some((kid) => { const r = rectOf(kid.hosts); return Boolean(r && event.clientX >= r.left && event.clientX <= r.right && event.clientY >= r.top && event.clientY <= r.bottom); })) {
     return startMarquee(event, select);
   }
   if (event.shiftKey || !canEdit(state)) return false;
@@ -847,6 +849,10 @@ export function pressLayer(event: PointerEvent, picked: FiberHit, select: () => 
 }
 
 const liftable = (hosts: Element[]) => hosts.filter((host): host is HTMLElement => host instanceof HTMLElement && host.isConnected);
+
+/** A layer at X / Y (position absolute) or in flow in a frame without auto layout: what floatOf / pinMoveOf move. */
+const placedFree = (host: Element | undefined) =>
+  host instanceof HTMLElement && ((host.dataset.position === "absolute" && host.matches(".zen-stack, .zen-grid, .zen-box, .zen-shape")) || pinFrameOf(host) !== null);
 
 /** Arms a drag of every selected layer (the primary is `layers[0]`); a release without moving runs `select`. */
 function armMulti(event: PointerEvent, world: Element, layers: ExtraLayer[], select: () => void): boolean {

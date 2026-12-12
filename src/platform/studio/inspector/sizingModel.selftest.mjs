@@ -4,8 +4,8 @@
 //   node src/platform/studio/inspector/sizingModel.selftest.mjs     summary; exit 1 on any failure
 import {
   alignFromCss, alignSelfOps, alignSelfOptions, axisTooltip, axisView, editLabel, effectiveAlign, fillCaption, fillChildrenOps,
-  holdValues, holds, limitOps, limitSuffix, optimisticOf, parseLimit, parseSizingInput, releaseValues, removeLimitsOps, scrubbed, settleValues, sizingOps,
-  sizingPropNames, stepBase, stepped, valueKey, withRatio,
+  holdValues, holds, limitOps, limitSuffix, optimisticOf, parseLimit, parseSizingInput, refusedInput, releaseValues, removeLimitsOps, scrubbed,
+  settleValues, sizingChoices, sizingOps, sizingPropNames, stepBase, stepped, valueKey, withRatio,
 } from "./sizingModel.ts";
 import { evaluateNumber } from "./controls/numberMath.ts";
 
@@ -171,6 +171,20 @@ check("key: unset / bound / spread", [valueKey(unset), valueKey(bound("w")), val
   check("ratio: H 50 → W 100", withRatio([num("height", 50)], size), [num("height", 50), num("width", 100)]);
   check("ratio: Hug passes", withRatio([{ op: "setProp", name: "width", value: { kind: "string", value: "hug" } }], size).length, 1);
   check("ratio: unknown size passes", withRatio([num("width", 300)], { width: null, height: 100 }).length, 1);
+}
+
+// Figma's modes per layer: a frame drawn in a Screen (Box at X / Y) takes Fixed only; a Stack in a Stack takes all three.
+{
+  const drawn = sizingChoices({ free: true, absolute: true, inFreeFrame: true });
+  check("free frame at X / Y: no Hug", drawn.hug !== null, true);
+  check("free frame at X / Y: no Fill", drawn.fill !== null, true);
+  const stack = sizingChoices({ free: false, absolute: false, inFreeFrame: false });
+  check("auto layout in auto layout: Hug and Fill", stack, { hug: null, fill: null });
+  check("Box in a Stack: Fill, no Hug", sizingChoices({ free: true, absolute: false, inFreeFrame: false }).fill, null);
+  check("Stack in a Box: Hug, no Fill", [sizingChoices({ free: false, absolute: false, inFreeFrame: true }).hug, sizingChoices({ free: false, absolute: false, inFreeFrame: true }).fill !== null], [null, true]);
+  check("absolute in a Stack (Ignore auto layout): no Fill", sizingChoices({ free: false, absolute: true, inFreeFrame: false }).fill !== null, true);
+  check("typed fill refused in a free frame", refusedInput({ kind: "fill" }, drawn), drawn.fill);
+  check("typed number passes", refusedInput({ kind: "fixed", px: 120 }, drawn), null);
 }
 
 check("owned props", [...sizingPropNames].sort(), ["alignSelf", "fillChildren", "height", "maxHeight", "maxWidth", "minHeight", "minWidth", "width"]);

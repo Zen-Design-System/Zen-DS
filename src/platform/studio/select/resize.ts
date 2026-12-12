@@ -627,6 +627,9 @@ export function planHug(name: string, target: ResizeTarget, axes: ResizeAxis[], 
   if (axes.includes("width") && target.width?.kind === "layer" && target.layer) {
     return { ops: [{ op: "removeProp", name: "width" }], wrap: false, wrapper: null, layer: target.layer.src, label: `${name} width → hug (on the canvas)`, announce: "Width hug" };
   }
+  // A Box is a frame without auto layout: as in Figma, it has nothing to hug (its own size would collapse to 0). Its
+  // Grid column or Studio wrap Stack still hugs it above.
+  if (name === "Box") return { none: "A frame without auto layout has nothing to hug: add auto layout (⇧A) first" };
   const ops: EditOp[] = [];
   const done: ResizeAxis[] = [];
   const changes: string[] = [];
