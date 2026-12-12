@@ -47,3 +47,7 @@ navigation nên dùng surface alt".
 - Gate `--isolated --all --keep-going`: PASS (report .qa/reports/2026-12-12T15-19-28-92715053.md): Vitest 123/123, audit
   1512/390/320 + dark 0 new, Studio E2E 485/485. One new behaviour ⚠ (dead click, E3 Product list heart at 1512) did not
   come back in 3 reruns of the page on a private server: load flake. docs/css-contract.json stale (another session's).
+- CI on #485 failed: docs/css-contract.json stale (the new `--zen-app-shell-surface`); the gate had called it another
+  session's because this worktree's ledger was empty (the hook does not record a sibling worktree's edits; memory
+  qa-gate-in-worktree). Regenerated it, and the gate (`tools/qa/run.mjs`) now takes the branch's changes against
+  origin/main as its scope in a worktree with no recorded edits and no --files / --since.

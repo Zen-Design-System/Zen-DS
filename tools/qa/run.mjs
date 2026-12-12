@@ -90,11 +90,25 @@ const ledger = SESSION ? readLedger(root, SESSION) : { files: {}, runs: [] };
 const since = opt("since") ? (/^\d+$/.test(opt("since")) ? started - Number(opt("since")) * 60000 : Date.parse(opt("since"))) : null;
 const recent = since ? ["src/components", "src/platform", "src/templates", "src/styles", "src/foundations"].flatMap((d) => fs.readdirSync(path.join(root, d), { recursive: true }).map((f) => `${d}/${String(f).split(path.sep).join("/")}`))
   .filter((f) => uiKind(f) && fs.statSync(path.join(root, f)).mtimeMs >= since) : [];
-const files = [...new Set([...(SESSION ? dirtyFiles(ledger, root) : []), ...list(opt("files")).map(rel), ...recent])].filter((f) => fs.existsSync(path.join(root, f)));
+// A sibling git worktree (its .git is a file): the PostToolUse hook does not record its edits, so its ledger stays empty
+// and the gate checked nothing of the change (2026-10-12) or took the change's own stale docs/css-contract.json for
+// another session's (2026-12-12, PR #485). With no ledger entry and no --files / --since, the branch's own changes
+// against origin/main (committed, uncommitted and new files) are the scope.
+const branchFiles = (() => {
+  if (!SESSION || opt("files") || since || dirtyFiles(ledger, root).length || pendingAux(ledger).length) return [];
+  if (!fs.statSync(path.join(root, ".git"), { throwIfNoEntry: false })?.isFile()) return [];
+  const git = (...args) => spawnSync("git", args, { cwd: root, encoding: "utf8" }).stdout ?? "";
+  const base = git("merge-base", "HEAD", "origin/main").trim();
+  if (!base) return [];
+  return [...git("diff", "--name-only", base).split("\n"), ...git("ls-files", "--others", "--exclude-standard").split("\n")]
+    .filter((f) => f && (uiKind(f) || auxKind(f)));
+})();
+const files = [...new Set([...(SESSION ? dirtyFiles(ledger, root) : []), ...list(opt("files")).map(rel), ...recent, ...branchFiles])].filter((f) => fs.existsSync(path.join(root, f)));
 // Tooling, tests and token sources edited since the last pass (they scope the static gates; they render no page).
 const aux = [...new Set([...(SESSION ? pendingAux(ledger) : []), ...files.filter((f) => auxKind(f))])].filter((f) => fs.existsSync(path.join(root, f)));
 const auxHas = (re) => aux.some((f) => re.test(f));
 const notes = [];
+if (branchFiles.length) notes.push(`git worktree with no recorded edits: scope = the branch's ${branchFiles.length} changed file(s) against origin/main`);
 if (since && !recent.length) notes.push(`no UI file changed since ${new Date(since).toLocaleString("en-GB")}`);
 const hinted = new Set(); const primary = new Set(); const examplePages = new Set();
 for (const f of files) {
