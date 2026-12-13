@@ -5431,6 +5431,50 @@ id: "FW-152", feature: "A Button's layer menu has no Flip: only frames and shape
     },
   },
   {
+    id: "FW-322", feature: "A project's brands from Project settings (user 2026-12-13: \"vẫn không có chỗ đổi mode brand\"): with one brand, General › Brand shows it and its + Add brand adds Brand 2 (project.json brands); Pages show › Brand 2 + Save makes the canvas draw it; the Color tab's Brand switch opens Brand 2's colours; the Screen's Apply variable mode lists it", wp: "user 2026-12-13", timeout: 90_000,
+    async run(ctx) {
+      const { page } = await brandsPage(ctx);
+      const saved = () => JSON.parse(fs.readFileSync(brandsProjectFile(ctx), "utf8"));
+      const openSettings = async () => {
+        await page.locator(".studio-viewport").focus();
+        await page.keyboard.press("Escape");
+        await page.keyboard.press("Escape");
+        await page.getByRole("button", { name: "E2E Brands settings" }).click();
+        const settings = page.getByRole("dialog", { name: "E2E Brands · Settings" });
+        await settings.waitFor({ state: "visible", timeout: 5000 });
+        return settings;
+      };
+      let settings = await openSettings();
+      const shown = settings.locator('[data-prop="brand"]');
+      await until(async () => /E2E Brands/.test(await shown.innerText()), { message: "General › Brand: the project's one brand" });
+      await settings.getByRole("button", { name: "Add brand" }).click();
+      await until(async () => saved().brands?.[0]?.name === "Brand 2", { timeout: 8000, message: "project.json: Brand 2" });
+      await shown.locator("button").first().click();
+      await page.getByRole("option", { name: "Brand 2", exact: true }).click();
+      await settings.getByRole("button", { name: "Save", exact: true }).click();
+      await settings.waitFor({ state: "hidden", timeout: 8000 });
+      await until(async () => saved().brand === "b2", { message: "project.json: brand b2" });
+      await until(async () => (await page.locator(".studio-world").getAttribute("data-brand")) === `p-${BRANDS_PROJECT}--b2`, { message: "the canvas draws Brand 2" });
+      // The Color tab's Brand switch: the page opens again on Color, for the other brand.
+      settings = await openSettings();
+      await settings.getByRole("tab", { name: "Color" }).click();
+      const edited = settings.locator('[data-prop="edited-brand"]');
+      await until(async () => /E2E Brands/.test(await edited.innerText()), { message: "Color › Brand: the theme's brand first" });
+      await edited.locator("button").first().click();
+      await page.getByRole("option", { name: "Brand 2", exact: true }).click();
+      await until(async () => /Brand 2/.test(await settings.locator('[data-prop="edited-brand"]').innerText()) && (await settings.getByRole("tab", { name: "Color" }).getAttribute("aria-selected")) === "true", { message: "Color › Brand 2's colours, on the Color tab" });
+      await settings.getByRole("button", { name: "Close" }).click();
+      await settings.waitFor({ state: "hidden", timeout: 8000 });
+      // A Screen of the project can show it too.
+      await selectFrameRow(page, "screen:screen-1");
+      const section = right(page).locator(".studio-inspector__section").filter({ has: page.locator("h3", { hasText: /^Screen$/ }) }).first();
+      await section.getByRole("button", { name: "Apply variable mode" }).click();
+      await page.getByRole("option", { name: "Brand 2", exact: true }).first().waitFor({ state: "visible", timeout: 5000 });
+      await page.keyboard.press("Escape");
+      return "General › Brand + Add brand → Brand 2 · Pages show Brand 2 → data-brand p-e2e-brands--b2 · Color › Brand → Brand 2 · Screen › Apply variable mode lists Brand 2";
+    },
+  },
+  {
     id: "FW-323", feature: "The Page panel's Brand (user 2026-12-13: \"phần switch nhanh ở thanh pros bên phải giống figma\"): with nothing selected, a project page's Page section has Brand under Project; picking Sunset makes the project's pages show it (project.json brand, canvas data-brand p-<id>--b2), its + adds a brand, and the project's own brand takes it back", wp: "user 2026-12-13", timeout: 90_000,
     async run(ctx) {
       const { page } = await brandsPage(ctx, [{ key: "b2", name: "Sunset", colors: { primary: { hex: "#E5484D" } } }]);
