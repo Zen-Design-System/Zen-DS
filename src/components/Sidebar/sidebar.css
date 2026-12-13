@@ -1,4 +1,6 @@
-/* zen-allow-motion-layout: the rail collapse animates width until P2-5 (motion review) moves it to transform. */
+/* zen-allow-motion-layout: the rail collapse animates width on purpose (P2-5 option A, user 2026-12-13): the content
+   column follows the rail smoothly, where transform + clip-path would jump it once. The behaviour probe finishes running
+   animations before it clicks (behaviour.mjs settle), so the transition no longer causes misclicks. */
 .zen-sidebar {
   --zen-sidebar-width: var(--zen-sidebar-default-width, 240px);
   --zen-sidebar-item-padding: var(--zen-spacing-padding-small, 12px);

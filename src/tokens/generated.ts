@@ -2383,6 +2383,12 @@ export const motionTokens = {
     "value": "cubic-bezier(0.4, 0, 1, 1)",
     "use": "Surfaces leaving the screen."
   },
+  "Motion/Ease/Spring": {
+    "css": "var(--zen-motion-ease-spring)",
+    "type": "EASING",
+    "value": "cubic-bezier(0.2, 0, 0, 1.24)",
+    "use": "Selection marks and press release: the Toggle thumb, the Tabs and Segmented indicators, a pressed control coming back. Standard's start with a ~3% overshoot before it settles; never for surfaces or colour."
+  },
   "Motion/Ease/Linear": {
     "css": "var(--zen-motion-ease-linear)",
     "type": "EASING",
@@ -2401,7 +2407,7 @@ export const motionTokens = {
 export const motionRules = [
   "Exit is one step shorter than enter: slow → base, base → fast, fast → xfast.",
   "Animate transform, opacity and colours; expand and collapse with grid-template-rows. Never width, height, top, left or margin.",
-  "Productive by default: emphasized only for surfaces entering the screen, exit for surfaces leaving it."
+  "Productive by default: emphasized only for surfaces entering the screen, exit for surfaces leaving it, spring only for a selection mark that travels or a pressed control coming back."
 ] as const;
 
 export type TokenName = keyof typeof tokens;

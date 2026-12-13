@@ -107,3 +107,7 @@
   .zen-nps-scale[data-scale="10"] .zen-nps-scale__label[data-end="high"] { width: calc(5 * min(var(--zen-nps-chip), (100% - 5 * var(--zen-nps-gap)) / 6) + 4 * var(--zen-nps-gap)); }
 }
 @media (prefers-reduced-motion: reduce) { .zen-rating__star { transition-property: color; } .zen-rating__star:hover { transform: none; } }
+/* Micro-interaction (batch D): the star just picked pops 15% and settles (Base, Standard); × --zen-motion-movement, so
+   reduced motion keeps it still. */
+.zen-rating__star[data-picked="true"] > .zen-icon { animation: zen-rating-pop var(--zen-motion-duration-base, 200ms) var(--zen-motion-ease-standard, ease); }
+@keyframes zen-rating-pop { 40% { transform: scale(calc(1 + 0.15 * var(--zen-motion-movement, 1))); } }

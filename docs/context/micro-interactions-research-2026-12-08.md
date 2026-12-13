@@ -120,6 +120,12 @@ technique) for Table rows, ListItem, Uploader files; View Transitions for Tabs p
 
 ## 5. Decisions for the user
 
+**Answered 2026-12-13 (user):** 1 spring yes (`Motion/Ease/Spring`, `cubic-bezier(0.2, 0, 0, 1.24)`, ~3% overshoot);
+2 press scale yes (cards take 99%, a large surface; DockIcon has no press of its own, so nothing to scale); 3 labels
+swap as the thumb sets off; 4 value cues yes (Rating pops 15%; the copy cue is any IconButton whose named icon changes).
+Batches A (#476) and B (#479) merged 2026-12-12; C + D + E in one change. E (user 12-13): Progress fill → `scaleX()`;
+Sidebar rail keeps its width animation (P2-5 option A, the behaviour probe already finishes animations before it clicks).
+
 1. **Spring:** Toggle thumb and Tabs/Segmented indicators on the standard curve (no overshoot), or a subtle spring
    (≤ 3% overshoot) through a `--zen-motion-ease-spring` token?
 2. **Press scale:** icon buttons, DockIcon, cards, chips and nav items scale to 97% on press, or stay colour-only?

@@ -121,9 +121,8 @@ const sliding = new WeakMap<HTMLElement, Animation>();
 
 /**
  * Micro-interaction (batch B): when the selected segment changes, its thumb slides and resizes from the segment it left
- * (Motion/Duration/Base, Ease/Standard; FLIP in `_shared/slide.ts`), and the new label takes its colour as the thumb
- * lands. Call before revealSelectedSegment with the segment it returned last time. Every level's thumb works the same
- * way: `data-sliding="measure"` holds the background still while the segment's own fill, shadow and ring are read; under
+ * (Motion/Duration/Base, Ease/Spring; FLIP in `_shared/slide.ts`); the labels swap colour as it sets off. Call before
+ * revealSelectedSegment with the segment it returned last time. Every level's thumb works the same way: `data-sliding="measure"` holds the background still while the segment's own fill, shadow and ring are read; under
  * `data-sliding="run"` they travel on its `::before` (segmented.css). Under reduced motion the thumb jumps.
  */
 export function slideSegmentedThumb(group: HTMLElement | null, previous: Element | null): void {

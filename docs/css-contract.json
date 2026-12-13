@@ -416,6 +416,9 @@
           "solid",
           "subtle"
         ],
+        "data-changed": [
+          "true"
+        ],
         "data-size": [
           "medium",
           "small",
@@ -529,6 +532,8 @@
         "--zen-bottom-nav-idle",
         "--zen-bottom-nav-idle-label",
         "--zen-liquid-glass-light",
+        "--zen-press-duration",
+        "--zen-press-ease",
         "--zen-progressive-blur",
         "--zen-safe-area-bottom"
       ]
@@ -634,6 +639,9 @@
           "main",
           "overlay"
         ],
+        "data-changed": [
+          "true"
+        ],
         "data-level": [
           "accent",
           "black-overlay",
@@ -689,7 +697,9 @@
         "--zen-button-ring",
         "--zen-button-shadow",
         "--zen-button-shadow-disabled",
-        "--zen-button-text-wrapper-padding"
+        "--zen-button-text-wrapper-padding",
+        "--zen-press-duration",
+        "--zen-press-ease"
       ]
     },
     "Calendar": {
@@ -901,7 +911,9 @@
         "--zen-card-shadow",
         "--zen-card-solid",
         "--zen-card-subtle",
-        "--zen-card-surface"
+        "--zen-card-surface",
+        "--zen-press-duration",
+        "--zen-press-ease"
       ]
     },
     "Chart": {
@@ -1439,7 +1451,9 @@
         "--zen-chip-primary-background-seclected-hover-shadow-off",
         "--zen-chip-shadow-off",
         "--zen-chip-shadow-off-hover",
-        "--zen-chip-stroke-width"
+        "--zen-chip-stroke-width",
+        "--zen-press-duration",
+        "--zen-press-ease"
       ]
     },
     "ChipGroup": {
@@ -2794,6 +2808,7 @@
         ]
       },
       "properties": [
+        "--zen-progress-bar-value",
         "--zen-progress-check",
         "--zen-progress-fill",
         "--zen-progress-ring",
@@ -2897,6 +2912,9 @@
           "low"
         ],
         "data-filled": [
+          "true"
+        ],
+        "data-picked": [
           "true"
         ],
         "data-scale": [
@@ -3406,6 +3424,8 @@
         ]
       },
       "properties": [
+        "--zen-press-duration",
+        "--zen-press-ease",
         "--zen-slider-dot",
         "--zen-slider-fill",
         "--zen-slider-fill-min",

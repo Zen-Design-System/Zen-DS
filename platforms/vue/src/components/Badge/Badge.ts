@@ -63,10 +63,14 @@ export const BadgeCounter = defineComponent({
   },
   slots: Object as SlotsType<{ default?: () => VNodeChild }>,
   setup(props, { attrs, slots }) {
+    // Micro-interaction (batch D): once the count has changed, each new number comes in (badge.css); the first one does not.
+    let counted = { value: props.value, changed: false };
     return () => {
       const value = props.value;
+      if (counted.value !== value) counted = { value, changed: true };
+      const changed = counted.changed;
       return h(Badge, { ...attrs, class: ["zen-badge--counter", attrs.class], theme: props.theme, background: props.background, leadingIcon: false, size: scaleKey(props.size, badgeSizes) }, () =>
-        h("span", { "aria-label": value === undefined ? undefined : `${value}` }, [value ?? slots.default?.()]));
+        h("span", { key: changed ? String(value) : undefined, "data-changed": changed ? "true" : undefined, "aria-label": value === undefined ? undefined : `${value}` }, [value ?? slots.default?.()]));
     };
   },
 });

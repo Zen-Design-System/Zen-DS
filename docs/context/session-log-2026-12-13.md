@@ -29,3 +29,17 @@ nhanh ở thanh pros bên phải giống figma".
 - Merged main 9ddab900 (#486) in; conflicts (CHANGELOG, session log, figma.mjs rows, matrix) kept both sides.
   FW-318/319/322/323 alone 4/4; gate (`--isolated --keep-going`, branch scope) ✓ PASS, Studio E2E 485 works · 0
   broken, report `.qa/reports/2026-12-13T12-30-33-92715053.md`. Screenshots of the Page panel sent to the user.
+
+## Micro-interactions C + D (worktree micro-interactions-cd)
+
+- User 12-13: decisions 2 and 4 yes, 1 and 3 changed → Motion/Ease/Spring token (motion.json), used by slide.ts
+  (Tabs/Segmented), the Toggle thumb and press release; Segmented label delay dropped.
+- C: :active scale on IconButton, Chip, BottomNavigation item (97%), interactive Card (99%), Slider thumb 115%; press
+  XFast Standard, release Base Spring via --zen-press-duration/-ease. DockIcon is not pressable: skipped.
+- D: BadgeCounter data-changed + key (rise 4px), Rating data-picked (pop 15%), Chip selected × mark-in, IconButton
+  icon swap data-changed + key (fade/grow). React + Vue. New tests/interaction/micro-interactions.test.tsx (3/3).
+- Storybook :6117 sampled: rating 1.15 at 80ms; press 80ms Standard / release 200ms Spring; tabs/segmented/toggle spring.
+- E (user 12-13 "làm luôn đợt E"): ProgressBar fill = full-width + scaleX(--zen-progress-bar-value), origin start (RTL
+  right), zen-allow-motion-layout removed; geometry test LTR/RTL. Sidebar: user picked option A (keep width); no flag
+  added because behaviour.mjs settle() already finishes every running animation; exception comment updated.
+

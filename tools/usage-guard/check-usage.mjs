@@ -2523,7 +2523,7 @@ export const rules = [
       return (animates || moves) && `${animates ? "animates" : "transitions movement"} without a reduced-motion fallback in this file — add @media (prefers-reduced-motion: reduce) or scale the distance by var(--zen-motion-movement).`;
     } },
   { id: "motion/token-only", css: true, components: [], severity: "warn", allow: "motion-token", guideline: "docs/guidelines/skeleton.md",
-    summary: "Transitions and animations take their duration and curve from the motion tokens (--zen-motion-duration-xfast/fast/base/slow, --zen-motion-ease-standard/emphasized/exit/linear); endless loops (infinite) are exempt.",
+    summary: "Transitions and animations take their duration and curve from the motion tokens (--zen-motion-duration-xfast/fast/base/slow, --zen-motion-ease-standard/emphasized/exit/spring/linear); endless loops (infinite) are exempt.",
     check: (css) => {
       if (/src\/(platform|styles)\//.test(css.file)) return null;
       const raw = rawMotion(css.body);

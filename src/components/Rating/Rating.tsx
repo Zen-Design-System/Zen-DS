@@ -1,4 +1,4 @@
-import { useId, useState, type CSSProperties, type ReactNode, type Ref } from "react";
+import { useId, useRef, useState, type CSSProperties, type ReactNode, type Ref } from "react";
 import { useControllableState } from "../_shared/use-controllable-state";
 import { Chip } from "../Chip";
 import { Icon } from "../Icon";
@@ -46,10 +46,13 @@ export function Rating({ value, defaultValue = 0, onValueChange, onChange, max =
   const [hover, setHover] = useState<number | null>(null);
   const autoName = useId();
   const shown = hover ?? current;
+  // Micro-interaction (batch D): once the value has changed, the star just picked pops (rating.css); the first value does not.
+  const picked = useRef({ value: current, changed: false });
+  if (picked.current.value !== current) picked.current = { value: current, changed: true };
   return (
     <div {...dataAttributes(rest)} ref={ref} className={["zen-rating", className].filter(Boolean).join(" ")} data-size={size} data-tone={theme} role="radiogroup" aria-label={ariaLabel} aria-disabled={disabled || undefined} onPointerLeave={() => setHover(null)}>
       {ratingStars(max, shown, t).map(({ star, label, filled }) => (
-        <label key={star} className="zen-rating__star" data-filled={filled ? "true" : undefined} onPointerEnter={() => !disabled && setHover(star)}>
+        <label key={star} className="zen-rating__star" data-filled={filled ? "true" : undefined} data-picked={picked.current.changed && current === star ? "true" : undefined} onPointerEnter={() => !disabled && setHover(star)}>
           <input type="radio" name={name ?? autoName} value={star} checked={current === star} disabled={disabled} aria-label={label} onChange={() => set(star)} />
           <Icon name="icon-star-01-solid" decorative />
         </label>

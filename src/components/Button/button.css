@@ -35,7 +35,7 @@
   text-align: center;
   text-decoration: none;
   touch-action: manipulation;
-  transition: background-color var(--zen-motion-duration-fast, 120ms) var(--zen-motion-ease-standard, ease), border-color var(--zen-motion-duration-fast, 120ms) var(--zen-motion-ease-standard, ease), box-shadow var(--zen-motion-duration-fast, 120ms) var(--zen-motion-ease-standard, ease), color var(--zen-motion-duration-fast, 120ms) var(--zen-motion-ease-standard, ease);
+  transition: background-color var(--zen-motion-duration-fast, 120ms) var(--zen-motion-ease-standard, ease), border-color var(--zen-motion-duration-fast, 120ms) var(--zen-motion-ease-standard, ease), box-shadow var(--zen-motion-duration-fast, 120ms) var(--zen-motion-ease-standard, ease), color var(--zen-motion-duration-fast, 120ms) var(--zen-motion-ease-standard, ease), scale var(--zen-press-duration, var(--zen-motion-duration-base, 200ms)) var(--zen-press-ease, var(--zen-motion-ease-spring, ease));
   user-select: none;
   white-space: nowrap;
 }
@@ -108,6 +108,9 @@
 
 /* Figma Button/Icon-Main is hug-content: one icon plus the Small padding
    token on each side. It does not inherit the text label wrapper. */
+/* Micro-interaction (batch C): a press pushes the control in (XFast, Standard) and lets it spring back (Base, Spring)
+   through --zen-press-duration / --zen-press-ease; the step is × --zen-motion-movement, so reduced motion keeps it still. */
+.zen-button--icon-only:active:not(:disabled) { --zen-press-duration: var(--zen-motion-duration-xfast, 80ms); --zen-press-ease: var(--zen-motion-ease-standard, ease); scale: calc(1 - 0.03 * var(--zen-motion-movement, 1)); }
 .zen-button--icon-only {
   --zen-button-icon-padding: var(--zen-spacing-padding-small, 12px);
   width: var(--zen-button-size-medium, 40px);
@@ -430,3 +433,8 @@
 .zen-button[data-level="positive-secondary"] { --zen-button-background: var(--zen-color-background-positive-subtle-default, rgb(63 171 83 / 10%)); --zen-button-background-hover: var(--zen-color-background-positive-subtle-hover, rgb(63 171 83 / 16%)); --zen-button-background-pressed: var(--zen-color-background-positive-subtle-pressed, rgb(63 171 83 / 22%)); --zen-button-content: var(--zen-color-content-positive-light, #16845b); --zen-button-content-hover: var(--zen-color-content-positive-light, #16845b); --zen-button-content-pressed: var(--zen-color-content-positive-base, #006425); --zen-button-background-disabled: var(--zen-color-background-subtle-disabled); --zen-button-shadow: 0 0 #0000; }
 
 /* Colour-only transitions stay under reduced motion (WCAG 2.3.3 covers movement, not colour). */
+
+/* Micro-interaction (batch D): an icon button whose named icon changes (copy → check for two seconds, play → pause)
+   brings the new icon in: fade and grow from 60% (Fast, Standard); the growth is × --zen-motion-movement. */
+.zen-button--icon-only > .zen-button__icon[data-changed="true"] { animation: zen-button-icon-in var(--zen-motion-duration-fast, 120ms) var(--zen-motion-ease-standard, ease); }
+@keyframes zen-button-icon-in { from { opacity: 0; transform: scale(calc(1 - 0.4 * var(--zen-motion-movement, 1))); } }
