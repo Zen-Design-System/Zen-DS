@@ -22,6 +22,12 @@ How to maintain it:
   the Checkbox mark, and an IconButton whose named icon changes (copy → check) fades the new one in. Nothing animates on
   first render; reduced motion keeps every cue still (fades stay). Batch E: the ProgressBar fill scales with `scaleX()`
   from its start edge (RTL too) instead of animating width; the Sidebar rail keeps its width animation (user 2026-12-13).
+- Zen Studio: ⌥-drag copies as in Figma for layers in a frame without auto layout too (a Screen's shapes and floating
+  layers, several at once, a layer in flow there): the original stays where it is while a stand-in follows the
+  pointer, and the copy lands where it is let go, selected, its pins kept; one ⌘Z. Before, those drags moved the layer.
+  A plain drag of a layer in flow in a Screen without a layout root moves it again (it wrote nothing).
+- QA gate in a git worktree: the branch scope leaves out files a passing run already checked and that did not change
+  since, so a docs line after a PASS no longer re-runs the whole branch (40 minutes of Studio E2E).
 - Zen Studio, Project settings: General › Brand is always there for a project, with + Add brand; the Color tab of a
   project with several brands has a Brand switch for whose colours it edits. With one brand every brand switch was
   hidden and the only Add was the + in Variables › Base Colors (Project).

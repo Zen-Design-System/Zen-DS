@@ -362,6 +362,29 @@ const shapeTags = (text) => [...text.matchAll(/<Shape\b[^>]*\/>/g)].map(([tag]) 
   const value = (name) => { const match = new RegExp(`\\b${name}=(?:"([^"]*)"|\\{(-?[\\d.]+)\\})`).exec(tag); return match ? match[1] ?? Number(match[2]) : undefined; };
   return { type: value("type"), x: value("insetLeft"), y: value("insetTop"), width: value("width"), height: value("height"), fill: value("fill"), stroke: value("stroke"), strokeWeight: value("strokeWeight"), opacity: value("opacity") };
 });
+/** FW-324 (⌥-drag copies): screen-1 a frame without auto layout (0, 0, 400 × 500) with a rectangle at 20, 20 and an
+ *  ellipse pinned right / bottom (20, 300); screen-2 (0, 600) a Screen without a layout root, a Text and a Button in flow. */
+const altCopyText = (title) => `// @zen-page {"format":1,"title":${JSON.stringify(title)}}
+import { Board, Screen } from "@zen-ds/react/builder";
+import { Button, Shape, Text } from "@zen-ds/react";
+
+export const mock = {};
+
+export default function Page() {
+  return (
+    <Board>
+      <Screen id="screen-1" title="Free" device="desktop" frame x={0} y={0} width={400} height={500}>
+        <Shape type="rectangle" position="absolute" insetLeft={20} insetTop={20} width={80} height={60} />
+        <Shape type="ellipse" position="absolute" constraintX="right" constraintY="bottom" insetRight={20} insetBottom={300} width={60} height={60} />
+      </Screen>
+      <Screen id="screen-2" title="Flow" device="desktop" frame x={0} y={600} width={400} height={300}>
+        <Text>Flow</Text>
+        <Button>Two</Button>
+      </Screen>
+    </Board>
+  );
+}
+`;
 /** A desktop page for drags out of frames and into them (loose layers PR2): screen-1 a frame without auto layout (0, 0,
  *  400 × 300) holding a rectangle at 20, 20; screen-2 a frame with a Stack (Button "Flow", Text "Two") at 0, 400;
  *  screen-3 an empty frame at 600, 400; a Button "Go" on the canvas (layer-1) at 600, 0. A fresh page each time. */
@@ -5496,6 +5519,126 @@ id: "FW-152", feature: "A Button's layer menu has no Flip: only frames and shape
       await until(async () => !saved().brand, { message: "project.json: the project's own brand" });
       await until(async () => (await world()) === `p-${BRANDS_PROJECT}`, { message: "the canvas draws the project's brand again" });
       return `Page › Brand › Sunset → brand b2, data-brand p-${BRANDS_PROJECT}--b2 · + Add brand → ${saved().brands.map((each) => each.name).join(", ")} · E2E Brands → p-${BRANDS_PROJECT}`;
+    },
+  },
+  {
+    id: "FW-324", feature: "⌥-drag copies as Figma's (user 2026-12-13: \"chưa giữ option để kéo copy như Figma được\"): a shape in a frame without auto layout, two shapes together, and a layer in flow in a Screen each leave the original where it is (a stand-in moves while ⌥ is held) and put a copy where they were let go, selected, pins kept; without ⌥ that layer in flow moves (the Screen read by its short id); one ⌘Z each", wp: "user 2026-12-13", timeout: 90_000,
+    async run(ctx) {
+      const { page, id } = await seededPage(ctx, altCopyText, /<Screen id="screen-2"/);
+      await page.locator('[data-studio-frame="screen:screen-1"]').waitFor({ state: "attached", timeout: 10_000 });
+      await page.locator(".studio-viewport").focus();
+      await page.keyboard.press("Shift+1");
+      await sleep(500);
+      await deselect(page);
+      const before = (await pageText(page, id)) ?? "";
+      const zoom = await looseZoom(page);
+      const shapes = page.locator('[data-studio-frame="screen:screen-1"] [data-zen-name="Shape"]');
+      // Where a layer is once the canvas stops moving (Shift+1 animates the zoom): two reads 150 ms apart agree.
+      const center = async (locator) => {
+        let box = await locator.boundingBox();
+        for (let k = 0; k < 20; k++) {
+          await sleep(150);
+          const next = await locator.boundingBox();
+          const same = Math.abs(next.x - box.x) < 0.5 && Math.abs(next.y - box.y) < 0.5 && Math.abs(next.width - box.width) < 0.5;
+          box = next;
+          if (same) break;
+        }
+        return { x: box.x + box.width / 2, y: box.y + box.height / 2, box };
+      };
+      const attr = (tag, name) => { const match = new RegExp(`\\b${name}=\\{(-?\\d+)\\}`).exec(tag); return match ? Number(match[1]) : null; };
+      const tags = (text, type) => [...text.matchAll(new RegExp(`<Shape type="${type}"[^>]*/>`, "g"))].map(([tag]) => tag);
+      // 1. One shape: ⌥ held through the press, a stand-in follows the pointer and the shape stays where it was.
+      const pick = await center(shapes.first());
+      await page.mouse.click(pick.x, pick.y);
+      await sleep(400);
+      // Measured again once selected (the canvas may shift as the panels open): a press on an edge would resize.
+      const rect = await center(shapes.first());
+      await page.keyboard.down("Alt");
+      await page.mouse.move(rect.x, rect.y);
+      await page.mouse.down();
+      for (let step = 1; step <= 12; step += 1) await page.mouse.move(rect.x + (100 * zoom * step) / 12, rect.y + (130 * zoom * step) / 12);
+      await sleep(200);
+      const mid = { ghosts: await page.locator("[data-studio-drag-ghost]").count(), box: await shapes.first().boundingBox() };
+      await page.mouse.up();
+      await page.keyboard.up("Alt");
+      let text = "";
+      await until(async () => { text = (await pageText(page, id)) ?? ""; return tags(text, "rectangle").length === 2; }, { message: "⌥-drag: a second rectangle" }).catch(async (error) => { const screen = text.slice(text.indexOf('<Screen id="screen-1"'), text.indexOf("</Screen>")).replace(/\s+/g, " "); throw new Error(`${error.message} · mid-drag ${mid.ghosts} stand-ins, the shape moved ${Math.round(mid.box.x - rect.box.x)}, ${Math.round(mid.box.y - rect.box.y)} px · ${screen.slice(0, 60)} · status: ${(await statusText(page)).slice(0, 120)}`); });
+      const [kept, copy] = tags(text, "rectangle");
+      const problems = [
+        mid.ghosts !== 1 && `${mid.ghosts} stand-ins while ⌥-dragging (want 1)`,
+        (Math.abs(mid.box.x - rect.box.x) > 1 || Math.abs(mid.box.y - rect.box.y) > 1) && `the original moved while ⌥-dragging (${Math.round(mid.box.x - rect.box.x)}, ${Math.round(mid.box.y - rect.box.y)} px)`,
+        (attr(kept, "insetLeft") !== 20 || attr(kept, "insetTop") !== 20) && `the original moved to ${attr(kept, "insetLeft")}, ${attr(kept, "insetTop")}`,
+        (Math.abs(attr(copy, "insetLeft") - 120) > 8 || Math.abs(attr(copy, "insetTop") - 150) > 8) && `the copy at ${attr(copy, "insetLeft")}, ${attr(copy, "insetTop")} (want ~120, 150: where it was let go)`,
+        (await page.locator("[data-studio-drag-ghost]").count()) && "a stand-in stayed after the drop",
+      ].filter(Boolean);
+      if (problems.length) throw new Error(problems.join(" · "));
+      const copyLoc = (() => { const lines = text.split("\n"); const at = lines.findIndex((line) => line.includes(copy)); return `${at + 1}:${lines[at].indexOf("<Shape")}`; })();
+      await until(async () => ((await selectedSrc(page))[0] ?? "").endsWith(`:${copyLoc}`), { message: "the copy selected" });
+      await undoTo(page, id, before);
+      // 2. Two shapes selected: both copied by the same move, the ellipse keeps its right / bottom pins.
+      await deselect(page);
+      const first = await center(shapes.first());
+      await page.mouse.click(first.x, first.y);
+      await sleep(300);
+      const shifted = await center(shapes.nth(1));
+      await page.keyboard.down("Shift");
+      await page.mouse.click(shifted.x, shifted.y);
+      await page.keyboard.up("Shift");
+      await sleep(400);
+      const both = await center(shapes.first());
+      const chosen = (await selectedSrc(page)).length;
+      await dragBy(page, { x: both.x, y: both.y }, 0, 120 * zoom, ["Alt"]);
+      await until(async () => { text = (await pageText(page, id)) ?? ""; return tags(text, "rectangle").length === 2 && tags(text, "ellipse").length === 2; }, { message: "⌥-drag of two: two copies" }).catch(async (error) => { throw new Error(`${error.message} · ${tags(text, "rectangle").length} rectangles, ${tags(text, "ellipse").length} ellipses: ${[...tags(text, "rectangle"), ...tags(text, "ellipse")].map((tag) => tag.replace(/<Shape type="(\w+)" position="absolute"/, "$1").replace(/ width=.*$/, "")).join(" ; ")} · selected before ${chosen} · status: ${(await statusText(page)).slice(0, 120)}`); });
+      const [, rectCopy] = tags(text, "rectangle");
+      const [ellipse, ellipseCopy] = tags(text, "ellipse");
+      const group = [
+        attr(rectCopy, "insetLeft") !== 20 && `the rectangle's copy at X ${attr(rectCopy, "insetLeft")} (want 20)`,
+        Math.abs(attr(rectCopy, "insetTop") - 140) > 8 && `the rectangle's copy at Y ${attr(rectCopy, "insetTop")} (want ~140)`,
+        (attr(ellipse, "insetRight") !== 20 || attr(ellipse, "insetBottom") !== 300) && "the ellipse moved",
+        (attr(ellipseCopy, "insetRight") !== 20 || Math.abs(attr(ellipseCopy, "insetBottom") - 180) > 8 || /insetLeft|insetTop/.test(ellipseCopy)) && `the ellipse's copy is ${ellipseCopy.replace(/\s+/g, " ").slice(0, 110)} (want insetRight 20, insetBottom ~180)`,
+        (await selectedSrc(page)).length !== 2 && `${(await selectedSrc(page)).length} layers selected after the copy (want the 2 copies)`,
+      ].filter(Boolean);
+      if (group.length) throw new Error(group.join(" · "));
+      await undoTo(page, id, before);
+      // 3. A layer in flow in a frame without auto layout: its copy floats where it was let go; the others stay in flow.
+      await deselect(page);
+      const flow = await center(page.locator('[data-studio-frame="screen:screen-2"] [data-zen-name="Text"]').first());
+      await page.mouse.click(flow.x, flow.y);
+      await sleep(400);
+      const grip = await center(page.locator('[data-studio-frame="screen:screen-2"] [data-zen-name="Text"]').first());
+      const picked = await selectedSrc(page);
+      await page.keyboard.down("Alt");
+      await page.mouse.move(grip.x, grip.y);
+      await page.mouse.down();
+      for (let step = 1; step <= 12; step += 1) await page.mouse.move(grip.x + (150 * zoom * step) / 12, grip.y + (160 * zoom * step) / 12);
+      await sleep(200);
+      const during = await page.evaluate(() => { const host = document.querySelector('[data-studio-frame="screen:screen-2"] [data-zen-name="Text"]'); return `ghosts ${document.querySelectorAll("[data-studio-drag-ghost]").length}, dragging ${document.querySelector(".studio-viewport")?.hasAttribute("data-studio-dragging")}, text parent ${String(host?.parentElement?.className).slice(0, 60)}, translate ${host?.style.translate}`; });
+      await page.mouse.up();
+      await page.keyboard.up("Alt");
+      await sleep(300);
+      await until(async () => { text = (await pageText(page, id)) ?? ""; return (text.match(/<Text\b[^>]*>Flow<\/Text>/g) ?? []).length === 2; }, { message: "⌥-drag of a layer in flow: a copy" }).catch(async (error) => { const two = text.slice(text.indexOf('<Screen id="screen-2"'), text.indexOf("</Screen>", text.indexOf('<Screen id="screen-2"'))).replace(/\s+/g, " "); throw new Error(`${error.message} · selected ${picked.join(",")} · ${during} · ${two.slice(0, 260)} · status: ${(await statusText(page)).slice(0, 160)}`); });
+      const screen2 = text.slice(text.indexOf('<Screen id="screen-2"'), text.indexOf("</Screen>", text.indexOf('<Screen id="screen-2"')));
+      const flowTags = [...screen2.matchAll(/<Text\b[^>]*>Flow<\/Text>/g)].map(([tag]) => tag);
+      const flowed = [
+        /position=/.test(flowTags[0]) && "the original was pinned",
+        // A Text floats in a Box of its own (floatAt): the Box takes the position.
+        !(/position="absolute"/.test(flowTags[1] ?? "") || /<Box\b[^>]*position="absolute"[^>]*>\s*<Text\b[^>]*>Flow<\/Text>\s*<\/Box>/.test(screen2)) && `the copy does not float: ${screen2.replace(/\s+/g, " ").slice(0, 200)}`,
+        /<Button[^>]*position=/.test(screen2) && "the Button was pinned too",
+      ].filter(Boolean);
+      if (flowed.length) throw new Error(flowed.join(" · "));
+      await undoTo(page, id, before);
+      // 4. The same drag without ⌥ moves it there (the Screen's layers pinned, pinFlow.ts), no copy.
+      await deselect(page);
+      const again = await center(page.locator('[data-studio-frame="screen:screen-2"] [data-zen-name="Text"]').first());
+      await page.mouse.click(again.x, again.y);
+      await sleep(400);
+      const hold = await center(page.locator('[data-studio-frame="screen:screen-2"] [data-zen-name="Text"]').first());
+      await dragBy(page, { x: hold.x, y: hold.y }, 150 * zoom, 160 * zoom);
+      await until(async () => { text = (await pageText(page, id)) ?? ""; return text !== before; }, { message: "a drag of a layer in flow in a Screen: it moves" }).catch(async (error) => { throw new Error(`${error.message} · status: ${(await statusText(page)).slice(0, 160)}`); });
+      const moved = text.slice(text.indexOf('<Screen id="screen-2"'), text.indexOf("</Screen>", text.indexOf('<Screen id="screen-2"')));
+      if ((moved.match(/<Text\b[^>]*>Flow<\/Text>/g) ?? []).length !== 1 || !/position="absolute"/.test(moved)) throw new Error(`the drag without ⌥: ${moved.replace(/\s+/g, " ").slice(0, 220)}`);
+      await undoTo(page, id, before);
+      return `one shape: stand-in while ⌥ held, copy at ${attr(copy, "insetLeft")}, ${attr(copy, "insetTop")}, selected · two shapes: copies, pins kept, both selected · a layer in flow: a floating copy · without ⌥ it moves · ⌘Z each`;
     },
   },
   {

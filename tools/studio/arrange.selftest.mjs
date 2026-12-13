@@ -507,6 +507,20 @@ test("many duplicate answers every copy by its original (inserted.locs)", () => 
   assert.deepEqual(result.inserted.locs, { [one]: locOf(result.code, "<Text>One", 1), [two]: locOf(result.code, "<Text>Two", 1) });
 });
 
+test("many duplicate with placeByLoc: each copy at its own insets (an ⌥-drag of several layers), the originals stay", () => {
+  const floating = ['import { Box, Shape } from "../../../components/Layout";', "export const F = () => (", "  <Box>", '    <Shape type="rectangle" position="absolute" insetLeft={40} insetTop={10} />', '    <Shape type="ellipse" position="absolute" insetRight={8} insetBottom={4} />', "  </Box>", ");", ""].join("\n");
+  const rect = locOf(floating, "<Shape type=\"rectangle\"");
+  const ellipse = locOf(floating, "<Shape type=\"ellipse\"");
+  const result = many(rect, "Shape", { action: "duplicate", locs: [rect, ellipse], placeByLoc: { [rect]: { insetLeft: 60, insetTop: 30 }, [ellipse]: { insetRight: -12, insetBottom: -16 } } }, floating);
+  assert.ok(!result.error, result.error);
+  assert.deepEqual(result.code.split("\n").slice(3, 7), [
+    '    <Shape type="rectangle" position="absolute" insetLeft={40} insetTop={10} />',
+    '    <Shape type="rectangle" position="absolute" insetLeft={60} insetTop={30} />',
+    '    <Shape type="ellipse" position="absolute" insetRight={8} insetBottom={4} />',
+    '    <Shape type="ellipse" position="absolute" insetRight={-12} insetBottom={-16} />',
+  ]);
+});
+
 test("many moveTo: layers land together in source order, each answered at its new place", () => {
   const sm = locOf(SOURCE, '<Stack gap="sm">');
   const result = many(one, "Text", { action: "moveTo", locs: [two, one], parent: sm });

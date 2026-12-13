@@ -13,12 +13,12 @@ import { expectRender, mapSrc, noteEditTarget, remapSelection, renderedNow, same
 import { stackTagBefore, studioWrapper, wrappedChildLoc, wrapperCandidate } from "../select/resize";
 import { studioDrafts } from "../sourceDrafts";
 import { canEdit, flushStudioStore, studioStore } from "../store";
-import type { PageVarStarts, SourceElement, StateDecl, StudioSelection, StudioWrite } from "../types";
+import type { InsetPlace, PageVarStarts, SourceElement, StateDecl, StudioSelection, StudioWrite } from "../types";
 import { attributeFormOf, clearCountOf, clearedLayers, formOf, hostLocAfter, lastElementName, locatedElements, onlyFrame, slotContentOf, slotModifiedOf, tagAt, type SlotContent, type SlotLayer, type SlotSourceElement } from "./content";
 import { itemParts, renderedSignature, slotGroupsAt, sourceItems, computedCaption } from "./dataItems";
 import { itemGroup, itemTitle, type DataSlot } from "./dataSlots";
 import { containerOf, frameElement, hasExtraSelection, hostRootOf, lastHeadingLevel, selectedHit } from "./dom";
-import { answeredLoc, isUnknownSlotOp, sendSlotEdit, type InsertChildOp, type ItemEditOp, type SlotEditApplied, type SlotEditOp, type SlotWrap } from "./ops";
+import { answeredLoc, isUnknownSlotOp, sendSlotEdit, type DuplicateElementOp, type InsertChildOp, type ItemEditOp, type SlotEditApplied, type SlotEditOp, type SlotWrap } from "./ops";
 import { freshRow, groupedPlaces, itemsCode, rowFields, sectionEntries, sectionsCode, titleOf } from "./sectionList";
 import { paletteFor, warningForCode, type PaletteContext, type PaletteHostContext, type PaletteItem } from "./palette";
 import { activeSlotsOf, headingLevelFor, hostPropsOf, insertTargetFor, isClickableHost, isLayoutPrimitive, slotOf, type ContentSlot, type HostProps } from "./registry";
@@ -1085,8 +1085,11 @@ async function runRemove(selection: NodeSelection, parentHint?: StudioSelection 
   return true;
 }
 
-/** Duplicates the selected element right after itself (⌘D) and selects the copy. */
-export function duplicateSelection(selection: NodeSelection): Promise<boolean> {
+/**
+ * Duplicates the selected element right after itself (⌘D) and selects the copy. `place`: the copy's insets (an ⌥-drag
+ * in a frame without auto layout lets the copy go there; the original stays), one edit and one undo step.
+ */
+export function duplicateSelection(selection: NodeSelection, { place, label }: { place?: InsetPlace; label?: string } = {}): Promise<boolean> {
   return exclusive(async () => {
     if (!single("Duplicate")) return false;
     const check = canStructurallyEdit(selection);
@@ -1100,15 +1103,18 @@ export function duplicateSelection(selection: NodeSelection): Promise<boolean> {
     if (block) return fail(block);
     // A `.map` row's element: the row is copied in the list's data, right after itself (nothing to confirm).
     const row = await mapRowIndex(target);
+    if (row && place) return fail(`${selection.name} is a row of a list: ⌘D copies the row in its data`);
     if (!row && !(await confirmRepeats(selection, { verb: "duplicate", name: selection.name }))) return false;
     writing("Duplicating…");
     // The copy renders where the original does: off the canvas with an overlay's content.
     const away = isOffCanvasSelection(selection) || !selectedHit(selection);
     // A floating copy moved since its ⌘D: the next copy repeats that move (Figma, edit/duplicateOffset.ts).
-    const place = wrap || row ? null : floatingPlace(target);
-    const offset = repeatOffset(target, place);
+    const from = wrap || row ? null : floatingPlace(target);
+    const placed = place && Object.keys(place).length ? place : null;
+    const offset = placed ? null : repeatOffset(target, from);
     const before = renderedNow(canvasApi.getWorldElement());
-    const response = await write(targetOf(element), row ? { op: "duplicateElement", row: row.row } : { op: "duplicateElement", ...(offset ? { offset } : {}) }, `Duplicate ${selection.name}`, [target.src]);
+    const op: DuplicateElementOp = row ? { op: "duplicateElement", row: row.row } : { op: "duplicateElement", ...(offset ? { offset } : {}), ...(placed ? { place: placed } : {}) };
+    const response = await write(targetOf(element), op, label ?? `Duplicate ${selection.name}`, [target.src]);
     if (!response) return false;
     const text = outcomeOf(response.row ? `Duplicated ${selection.name} row ${row!.row + 1} in its data` : `Duplicated ${selection.name}`, response);
     announce(text);
@@ -1124,7 +1130,7 @@ export function duplicateSelection(selection: NodeSelection): Promise<boolean> {
     if (!loc) return true;
     const copy: NodeSelection = wrap ? insideWrap(selection, response.file, response.after, loc)
       : { kind: "node", src: `${response.file}:${loc}`, name: tagAt(response.after, loc) ?? selection.name, frameId: selection.frameId, panelId: selection.panelId, instance: selection.instance };
-    rememberDuplicate(copy, place);
+    rememberDuplicate(copy, from);
     // React may reuse a sibling's DOM node for the copy: a short wait, then the copy is found by its location.
     if (selectNew(selection, copy, before, text, { timeout: 3000, away })) remember(response.file, response.after, selection, copy, { before: false, after: true }, { before: away, after: away });
     return true;
