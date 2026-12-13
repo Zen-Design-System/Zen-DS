@@ -54,8 +54,11 @@ export const Rating = defineComponent({
       state.set(star);
       restoreChecked(event, (input) => Number(input.value) === state.current.value);
     };
+    // Micro-interaction (batch D): once the value has changed, the star just picked pops (rating.css); the first value does not.
+    let picked = { value: state.current.value, changed: false };
     return () => {
       const current = state.current.value;
+      if (picked.value !== current) picked = { value: current, changed: true };
       return h("div", {
         ...dataAttrs(attrs),
         class: ["zen-rating", attrs.class],
@@ -66,7 +69,7 @@ export const Rating = defineComponent({
         "aria-disabled": props.disabled || undefined,
         onPointerleave: () => { hover.value = null; },
       }, ratingStars(props.max, hover.value ?? current, labels.value).map(({ star, label, filled }) =>
-        h("label", { key: star, class: "zen-rating__star", "data-filled": filled ? "true" : undefined, onPointerenter: () => { if (!props.disabled) hover.value = star; } }, [
+        h("label", { key: star, class: "zen-rating__star", "data-filled": filled ? "true" : undefined, "data-picked": picked.changed && current === star ? "true" : undefined, onPointerenter: () => { if (!props.disabled) hover.value = star; } }, [
           h("input", { type: "radio", name: props.name ?? autoName, value: star, checked: current === star, disabled: props.disabled, "aria-label": label, onChange: (event: Event) => choose(event, star) }),
           h(Icon, { name: "icon-star-01-solid", decorative: true }),
         ])));

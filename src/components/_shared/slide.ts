@@ -2,17 +2,17 @@
  * Micro-interactions batch B (docs/context/micro-interactions-research-2026-12-08.md): a selection mark that slides from
  * the item it left to the item it lands on (Tabs' indicator bar, Segmented's thumb). FLIP on the new item's own
  * pseudo-element with the Web Animations API, so no element is added and React and Vue render the same markup. Timing
- * comes from the motion tokens (Motion/Duration/Base, Motion/Ease/Standard); distances are × --zen-motion-movement, and
+ * comes from the motion tokens (Motion/Duration/Base, Motion/Ease/Spring); distances are × --zen-motion-movement, and
  * at 0 (reduced motion) nothing slides: the mark jumps as before. Framework-free, DOM only when called (the web core).
  */
 
-/** Motion/Duration/Base and Motion/Ease/Standard as the element sees them, and the movement factor. */
-export function slideTiming(el: Element): { duration: number; easing: string; movement: number } {
+/** Motion/Duration/Base and a Motion/Ease curve (Spring by default) as the element sees them, and the movement factor. */
+export function slideTiming(el: Element, ease: "spring" | "standard" = "spring"): { duration: number; easing: string; movement: number } {
   const style = getComputedStyle(el);
   const raw = style.getPropertyValue("--zen-motion-duration-base").trim();
   const value = parseFloat(raw);
   const duration = Number.isFinite(value) ? (/ms$/.test(raw) ? value : value * 1000) : 200;
-  const easing = style.getPropertyValue("--zen-motion-ease-standard").trim() || "cubic-bezier(0.2, 0, 0, 1)";
+  const easing = style.getPropertyValue(`--zen-motion-ease-${ease}`).trim() || (ease === "spring" ? "cubic-bezier(0.2, 0, 0, 1.24)" : "cubic-bezier(0.2, 0, 0, 1)");
   const movement = parseFloat(style.getPropertyValue("--zen-motion-movement"));
   return { duration, easing, movement: Number.isFinite(movement) ? movement : 1 };
 }

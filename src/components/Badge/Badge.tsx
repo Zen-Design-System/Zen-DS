@@ -1,4 +1,4 @@
-import { type HTMLAttributes, type ReactNode, type Ref } from "react";
+import { useRef, type HTMLAttributes, type ReactNode, type Ref } from "react";
 import { Icon, type IconName } from "../Icon";
 import { useIconTooltip } from "../Tooltip";
 import { renderIcon } from "../_shared/icon";
@@ -62,5 +62,9 @@ export interface BadgeCounterProps extends Omit<BadgeProps, "remove" | "onRemove
 
 export function BadgeCounter({ value, children, size: sizeProp = "sm", className, ...props }: BadgeCounterProps) {
   const size = scaleKey(sizeProp, badgeSizes);
-  return <Badge {...props} className={["zen-badge--counter", className].filter(Boolean).join(" ")} leadingIcon={false} size={size}><span aria-label={typeof value === "string" || typeof value === "number" ? `${value}` : undefined}>{value ?? children}</span></Badge>;
+  // Micro-interaction (batch D): once the count has changed, each new number comes in (badge.css); the first one does not.
+  const counted = useRef({ value, changed: false });
+  if (counted.current.value !== value) counted.current = { value, changed: true };
+  const changed = counted.current.changed;
+  return <Badge {...props} className={["zen-badge--counter", className].filter(Boolean).join(" ")} leadingIcon={false} size={size}><span key={changed ? String(value) : undefined} data-changed={changed ? "true" : undefined} aria-label={typeof value === "string" || typeof value === "number" ? `${value}` : undefined}>{value ?? children}</span></Badge>;
 }

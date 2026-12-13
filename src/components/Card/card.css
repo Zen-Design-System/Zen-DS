@@ -174,7 +174,11 @@
 .zen-card[data-tone="shadow"][data-surface="alt"][data-active="true"] { box-shadow: inset 0 0 0 2px var(--zen-card-border-active, #111); }
 
 /* Clickable cards are actionable containers: Border theme steps up to Neutral/Subtle with hover/pressed (§6). */
-.zen-card[data-interactive="true"] { cursor: pointer; transition: box-shadow var(--zen-motion-duration-fast, 120ms) var(--zen-motion-ease-standard, ease), background-color var(--zen-motion-duration-fast, 120ms) var(--zen-motion-ease-standard, ease); }
+.zen-card[data-interactive="true"] { cursor: pointer; transition: box-shadow var(--zen-motion-duration-fast, 120ms) var(--zen-motion-ease-standard, ease), background-color var(--zen-motion-duration-fast, 120ms) var(--zen-motion-ease-standard, ease), scale var(--zen-press-duration, var(--zen-motion-duration-base, 200ms)) var(--zen-press-ease, var(--zen-motion-ease-spring, ease)); }
+/* Micro-interaction (batch C): a press pushes an interactive card in by 1% (a large surface: a few px, like the
+   controls' 3%) at XFast, Standard, and lets it spring back (Base, Spring) through --zen-press-duration / --zen-press-ease;
+   the step is × --zen-motion-movement, so reduced motion keeps it still. */
+.zen-card[data-interactive="true"]:active { --zen-press-duration: var(--zen-motion-duration-xfast, 80ms); --zen-press-ease: var(--zen-motion-ease-standard, ease); scale: calc(1 - 0.01 * var(--zen-motion-movement, 1)); }
 .zen-card[data-interactive="true"]:is([data-tone="border"], [data-tone="flat-border"]):not([data-active="true"]) { box-shadow: inset 0 0 0 1px var(--zen-color-border-neutral-subtle-default, rgb(1 1 1 / 11%)); }
 .zen-card[data-interactive="true"]:is([data-tone="border"], [data-tone="flat-border"]):not([data-active="true"]):hover { box-shadow: inset 0 0 0 1px var(--zen-color-border-neutral-subtle-hover, rgb(1 1 1 / 16%)); }
 .zen-card[data-interactive="true"]:focus-visible { outline: 3px solid var(--zen-color-focus-accent-solid, #ff66d4); outline-offset: 2px; }

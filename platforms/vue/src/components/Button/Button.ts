@@ -91,8 +91,12 @@ export const IconButton = defineComponent({
   slots: Object as SlotsType<{ icon?: () => VNodeChild; tooltip?: () => VNodeChild }>,
   setup(props, { attrs, slots }) {
     const tip = useIconTooltip(() => (slots.tooltip ? slots.tooltip() : props.tooltip === undefined ? (attrs["aria-label"] as string | undefined) : props.tooltip));
+    // Micro-interaction (batch D): once a named icon changes (copy → check, play → pause), the new one fades in (button.css).
+    let shownIcon = { icon: typeof props.icon === "string" ? props.icon : undefined, changed: false };
     return () => {
       const button = iconButtonModel({ level: props.level, size: props.size, state: props.state, appearance: props.appearance, disabled: boolAttr(attrs.disabled) });
+      if (typeof props.icon === "string" && shownIcon.icon !== props.icon) shownIcon = { icon: props.icon, changed: true };
+      const iconChanged = shownIcon.changed && typeof props.icon === "string";
       return [
         h("button", tip.bind({
           ...restAttrs(attrs),
@@ -106,7 +110,7 @@ export const IconButton = defineComponent({
           "data-variant": button.level,
           "data-state": button.state,
           "aria-label": attrs["aria-label"],
-        }), h("span", { class: "zen-button__icon", "aria-hidden": "true" }, [iconPart(slots.icon, props.icon)])),
+        }), h("span", { key: iconChanged ? (props.icon as string) : undefined, class: "zen-button__icon", "aria-hidden": "true", "data-changed": iconChanged ? "true" : undefined }, [iconPart(slots.icon, props.icon)])),
         tip.tooltip(),
       ];
     };

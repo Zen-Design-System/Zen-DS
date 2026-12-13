@@ -17,6 +17,14 @@ How to maintain it:
 - Zen Studio: holding ⌥ shows Figma's duplicate cursor (two arrows) over a layer a press would drag and over a frame's
   name, and through an ⌥-drag, so you see before the drop that it copies. Not over a layout's background (a press
   there marquees) or the empty canvas.
+- Micro-interactions, batches C and D (React and Vue; user decisions 2026-12-13): new motion token Motion/Ease/Spring
+  (`--zen-motion-ease-spring`, `cubic-bezier(0.2, 0, 0, 1.24)`, a ~3% overshoot) for the Toggle thumb and the Tabs and
+  Segmented indicators, whose labels now swap colour as the thumb sets off. Icon buttons, chips, BottomNavigation items
+  (97%) and interactive cards (99%) push in on press (XFast) and spring back (Base); the Slider thumb grows 15% while
+  held. A BadgeCounter's new number rises in, the Rating star just picked pops, a filter chip's clear × comes in like
+  the Checkbox mark, and an IconButton whose named icon changes (copy → check) fades the new one in. Nothing animates on
+  first render; reduced motion keeps every cue still (fades stay). Batch E: the ProgressBar fill scales with `scaleX()`
+  from its start edge (RTL too) instead of animating width; the Sidebar rail keeps its width animation (user 2026-12-13).
 - Zen Studio: ⌥-drag copies as in Figma for layers in a frame without auto layout too (a Screen's shapes and floating
   layers, several at once, a layer in flow there): the original stays where it is while a stand-in follows the
   pointer, and the copy lands where it is let go, selected, its pins kept; one ⌘Z. Before, those drags moved the layer.

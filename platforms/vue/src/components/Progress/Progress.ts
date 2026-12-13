@@ -73,7 +73,7 @@ export const ProgressBar = defineComponent({
         "aria-label": bar.ariaLabel,
         "aria-labelledby": bar.labelledByLabel ? labelId : undefined,
         "aria-valuetext": bar.ariaValueText,
-      }, [h("span", { class: "zen-progress-bar__fill", style: { width: `${bar.value}%` }, hidden: bar.value === 0 })]);
+      }, [h("span", { class: "zen-progress-bar__fill", style: { "--zen-progress-bar-value": bar.value / 100 }, hidden: bar.value === 0 })]);
       return h("div", { ...dataAttrs(attrs), class: ["zen-progress-bar", attrs.class], "data-layout": props.layout, "data-tone": props.theme, "data-status": bar.status },
         bar.stacked ? [h("div", { class: "zen-progress-bar__header" }, [label, h("span", { class: bar.valueClass }, [bar.end])]), track] : [track, label]);
     };

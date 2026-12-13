@@ -5,7 +5,7 @@
     "rules": [
       "Exit is one step shorter than enter: slow → base, base → fast, fast → xfast.",
       "Animate transform, opacity and colours; expand and collapse with grid-template-rows. Never width, height, top, left or margin.",
-      "Productive by default: emphasized only for surfaces entering the screen, exit for surfaces leaving it."
+      "Productive by default: emphasized only for surfaces entering the screen, exit for surfaces leaving it, spring only for a selection mark that travels or a pressed control coming back."
     ],
     "tokens": [
       { "name": "Motion/Duration/Xfast", "type": "DURATION", "value": 80, "use": "Press and release, a check or dot appearing, tooltip and small overlay exit." },
@@ -15,6 +15,7 @@
       { "name": "Motion/Ease/Standard", "type": "EASING", "value": [0.2, 0, 0, 1], "use": "On-screen movement and state changes." },
       { "name": "Motion/Ease/Emphasized", "type": "EASING", "value": [0.16, 1, 0.3, 1], "use": "Surfaces entering the screen." },
       { "name": "Motion/Ease/Exit", "type": "EASING", "value": [0.4, 0, 1, 1], "use": "Surfaces leaving the screen." },
+      { "name": "Motion/Ease/Spring", "type": "EASING", "value": [0.2, 0, 0, 1.24], "use": "Selection marks and press release: the Toggle thumb, the Tabs and Segmented indicators, a pressed control coming back. Standard's start with a ~3% overshoot before it settles; never for surfaces or colour." },
       { "name": "Motion/Ease/Linear", "type": "EASING", "value": [0, 0, 1, 1], "use": "Progress, loops and opacity-only crossfades." },
       { "name": "Motion/Movement", "type": "FACTOR", "value": 1, "reducedMotion": 0, "use": "Multiplies every animated distance, scale step and rotation. 0 under prefers-reduced-motion: surfaces crossfade instead of moving, colour and opacity still change (WCAG 2.3.3 covers motion, not fades)." }
     ]
