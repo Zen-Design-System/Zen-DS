@@ -43,7 +43,7 @@ import { SpacingLayer } from "./SpacingLayer";
 import { layerOfHit, multiSelection, selectLayers, toggleLayer, useExtraSelection, type ExtraLayer } from "./multiSelection";
 import { isOffCanvasSelection } from "../slots/actions";
 import { startTextEditOnPart, startTextEditOnSelection, tryStartTextEdit } from "../edit/textEdit";
-import { pressLayer } from "../edit/drag";
+import { pressDrags, pressLayer } from "../edit/drag";
 import { pressDataItem } from "../edit/itemDrag";
 import { startMarquee } from "../edit/marquee";
 import { sameAreas, sameOwner, spacingAreas, type Box, type SpacingArea, type SpacingOwner } from "./spacing";
@@ -645,6 +645,10 @@ export function SelectionLayer({ viewport, world }: { viewport: HTMLElement | nu
     const deepTarget = picked.kind === "node" && deepRef.current ? (nestedUnder && !isLockedSrc(nestedUnder.src) ? nestedUnder : picked.hit) : null;
     const deepLayer = deepTarget && !insideLocked(under) ? deepLayerAt(deepTarget, under) : null;
     const hit = level ?? (picked.kind === "node" ? (deepAt(picked, deepRef.current) ? partAt(picked, point.x, point.y, deepRef.current) ?? picked.hit : deepTarget ? (deepLayer ? dataItemOfPart(deepLayer)?.part ?? groupTitlePartOf(deepLayer) ?? deepLayer : deepTarget) : targetOf(picked, false)) : null);
+    // Where a press would drag a layer (a layer on the canvas moves as a frame does): ⌥ shows Figma's duplicate cursor
+    // there (select.css), not on a layout's background, which a press marquees, nor with ⌘ (deep select).
+    const press = picked.kind === "node" && !deepRef.current && !level && !deepAt(picked, false) ? targetOf(picked, false) : null;
+    captureRef.current?.toggleAttribute("data-drags", Boolean(press && (looseFrameOf(press) || pressDrags(press, point.x, point.y))));
     setHoverFrame(picked.kind === "node" || picked.kind === "frame" || picked.kind === "variant" ? picked.frame : null);
     variantHover.set(picked.kind === "variant" ? pickVariant(picked.element, studioStore.getState().selection, deepRef.current ? "deep" : "click") : null);
     if (hit?.fiber !== hoverRef.current?.fiber || hit?.src !== hoverRef.current?.src) {
@@ -663,6 +667,7 @@ export function SelectionLayer({ viewport, world }: { viewport: HTMLElement | nu
 
   const clearHover = useCallback(() => {
     pointerRef.current = null;
+    captureRef.current?.removeAttribute("data-drags");
     setHoverFrame(null);
     variantHover.set(null);
     if (hoverRef.current) {
@@ -1243,6 +1248,12 @@ export function SelectionLayer({ viewport, world }: { viewport: HTMLElement | nu
  */
 function useOptionHeld(): boolean {
   const [held, setHeld] = useState(false);
+  // The viewport carries it too: frame names show Figma's duplicate cursor while ⌥ is held (select.css).
+  useEffect(() => {
+    const viewport = canvasApi.getViewportElement();
+    viewport?.toggleAttribute("data-studio-option", held);
+    return () => viewport?.removeAttribute("data-studio-option");
+  }, [held]);
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => setHeld(event.type === "keydown" ? event.key === "Alt" || event.altKey : event.altKey && event.key !== "Alt");
     const letGo = () => setHeld(false);

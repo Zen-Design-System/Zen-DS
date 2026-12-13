@@ -14,6 +14,9 @@ How to maintain it:
 
 ## [0.4.0] — Unreleased
 
+- Zen Studio: holding ⌥ shows Figma's duplicate cursor (two arrows) over a layer a press would drag and over a frame's
+  name, and through an ⌥-drag, so you see before the drop that it copies. Not over a layout's background (a press
+  there marquees) or the empty canvas.
 - Micro-interactions, batches C and D (React and Vue; user decisions 2026-12-13): new motion token Motion/Ease/Spring
   (`--zen-motion-ease-spring`, `cubic-bezier(0.2, 0, 0, 1.24)`, a ~3% overshoot) for the Toggle thumb and the Tabs and
   Segmented indicators, whose labels now swap colour as the thumb sets off. Icon buttons, chips, BottomNavigation items
