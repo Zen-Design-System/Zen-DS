@@ -26,3 +26,6 @@ nhanh ở thanh pros bên phải giống figma".
   `project.brand` (`showBrand`, as General › Brand and Variables › Show on the project's pages); its + Add brand adds one
   (`addBrand`). Off for viewers and shared projects.
 - E2E FW-323: Sunset → project.json brand b2 + canvas data-brand · + Add brand · back to the project's brand.
+- Merged main 9ddab900 (#486) in; conflicts (CHANGELOG, session log, figma.mjs rows, matrix) kept both sides.
+  FW-318/319/322/323 alone 4/4; gate (`--isolated --keep-going`, branch scope) ✓ PASS, Studio E2E 485 works · 0
+  broken, report `.qa/reports/2026-12-13T12-30-33-92715053.md`. Screenshots of the Page panel sent to the user.
