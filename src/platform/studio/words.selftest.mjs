@@ -161,7 +161,9 @@ const RETIRED = [
   [/\bunsaved drafts?\b|\bDraft ·|\bDiscard (?:the )?drafts?\b/i, "Unsaved changes"],
   [/^(?:Admin|Viewer)$/, "Can edit / Can view"],
 ];
-const UI_ATTRS = new Set(["label", "aria-label", "tooltip", "title", "placeholder", "description", "caption", "aria-description"]);
+// A section's note, its ⓘ text (SectionNote `more`, Section `note`) and a field's help text read as labels too
+// (2026-12-13: "its own colours" in Project settings › Brand's ⓘ was not scanned). `text` stays out: StaticField shows code.
+const UI_ATTRS = new Set(["label", "aria-label", "tooltip", "title", "placeholder", "description", "caption", "aria-description", "more", "note", "helpText"]);
 const UI_KEYS = new Set(["label", "title", "tooltip", "caption", "description", "placeholder"]);
 // Labels a person reads as they are (JSX attributes and text) also carry no code words: Figma's own command names and
 // the Code tab / export / setup surfaces (where code is the subject) excepted.
