@@ -1,4 +1,4 @@
-import { type ButtonHTMLAttributes, type ReactNode, type Ref } from "react";
+import { useRef, type ButtonHTMLAttributes, type ReactNode, type Ref } from "react";
 import type { IconName } from "../Icon";
 import { useIconTooltip } from "../Tooltip";
 import { renderIcon } from "../_shared/icon";
@@ -155,6 +155,10 @@ export function IconButton({
   // Guideline defaults (iconButtonModel): Tertiary for everyday icon actions, Flat Primary for close/dismiss.
   const button = iconButtonModel({ level, variant, size: sizeProp, state, appearance, disabled });
   const tip = useIconTooltip(tooltip === undefined ? buttonProps["aria-label"] : tooltip);
+  // Micro-interaction (batch D): once a named icon changes (copy → check, play → pause), the new one fades in (button.css).
+  const shownIcon = useRef({ icon: typeof icon === "string" ? icon : undefined, changed: false });
+  if (typeof icon === "string" && shownIcon.current.icon !== icon) shownIcon.current = { icon, changed: true };
+  const iconChanged = shownIcon.current.changed && typeof icon === "string";
   return (
     <>
       <button
@@ -170,7 +174,7 @@ export function IconButton({
         data-state={button.state}
         aria-label={buttonProps["aria-label"]}
       >
-        <span className="zen-button__icon" aria-hidden="true">{nest("Leading-Icon", renderIcon(icon))}</span>
+        <span key={iconChanged ? icon : undefined} className="zen-button__icon" aria-hidden="true" data-changed={iconChanged ? "true" : undefined}>{nest("Leading-Icon", renderIcon(icon))}</span>
       </button>
       {tip.tooltip}
     </>

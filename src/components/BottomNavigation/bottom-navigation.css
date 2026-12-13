@@ -61,7 +61,10 @@
 .zen-bottom-nav:not([data-type="default"]) .zen-bottom-nav__item:hover:not([data-selected="true"]) .zen-bottom-nav__label { color: inherit; }
 /* The dot is the shared Notification-Dot (_shared/notification-dot.css); this places it on the icon. */
 .zen-bottom-nav__dot { top: -2px; right: -2px; }
-@media (prefers-reduced-motion: no-preference) { .zen-bottom-nav__item { transition: background-color var(--zen-motion-duration-fast, 120ms) var(--zen-motion-ease-standard, ease), color var(--zen-motion-duration-fast, 120ms) var(--zen-motion-ease-standard, ease), box-shadow var(--zen-motion-duration-fast, 120ms) var(--zen-motion-ease-standard, ease); } }
+@media (prefers-reduced-motion: no-preference) { .zen-bottom-nav__item { transition: background-color var(--zen-motion-duration-fast, 120ms) var(--zen-motion-ease-standard, ease), color var(--zen-motion-duration-fast, 120ms) var(--zen-motion-ease-standard, ease), box-shadow var(--zen-motion-duration-fast, 120ms) var(--zen-motion-ease-standard, ease), scale var(--zen-press-duration, var(--zen-motion-duration-base, 200ms)) var(--zen-press-ease, var(--zen-motion-ease-spring, ease)); } }
+/* Micro-interaction (batch C): a press pushes the control in (XFast, Standard) and lets it spring back (Base, Spring)
+   through --zen-press-duration / --zen-press-ease; the step is × --zen-motion-movement, so reduced motion keeps it still. */
+.zen-bottom-nav__item:active { --zen-press-duration: var(--zen-motion-duration-xfast, 80ms); --zen-press-ease: var(--zen-motion-ease-standard, ease); scale: calc(1 - 0.03 * var(--zen-motion-movement, 1)); }
 
 /* Default: full-width Surface/Default bar with a 1px top hairline (Figma 4060:26671: drop shadow 0 -1 0 at 4%). */
 .zen-bottom-nav[data-type="default"] { background: var(--zen-color-background-surface-default, #fff); box-shadow: 0 -1px 0 0 var(--zen-color-shadow-neutral-light, rgb(0 0 0 / 4%)); }

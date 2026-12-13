@@ -3797,7 +3797,7 @@
       {
         "id": "motion/token-only",
         "severity": "warn",
-        "summary": "Transitions and animations take their duration and curve from the motion tokens (--zen-motion-duration-xfast/fast/base/slow, --zen-motion-ease-standard/emphasized/exit/linear); endless loops (infinite) are exempt.",
+        "summary": "Transitions and animations take their duration and curve from the motion tokens (--zen-motion-duration-xfast/fast/base/slow, --zen-motion-ease-standard/emphasized/exit/spring/linear); endless loops (infinite) are exempt.",
         "allow": "motion-token"
       },
       {

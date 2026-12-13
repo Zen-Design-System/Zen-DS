@@ -55,7 +55,7 @@ export function tabsKeyTarget<T extends { id: string; disabled?: boolean }>(item
 
 /**
  * Micro-interaction (batch B): when the selected Indicator tab changes, its 2px bar (`.zen-tab::after`, tabs.css) slides
- * and stretches from the tab it left (Motion/Duration/Base, Ease/Standard; FLIP in `_shared/slide.ts`). Call after every
+ * and stretches from the tab it left (Motion/Duration/Base, Ease/Spring; FLIP in `_shared/slide.ts`). Call after every
  * render with the tab returned last time; returns the selected tab to pass next time. Subtle tabs and the first render
  * do not slide; under reduced motion the bar jumps.
  */

@@ -38,7 +38,7 @@ export function ProgressBar({ value, theme = "neutral", layout = "inline", label
   const labelEl = bar.shown ? <span id={bar.stacked ? labelId : undefined} className={bar.labelClass}>{bar.text}</span> : null;
   const track = (
     <div className="zen-progress-bar__track" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={bar.now} aria-label={bar.ariaLabel} aria-labelledby={bar.labelledByLabel ? labelId : undefined} aria-valuetext={bar.ariaValueText}>
-      <span className="zen-progress-bar__fill" style={{ width: `${bar.value}%` }} hidden={bar.value === 0} />
+      <span className="zen-progress-bar__fill" style={{ "--zen-progress-bar-value": bar.value / 100 } as CSSProperties} hidden={bar.value === 0} />
     </div>
   );
   return (

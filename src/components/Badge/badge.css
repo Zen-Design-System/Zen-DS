@@ -74,3 +74,7 @@
 /* Hit area ≥ 24×24 (WCAG 2.5.8) around the Figma-sized glyph: an invisible, centred layer; the visual size is unchanged. */
 .zen-badge__remove { position: relative; }
 .zen-badge__remove::after { position: absolute; top: 50%; left: 50%; width: max(100%, 24px); height: max(100%, 24px); content: ""; transform: translate(-50%, -50%); }
+/* Micro-interaction (batch D, BadgeCounter): once the count changes, each new number rises in from 4px below inside the
+   badge's clipped text box (Fast, Standard); the rise is × --zen-motion-movement, so reduced motion keeps only the fade. */
+.zen-badge--counter [data-changed="true"] { display: inline-block; animation: zen-badge-count-in var(--zen-motion-duration-fast, 120ms) var(--zen-motion-ease-standard, ease); }
+@keyframes zen-badge-count-in { from { opacity: 0; transform: translateY(calc(4px * var(--zen-motion-movement, 1))); } }

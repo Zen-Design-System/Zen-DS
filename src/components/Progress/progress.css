@@ -15,8 +15,12 @@
    content (a hugging grid cell, Zen Studio's Main component frame) still shows; in a sized row it grows and shrinks to
    fill it exactly as before. */
 .zen-progress-bar__track { position: relative; width: var(--zen-dm-112, 112px); height: 8px; min-width: 0; flex: 1 1 auto; overflow: hidden; border-radius: var(--zen-corner-radius-rounded, 1000px); background: var(--zen-color-background-neutral-subtle-default); }
-/* zen-allow-motion-layout: the fill animates width until scaleX() (P2-8 in the motion review). */
-.zen-progress-bar__fill { position: absolute; inset: 0 auto 0 0; background: var(--zen-progress-fill); transition: width var(--zen-motion-duration-slow, 280ms) var(--zen-motion-ease-standard, ease); }
+/* Micro-interaction (batch E, P2-8 in the motion review): the fill spans the track and scales to the value from its
+   start edge (--zen-progress-bar-value, 0–1), so a change animates transform, not width (Slow, Standard). Its square end is
+   clipped by the rounded track, so scaling does not stretch a corner. Reduced motion: the fill jumps. */
+.zen-progress-bar__fill { position: absolute; inset: 0; background: var(--zen-progress-fill); transform: scaleX(var(--zen-progress-bar-value, 0)); transform-origin: left; transition: transform var(--zen-motion-duration-slow, 280ms) var(--zen-motion-ease-standard, ease); }
+.zen-progress-bar__fill:dir(rtl) { transform-origin: right; }
+@media (prefers-reduced-motion: reduce) { .zen-progress-bar__fill { transition: none; } }
 .zen-progress-bar__label { flex: 0 0 auto; color: var(--zen-color-content-neutral-strongest); font-variant-numeric: tabular-nums; }
 /* Figma Layout=Stacked (15304:45…): a Header row (Label Body/Base/Bold fills and wraps, Value Body/Base/Regular hugs,
    baseline, gap XSmall) above the full-width 8px track, gap XSmall. */
