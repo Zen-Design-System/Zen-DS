@@ -284,6 +284,8 @@ export function pressFrame(event: PointerEvent, frameId: string, onClick?: () =>
     target = { x: Math.round(box.x), y: Math.round(box.y) };
     // ⌥ copies a frame, or a Section with everything it holds (frameEdit copySection); the original stays.
     copy = keys.alt;
+    // Figma's duplicate cursor while the drop copies (select.css).
+    viewport?.toggleAttribute("data-studio-copy", copy);
     if (copy) {
       live.delete(frameId);
       show(start);
@@ -305,6 +307,7 @@ export function pressFrame(event: PointerEvent, frameId: string, onClick?: () =>
     overlay?.remove();
     if (into !== undefined) publishDragView(null);
     viewport?.removeAttribute("data-studio-dragging");
+    viewport?.removeAttribute("data-studio-copy");
   };
   const cancel = () => {
     finish();

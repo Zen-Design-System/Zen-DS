@@ -428,6 +428,7 @@ function drop(current: Session) {
 }
 
 function follow(current: Session) {
+  showCopy(current.copy && current.dragging);
   if (current.group) { followGroup(current, current.group); return; }
   if (current.float) { followFloat(current, current.float); return; }
   const world = toWorld(current.pointer);
@@ -763,6 +764,7 @@ function end(commit: boolean) {
   publish(null);
   for (const ghost of current.ghosts.values()) ghost.remove();
   current.ghosts.clear();
+  showCopy(false);
   if (!current.dragging) {
     if (commit) current.deferred?.();
     return;
@@ -871,6 +873,27 @@ function onKey(event: KeyboardEvent) {
   }
 }
 
+/** On the background of a layout (no child layer under the pointer) that is not placed free: a press there marquees. */
+function backgroundAt(picked: FiberHit, x: number, y: number): boolean {
+  return isDropContainer(picked) && !placedFree(picked.hosts[0]) && !childHits(picked).some((kid) => { const r = rectOf(kid.hosts); return Boolean(r && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom); });
+}
+
+/**
+ * Whether a press on `picked` at (x, y) would drag it (pressLayer), not marquee on a layout's background: SelectionLayer
+ * shows Figma's duplicate cursor there while ⌥ is held (select.css).
+ */
+export function pressDrags(picked: FiberHit, x: number, y: number): boolean {
+  const state = studioStore.getState();
+  if (state.tool !== "select" || state.presenting || !canEdit(state) || textEditSession.get() || !picked.hosts[0]) return false;
+  const selectedNow = state.selection?.kind === "node" && state.selection.src === picked.src;
+  return selectedNow || !backgroundAt(picked, x, y);
+}
+
+/** Figma's duplicate cursor through an ⌥-drag (select.css): the viewport says a drop now copies. */
+function showCopy(on: boolean) {
+  canvasApi.getViewportElement()?.toggleAttribute("data-studio-copy", on);
+}
+
 /**
  * A press on `picked` in the Select tool (SelectionLayer). Returns true when it takes the press: `select` (what the
  * press would do: select `picked`) runs at once, or at release when the press was inside the selected layer and the
@@ -887,7 +910,7 @@ export function pressLayer(event: PointerEvent, picked: FiberHit, select: () => 
   const selectedNow = state.selection?.kind === "node" && state.selection.src === picked.src;
   // A frame placed in a frame without auto layout (a Box drawn in a Screen) is a layer there: a drag moves its X / Y, as
   // Figma moves a nested frame (user 2026-12-08: "không di chuyển frame tự do bên trong screen được").
-  if (!selectedNow && isDropContainer(picked) && !placedFree(picked.hosts[0]) && !childHits(picked).some((kid) => { const r = rectOf(kid.hosts); return Boolean(r && event.clientX >= r.left && event.clientX <= r.right && event.clientY >= r.top && event.clientY <= r.bottom); })) {
+  if (!selectedNow && backgroundAt(picked, event.clientX, event.clientY)) {
     return startMarquee(event, select);
   }
   if (event.shiftKey || !canEdit(state)) return false;

@@ -14,6 +14,9 @@ How to maintain it:
 
 ## [0.4.0] — Unreleased
 
+- Zen Studio: holding ⌥ shows Figma's duplicate cursor (two arrows) over a layer a press would drag and over a frame's
+  name, and through an ⌥-drag, so you see before the drop that it copies. Not over a layout's background (a press
+  there marquees) or the empty canvas.
 - Zen Studio: ⌥-drag copies as in Figma for layers in a frame without auto layout too (a Screen's shapes and floating
   layers, several at once, a layer in flow there): the original stays where it is while a stand-in follows the
   pointer, and the copy lands where it is let go, selected, its pins kept; one ⌘Z. Before, those drags moved the layer.

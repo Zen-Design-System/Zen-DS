@@ -425,6 +425,8 @@ export function FrameChrome({ viewport }: { viewport: HTMLElement | null }) {
           className={`studio-frame-label ${typographyStyles[frame.kind === "section" ? "Body/Small/Bold" : "Caption/Medium"]}`}
           data-chrome-key={`label:${frame.id}`}
           data-kind={frame.kind === "section" ? "section" : undefined}
+          // A frame of a page you made moves by its name, and ⌥ copies it (Figma's duplicate cursor, select.css).
+          data-movable={localPage && editable && /^(screen|overlay|section):/.test(frame.id) ? "true" : undefined}
           data-selected={selectedFrame === frame.id || extraFrames.includes(frame.id) ? "true" : undefined}
           aria-pressed={frameSelected && (selectedFrame === frame.id || extraFrames.includes(frame.id))}
           title={frame.label}

@@ -5642,6 +5642,81 @@ id: "FW-152", feature: "A Button's layer menu has no Flip: only frames and shape
     },
   },
   {
+    id: "FW-325", feature: "⌥ held shows Figma's duplicate cursor (user 2026-12-14: \"thiếu con trỏ đôi khi giữ option lúc rê chuột vào\"): over a shape a press would drag and over a frame's name, not over the Screen's background or the empty canvas nor once ⌥ is let go; it stays through an ⌥-drag and goes at the drop", wp: "user 2026-12-14", timeout: 60_000,
+    async run(ctx) {
+      const { page, id } = await seededPage(ctx, altCopyText, /<Screen id="screen-2"/);
+      await page.locator('[data-studio-frame="screen:screen-1"]').waitFor({ state: "attached", timeout: 10_000 });
+      await page.locator(".studio-viewport").focus();
+      await page.keyboard.press("Shift+1");
+      await sleep(500);
+      await deselect(page);
+      const before = (await pageText(page, id)) ?? "";
+      const zoom = await looseZoom(page);
+      const settle = async (locator) => {
+        let box = await locator.boundingBox();
+        for (let k = 0; k < 20; k++) { await sleep(150); const next = await locator.boundingBox(); const same = Math.abs(next.x - box.x) < 0.5 && Math.abs(next.y - box.y) < 0.5; box = next; if (same) break; }
+        return box;
+      };
+      // The cursor the canvas shows at a point: the computed cursor of what is under it (a duplicate cursor is a data URI).
+      const cursorAt = (x, y) => page.evaluate(({ x, y }) => { const at = document.elementFromPoint(x, y); return at ? getComputedStyle(at).cursor : "none"; }, { x, y });
+      const duplicate = (cursor) => /url\(/.test(cursor) && /svg/.test(cursor);
+      const shape = await settle(page.locator('[data-studio-frame="screen:screen-1"] [data-zen-name="Shape"]').first());
+      const frame = await settle(page.locator('[data-studio-frame="screen:screen-1"]'));
+      const label = page.locator('.studio-frame-label[data-movable]').first();
+      const at = { x: shape.x + shape.width / 2, y: shape.y + shape.height / 2 };
+      const background = { x: frame.x + frame.width / 2, y: frame.y + frame.height - 40 * zoom };
+      const empty = { x: frame.x + frame.width + 120 * zoom, y: frame.y + 40 * zoom };
+      const seen = {};
+      await page.mouse.move(at.x, at.y);
+      await sleep(200);
+      seen.plain = await cursorAt(at.x, at.y);
+      await page.keyboard.down("Alt");
+      await sleep(250);
+      seen.shape = await cursorAt(at.x, at.y);
+      await page.mouse.move(background.x, background.y, { steps: 4 });
+      await sleep(250);
+      seen.background = await cursorAt(background.x, background.y);
+      await page.mouse.move(empty.x, empty.y, { steps: 4 });
+      await sleep(250);
+      seen.empty = await cursorAt(empty.x, empty.y);
+      const name = await label.boundingBox();
+      await page.mouse.move(name.x + name.width / 2, name.y + name.height / 2, { steps: 4 });
+      await sleep(250);
+      seen.label = await label.evaluate((node) => getComputedStyle(node).cursor);
+      await page.mouse.move(at.x, at.y, { steps: 4 });
+      await sleep(250);
+      seen.back = await cursorAt(at.x, at.y);
+      await page.keyboard.up("Alt");
+      await sleep(250);
+      seen.up = await cursorAt(at.x, at.y);
+      // Through an ⌥-drag: the duplicate cursor while it moves, the normal one after the drop.
+      await page.keyboard.down("Alt");
+      await page.mouse.down();
+      for (let step = 1; step <= 10; step += 1) await page.mouse.move(at.x + (60 * zoom * step) / 10, at.y + (200 * zoom * step) / 10);
+      await sleep(200);
+      seen.dragging = await cursorAt(at.x + 60 * zoom, at.y + 200 * zoom);
+      await page.mouse.up();
+      await page.keyboard.up("Alt");
+      await until(async () => ((await pageText(page, id)) ?? "").split('<Shape type="rectangle"').length === 3, { message: "the ⌥-drag copied the shape" });
+      await sleep(250);
+      seen.dropped = await page.evaluate(() => document.querySelector(".studio-viewport")?.hasAttribute("data-studio-copy"));
+      const problems = [
+        duplicate(seen.plain) && "the duplicate cursor without ⌥",
+        !duplicate(seen.shape) && `over the shape with ⌥: ${seen.shape.slice(0, 40)}`,
+        duplicate(seen.background) && "over the Screen's background (a press marquees there)",
+        duplicate(seen.empty) && "over the empty canvas",
+        !duplicate(seen.label) && `over the frame's name with ⌥: ${seen.label.slice(0, 40)}`,
+        !duplicate(seen.back) && "back over the shape with ⌥",
+        duplicate(seen.up) && "still after ⌥ was let go",
+        !duplicate(seen.dragging) && `through the ⌥-drag: ${seen.dragging.slice(0, 40)}`,
+        seen.dropped && "the viewport still says copy after the drop",
+      ].filter(Boolean);
+      if (problems.length) throw new Error(problems.join(" · "));
+      await undoTo(page, id, before);
+      return "⌥: duplicate cursor over the shape and the frame's name, not the Screen's background or the empty canvas · gone on ⌥ up · through the ⌥-drag, gone after the drop · ⌘Z";
+    },
+  },
+  {
     id: "FW-165", feature: "A Zen instance's Design tab has no Code properties (Figma's sections only); its HTML button type is on the Code tab's Properties, where typing submit writes type=\"submit\"; ⌘Z takes it back", wp: "§3a Properties 2026-10-21", timeout: 40_000,
     async run(ctx) {
       const { page, id } = await walkPage(ctx);

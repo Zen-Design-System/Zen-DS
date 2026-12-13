@@ -78,9 +78,10 @@
   translate: var(--zen-spacing-gap-small, 12px) var(--zen-spacing-gap-small, 12px);
 }
 .studio-drag__label[data-tone="negative"] { background: var(--zen-color-background-negative-solid-default); }
-/* While a layer is dragged the whole canvas shows the grabbing hand. */
-.studio-viewport[data-studio-dragging],
-.studio-viewport[data-studio-dragging] * { cursor: grabbing !important; }
+/* While a layer is dragged the whole canvas shows the grabbing hand; with ⌥ (the drop copies) Figma's duplicate cursor
+   instead (select.css). */
+.studio-viewport[data-studio-dragging]:not([data-studio-copy]),
+.studio-viewport[data-studio-dragging]:not([data-studio-copy]) * { cursor: grabbing !important; }
 
 /* ⌥ measure (MeasureLayer.tsx): Negative (red) like Figma's redlines; the pill is the selection tag's, in red. */
 .studio-measure__target,
