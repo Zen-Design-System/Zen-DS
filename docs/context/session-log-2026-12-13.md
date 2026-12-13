@@ -29,3 +29,26 @@ nhanh ở thanh pros bên phải giống figma".
 - Merged main 9ddab900 (#486) in; conflicts (CHANGELOG, session log, figma.mjs rows, matrix) kept both sides.
   FW-318/319/322/323 alone 4/4; gate (`--isolated --keep-going`, branch scope) ✓ PASS, Studio E2E 485 works · 0
   broken, report `.qa/reports/2026-12-13T12-30-33-92715053.md`. Screenshots of the Page panel sent to the user.
+
+## Studio: ⌥-drag copies in free frames (S)
+
+User: "chưa giữ option để kéo copy như Figma được". ⌥ copied in auto layout, frames on the board and loose layers, but
+a drag inside a frame without auto layout (FloatMove: a floating layer, a layer in flow via pinFlow, a group of floating
+layers) only wrote X / Y: `dropFloat` and the group's `writeMoves` never read `current.copy`.
+- Server: `duplicateElement` takes `place` (insets set / added / removed on the copy: px, a token step, null), many
+  `duplicate` takes `placeByLoc`; one edit. Selftests in slots + arrange.
+- drag.ts: ⌥ at the drop → `duplicateSelection(target, { place })` (⌘D's repeat offset then repeats the drag), the
+  group → `copyLayersAt` (multi.ts), a layer in flow → moveTo copy with `at` (floats, the others stay in flow).
+  While ⌥ is held a stand-in (`data-studio-drag-ghost`, no layer attributes) moves and the original stays (`movedOf`).
+- pinFlow.ts `pinFrameOf` gave the Screen's raw data-zen-src (a short id `…:@id`), which parseSrc reads as null:
+  `pinAndPlace` and the copy returned false silently, so a drag of a layer in flow in a Screen (no layout root) wrote
+  nothing, ⌥ or not (FW-312 covers a Box). Now `srcAttr()`.
+- E2E FW-324 (one shape with a mid-drag stand-in check, two shapes with pins, a layer in flow ⌥ and plain); test
+  slips on the way: a right/bottom pin needs constraintX/Y, Playwright `mouse.click` takes no `modifiers` (hold Shift
+  with keyboard.down), measure the layer again once selected. Related rows 14/14; gate (`--isolated --keep-going`,
+  branch scope) ✓ PASS, Studio E2E 485 works · 0 broken, report `.qa/reports/2026-12-13T14-57-58-92715053.md`.
+- Gate slip found on the way: after that PASS, two md lines re-ran the whole branch (the #485 worktree fallback took
+  every branch file again; the ledger had no entries for them). run.mjs `branchFiles` now leaves out a file a passing
+  full run listed (files / aux) and not modified after it started; the note says how many. Re-run: 1 file (run.mjs),
+  12 left out, ✓ PASS (`.qa/reports/2026-12-13T15-48-08-92715053.md`).
+

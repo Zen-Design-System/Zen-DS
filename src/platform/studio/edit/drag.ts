@@ -6,13 +6,14 @@ import { canStructurallyEdit, structuralBlock } from "../slots/actions";
 import { canEdit, studioStore } from "../store";
 import { moveLayer, type DropTarget, type NodeSelection } from "./arrange";
 import { startMarquee } from "./marquee";
-import { moveLayersTo } from "./multi";
-import { floatingItems, writeMoves, type FloatingItem } from "./alignLayers";
+import { copyLayersAt, moveLayersTo } from "./multi";
+import { floatingItems, moveOps, writeMoves, type FloatingItem } from "./alignLayers";
+import { duplicateSelection } from "../slots/actions";
 import { equalSpacing, type SpacingMark } from "./spacingModel";
 import { announceEditStatus, applyEdit, parseSrc, studioApi } from "../api";
 import { ladderOf } from "../position/PositionSection";
 import { ladderName, pinOfConstraint, snap, snapText, type Ladder, type Pin, type Snap } from "../position/positionModel";
-import type { EditOp } from "../types";
+import type { EditOp, InsetPlace } from "../types";
 import { textEditSession } from "./textEdit";
 import { srcAttr } from "../select/srcIds";
 import { snapBox, SNAP_PX, type FrameBox, type SnapGuide } from "../builder/render/framePlace";
@@ -104,6 +105,8 @@ type Session = {
   board: FramePlace | null;
   deferred: (() => void) | null;
   saved: Array<{ host: HTMLElement; name: string; value: string; priority: string }>;
+  /** While ⌥ is held (a copy): the stand-in that moves for each dragged host, which stays where it is (movedOf). */
+  ghosts: Map<HTMLElement, HTMLElement>;
   pan: number;
 };
 
@@ -363,6 +366,58 @@ function lift(current: Session) {
   canvasApi.getViewportElement()?.setAttribute("data-studio-dragging", "");
 }
 
+/**
+ * The element a drag moves on screen for `host`: the host itself, or while ⌥ is held (a copy, Figma's ⌥-drag) a stand-in
+ * drawn from it, the host staying where it is at full opacity. The stand-in floats over the same containing block with
+ * none of the layer's attributes (the picker, the snap targets and the drop never see it) and takes no pointer; the drag
+ * removes it at the end.
+ */
+function movedOf(current: Session, host: HTMLElement): HTMLElement {
+  let ghost = current.ghosts.get(host);
+  const restore = (name: "translate" | "opacity") => {
+    const was = current.saved.find((entry) => entry.host === host && entry.name === name);
+    if (was?.value) host.style.setProperty(name, was.value, was.priority);
+    else host.style.removeProperty(name);
+  };
+  if (!current.copy) {
+    if (ghost) {
+      ghost.style.setProperty("visibility", "hidden");
+      if (current.saved.some((entry) => entry.host === host)) host.style.setProperty("opacity", "0.85");
+    }
+    return host;
+  }
+  if (!ghost) {
+    ghost = host.cloneNode(true) as HTMLElement;
+    for (const node of [ghost, ...ghost.querySelectorAll<HTMLElement>("[data-zen-src], [data-zen-name], [id]")]) {
+      node.removeAttribute("data-zen-src");
+      node.removeAttribute("data-zen-name");
+      node.removeAttribute("id");
+    }
+    ghost.setAttribute("data-studio-drag-ghost", "");
+    ghost.setAttribute("aria-hidden", "true");
+    ghost.inert = true;
+    const style = ghost.style;
+    style.setProperty("position", "absolute");
+    style.setProperty("inset", "auto");
+    style.setProperty("margin", "0");
+    style.setProperty("left", `${host.offsetLeft}px`);
+    style.setProperty("top", `${host.offsetTop}px`);
+    style.setProperty("width", `${host.offsetWidth}px`);
+    style.setProperty("height", `${host.offsetHeight}px`);
+    style.setProperty("box-sizing", "border-box");
+    style.setProperty("pointer-events", "none");
+    style.setProperty("opacity", "0.85");
+    style.setProperty("transition", "none");
+    style.setProperty("z-index", "2147483000");
+    host.after(ghost);
+    current.ghosts.set(host, ghost);
+  }
+  ghost.style.removeProperty("visibility");
+  restore("translate");
+  if (current.saved.some((entry) => entry.host === host)) restore("opacity");
+  return ghost;
+}
+
 function drop(current: Session) {
   for (const { host, name, value, priority } of current.saved) {
     if (value) host.style.setProperty(name, value, priority);
@@ -378,7 +433,7 @@ function follow(current: Session) {
   const world = toWorld(current.pointer);
   const dx = world.x - current.startWorld.x;
   const dy = world.y - current.startWorld.y;
-  if (!current.refusal) for (const host of current.hosts) host.style.setProperty("translate", `${dx}px ${dy}px`);
+  if (!current.refusal) for (const host of current.hosts) movedOf(current, host).style.setProperty("translate", `${dx}px ${dy}px`);
   const context: DropContext = { hosts: current.hosts, frame: current.frame, parentHost: current.parentHost, origin: current.origin, layerSrc: current.layer.src, copy: current.copy, origins: current.origins, layers: current.layers?.length ?? 1, slots: true };
   const { target, reason } = current.refusal ? { target: null, reason: current.refusal } : dropTargetAt(current.pointer.x, current.pointer.y, context);
   current.target = target;
@@ -537,7 +592,7 @@ function followFree(current: Session, float: FloatMove, free: NonNullable<FloatM
     if (pin === "end" || pin === "stretch") float.insets.push({ prop: endProp, snap: px(Math.round(inner - at - size)), was: px(Math.round(float.end[axis])) });
     shift[axis] = at - was;
   }
-  if (!current.refusal) float.host.style.setProperty("translate", `${shift.x}px ${shift.y}px`);
+  if (!current.refusal) movedOf(current, float.host).style.setProperty("translate", `${shift.x}px ${shift.y}px`);
   current.target = null;
   const block = float.host.offsetParent;
   publish({ line: null, into: null, pointer: current.pointer, label: current.refusal ?? null, tone: current.refusal ? "negative" : "info", guides: freeGuides(float, free), spacing: block instanceof HTMLElement && free.spacing?.length ? spacingOn(block, float.scale, free.spacing) : undefined });
@@ -571,7 +626,7 @@ function followFloat(current: Session, float: FloatMove) {
       if (side === reads[0]) shift[axis] = side === "start" ? snapped.px - was : was - snapped.px;
     }
   }
-  if (!current.refusal) float.host.style.setProperty("translate", `${shift.x}px ${shift.y}px`);
+  if (!current.refusal) movedOf(current, float.host).style.setProperty("translate", `${shift.x}px ${shift.y}px`);
   current.target = null;
   const changed = float.insets.filter((inset) => inset.snap.key !== inset.was.key);
   const clamped = float.insets.some((inset) => inset.snap.clamped);
@@ -594,7 +649,7 @@ function followOut(current: Session, float: FloatMove): boolean {
   const dx = pointer.x - current.start.x;
   const dy = pointer.y - current.start.y;
   const corner = { x: float.shown.left + dx, y: float.shown.top + dy };
-  float.host.style.setProperty("translate", `${dx / float.scale}px ${dy / float.scale}px`);
+  movedOf(current, float.host).style.setProperty("translate", `${dx / float.scale}px ${dy / float.scale}px`);
   float.insets = [];
   const board = canvasDropAt(pointer, corner, [float.host]);
   let out: FloatMove["out"] = board ? { board } : null;
@@ -619,13 +674,24 @@ function outOfFrame(frame: Element | null, out: boolean) {
 }
 
 /** Writes the moved insets of a floating layer (one edit; an inset back at `none` is removed). */
-async function dropFloat(float: FloatMove) {
+/**
+ * A floating layer let go in its own frame: its offsets written (one edit). `copy` (⌥ held, Figma's ⌥-drag): the layer
+ * stays and a copy of it lands there instead, right above it in the layers (one edit too).
+ */
+async function dropFloat(float: FloatMove, copy = false) {
   const changed = float.insets.filter((inset) => inset.snap.key !== inset.was.key);
   const at = parseSrc(float.target.src);
   if (!changed.length || !at) return;
   if (float.pin) {
     const px = (prop: string, was: number) => float.insets.find((inset) => inset.prop === prop)?.snap.px ?? Math.round(was);
-    await pinAndPlace(float.pin, float.target, { x: px("insetLeft", float.start.x), y: px("insetTop", float.start.y) });
+    const place = { x: px("insetLeft", float.start.x), y: px("insetTop", float.start.y) };
+    // A layer in flow: the copy floats where it was let go (Figma's frame without auto layout), the layers in flow stay.
+    if (copy) {
+      const { pin, target } = float;
+      await moveLayer(target, { parentSrc: pin.src, parentName: pin.host.dataset.zenName ?? (pin.host.matches(".studio-builder-screen") ? "Screen" : "Frame"), frameId: target.frameId, panelId: target.panelId, after: target.src, at: place }, true);
+      return;
+    }
+    await pinAndPlace(float.pin, float.target, place);
     return;
   }
   const element = await studioApi.element(at.file, at.loc);
@@ -635,7 +701,30 @@ async function dropFloat(float: FloatMove) {
     ? { op: "setProp", name: inset.prop, value: { kind: "number", value: inset.snap.px } }
     : inset.snap.key === "none" ? { op: "removeProp", name: inset.prop } : { op: "setProp", name: inset.prop, value: { kind: "string", value: inset.snap.key } }));
   const label = float.free ? changed.map((inset) => `${inset.prop === "insetLeft" ? "X" : inset.prop === "insetTop" ? "Y" : inset.prop} ${inset.snap.px}`).join(", ") : changed.map(snapText).join(", ");
+  if (copy) { await duplicateSelection(float.target, { place: insetPlace(ops), label: `Copy ${float.target.name} · ${label}` }); return; }
   await applyEdit({ file: at.file, loc: at.loc, name: element.name, ops, hash: element.hash }, `Move ${float.target.name} · ${label}`);
+}
+
+/** setProp / removeProp ops on insets as duplicateElement's `place` (px, a token step, or null). */
+function insetPlace(ops: readonly EditOp[]): InsetPlace {
+  const place: Record<string, number | string | null> = {};
+  for (const op of ops) {
+    if (op.op === "removeProp") place[op.name] = null;
+    else if (op.op === "setProp" && (op.value.kind === "number" || op.value.kind === "string")) place[op.name] = op.value.value;
+  }
+  return place as InsetPlace;
+}
+
+/** Several floating layers let go with ⌥ held: each one copied where it shows, the originals stay (one edit). */
+async function copyGroup(items: FloatingItem[], shift: { x: number; y: number }) {
+  const copies: Array<{ target: ExtraLayer; place: InsetPlace }> = [];
+  for (const item of items) {
+    const at = parseSrc(item.target.src);
+    const element = at ? await studioApi.element(at.file, at.loc) : null;
+    if (!element) { announceEditStatus({ kind: "error", message: `${item.target.name} is no longer there — select it again`, at: Date.now() }); return; }
+    copies.push({ target: item.target, place: insetPlace(moveOps(item, { dx: shift.x, dy: shift.y }, element.attributes as Parameters<typeof moveOps>[2], true)) });
+  }
+  await copyLayersAt(copies, `Copy ${items.length} layers · X ${shift.x >= 0 ? "+" : ""}${shift.x}, Y ${shift.y >= 0 ? "+" : ""}${shift.y}`);
 }
 
 /** Pans the canvas while the pointer stays near its edges. */
@@ -672,6 +761,8 @@ function end(commit: boolean) {
   window.removeEventListener("blur", onCancel);
   cancelAnimationFrame(current.pan);
   publish(null);
+  for (const ghost of current.ghosts.values()) ghost.remove();
+  current.ghosts.clear();
   if (!current.dragging) {
     if (commit) current.deferred?.();
     return;
@@ -690,6 +781,7 @@ function end(commit: boolean) {
   }
   if (current.group) {
     const { items, shift } = current.group;
+    if (commit && !current.refusal && (shift.x || shift.y) && current.copy) { void copyGroup(items, shift); return; }
     if (commit && !current.refusal && (shift.x || shift.y)) void writeMoves(items, items.map(() => ({ dx: shift.x, dy: shift.y })), `Move ${items.length} layers · X ${shift.x >= 0 ? "+" : ""}${shift.x}, Y ${shift.y >= 0 ? "+" : ""}${shift.y}`, true);
     return;
   }
@@ -697,7 +789,7 @@ function end(commit: boolean) {
     const out = current.float.out;
     if (commit && !current.refusal && out?.board) { void moveToCanvas(current.float.target, out.board, current.copy); return; }
     if (commit && !current.refusal && out?.target) { void moveLayer(current.float.target, { ...out.target, ...(out.at ? { at: out.at } : {}) }, current.copy); return; }
-    if (commit && !current.refusal) void dropFloat(current.float);
+    if (commit && !current.refusal) void dropFloat(current.float, current.copy);
     return;
   }
   if (commit && current.board && !current.refusal) {
@@ -935,7 +1027,7 @@ function followGroupOut(current: Session, group: GroupMove): boolean {
   }
   const dx = pointer.x - current.start.x;
   const dy = pointer.y - current.start.y;
-  for (const item of group.items) item.host.style.setProperty("translate", `${dx / group.scale}px ${dy / group.scale}px`);
+  for (const item of group.items) movedOf(current, item.host).style.setProperty("translate", `${dx / group.scale}px ${dy / group.scale}px`);
   const corner = movedCorner(current, group.items[0].host);
   let out: GroupMove["out"] = canvasDropAt(pointer, corner, group.items.map((item) => item.host)) ? { board: true } : null;
   if (!out) {
@@ -968,7 +1060,7 @@ function followGroup(current: Session, group: GroupMove) {
     group.spacing = snap.spacing;
   }
   group.shift = { x: Math.round(dx), y: Math.round(dy) };
-  if (!current.refusal) for (const item of group.items) item.host.style.setProperty("translate", `${group.shift.x}px ${group.shift.y}px`);
+  if (!current.refusal) for (const item of group.items) movedOf(current, item.host).style.setProperty("translate", `${group.shift.x}px ${group.shift.y}px`);
   current.target = null;
   const guides = group.block && group.guides.length ? guidesOn(group.block, group.scale, group.guides) : undefined;
   const spacing = group.block && group.spacing.length ? spacingOn(group.block, group.scale, group.spacing) : undefined;
@@ -1038,6 +1130,7 @@ function begin(event: PointerEvent, from: Pick<Session, "layer" | "layers" | "hi
     target: null,
     board: null,
     saved: [],
+    ghosts: new Map(),
     pan: 0,
   };
   window.addEventListener("pointermove", onMove, true);

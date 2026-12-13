@@ -938,6 +938,17 @@ const BADGE = '<Badge theme="blue">Pro plan</Badge>';
     '    <Shape type="rectangle" position="absolute" insetLeft={64} insetTop={4} insetBottom="md" />',
   ], ['    <Shape type="ellipse" position="absolute" insetRight={3} insetBottom={-7} />']]);
   check("duplicate with a bad offset: refused", applySlotOp(floating, locOf(floating, "<Shape"), "Shape", { op: "duplicateElement", offset: { dx: "1" } }, options()).error, "`offset` must be { dx, dy } in px");
+  // ⌥-drag copy (user 2026-12-13: "chưa giữ option để kéo copy như Figma được"): the copy's insets where it was let go,
+  // set, added after the last prop or removed (null); the original stays.
+  const placed = run("duplicate with place", floating, "<Shape type=\"rectangle\"", "Shape", { op: "duplicateElement", place: { insetLeft: 72, insetTop: "lg", insetBottom: null, insetRight: 12 } });
+  check("duplicate with place: the copy's insets set, added, removed", rows(placed, 4, 5), [
+    '    <Shape type="rectangle" position="absolute" insetLeft={40} insetTop={10} insetBottom="md" />',
+    '    <Shape type="rectangle" position="absolute" insetLeft={72} insetTop="lg" insetRight={12} />',
+  ]);
+  check("duplicate with a bad place: refused", [
+    applySlotOp(floating, locOf(floating, "<Shape"), "Shape", { op: "duplicateElement", place: { width: 10 } }, options()).error,
+    applySlotOp(floating, locOf(floating, "<Shape"), "Shape", { op: "duplicateElement", place: { insetLeft: 1 }, offset: { dx: 1, dy: 1 } }, options()).error,
+  ], ["`place` sets insets only: { insetLeft | insetRight | insetTop | insetBottom: px, a token step or null }", "`offset` or `place`, not both"]);
 }
 
 /* ── moveElement ──────────────────────────────────────────────────────────────────────────────────────────────────── */

@@ -11,8 +11,10 @@
 //                                              { name: start value }: on a builder page, the prototype variables the code
 //                                              reads, declared when the page lacks them (an Assets template, W-58)
 //        op "removeElement" {}                 `removed` = true
-//        op "duplicateElement" { offset? }     `inserted` = { loc } of the copy; offset { dx, dy }: its px insets moved
-//                                              by that much (⌘D after moving a copy repeats the move, Figma)
+//        op "duplicateElement" { offset?, place? } `inserted` = { loc } of the copy; offset { dx, dy }: its px insets moved
+//                                              by that much (⌘D after moving a copy repeats the move, Figma); place
+//                                              { insetLeft: 64, insetTop: "md", insetRight: null, … }: the copy's insets
+//                                              set (px, a token step, or null: removed), the ⌥-drag copy's drop place
 //        op "moveElement" { to: "prev"|"next" } `moved` = { loc } of the element at its new place
 //        op "moveTo" { parent, before?, after?, copy? }  drag to reorder / reparent / ⌥-copy in the same file
 //                                              (arrange.mjs); `moved` = { loc }, or `inserted` = { loc } for a copy;
@@ -1740,31 +1742,60 @@ function removePlan(ctx, nodePath) {
  * The element's code with its px insets moved by `offset` (⌘D after a copy was moved repeats that move, Figma):
  * insetLeft / insetTop gain dx / dy, insetRight / insetBottom lose them; an inset that is not a px number stays.
  */
-function shiftedSource(text, element, offset) {
+function shiftedSource(text, element, offset, place = null) {
   const src = text.slice(element.start, element.end);
-  if (!offset || (!offset.dx && !offset.dy)) return src;
   const edits = [];
-  for (const attr of element.openingElement.attributes) {
-    const name = attrName(attr);
-    const delta = name === "insetLeft" ? offset.dx : name === "insetRight" ? -offset.dx : name === "insetTop" ? offset.dy : name === "insetBottom" ? -offset.dy : 0;
-    const px = delta ? pxOf(attr) : null;
-    if (px === null) continue;
-    edits.push({ start: attr.value.start - element.start, end: attr.value.end - element.start, text: `{${Math.round(px + delta)}}` });
+  if (offset && (offset.dx || offset.dy)) {
+    for (const attr of element.openingElement.attributes) {
+      const name = attrName(attr);
+      const delta = name === "insetLeft" ? offset.dx : name === "insetRight" ? -offset.dx : name === "insetTop" ? offset.dy : name === "insetBottom" ? -offset.dy : 0;
+      const px = delta ? pxOf(attr) : null;
+      if (px === null) continue;
+      edits.push({ start: attr.value.start - element.start, end: attr.value.end - element.start, text: `{${Math.round(px + delta)}}` });
+    }
   }
-  return applyEdits(src, edits);
+  // The ⌥-drag copy's place: each inset written as given (px, a token step), removed (null) or added after the last prop.
+  if (place) {
+    const opening = element.openingElement;
+    const end = (opening.attributes.at(-1) ?? opening.typeParameters ?? opening.name).end - element.start;
+    for (const [name, value] of Object.entries(place)) {
+      const attr = opening.attributes.find((candidate) => candidate.type === "JSXAttribute" && attrName(candidate) === name);
+      const code = value === null ? null : typeof value === "number" ? `{${Math.round(value)}}` : JSON.stringify(value);
+      if (attr && code === null) {
+        let start = attr.start - element.start;
+        while (start > 0 && /\s/.test(src[start - 1])) start -= 1;
+        edits.push({ start, end: attr.end - element.start, text: "" });
+      } else if (attr) edits.push({ start: attr.start - element.start, end: attr.end - element.start, text: `${name}=${code}` });
+      else if (code !== null) edits.push({ start: end, end, text: ` ${name}=${code}` });
+    }
+  }
+  return edits.length ? applyEdits(src, edits) : src;
 }
 
-function duplicatePlan(ctx, nodePath, offset = null) {
+const PLACE_PROPS = new Set(["insetLeft", "insetRight", "insetTop", "insetBottom"]);
+
+/** duplicateElement's `place`, checked: inset props only, each px, a token step or null. */
+function checkedPlace(place) {
+  if (place === null || place === undefined) return null;
+  const entries = place && typeof place === "object" && !Array.isArray(place) ? Object.entries(place) : null;
+  const fine = (value) => value === null || (typeof value === "number" && Number.isFinite(value)) || (typeof value === "string" && /^[\w-]+$/.test(value));
+  if (!entries?.length || !entries.every(([name, value]) => PLACE_PROPS.has(name) && fine(value))) refuse("`place` sets insets only: { insetLeft | insetRight | insetTop | insetBottom: px, a token step or null }");
+  return place;
+}
+
+function duplicatePlan(ctx, nodePath, offset = null, rawPlace = null) {
   const { text, element, eol, unit } = ctx;
   const name = jsxName(element.openingElement.name);
   const what = `<${name}>`;
   const key = element.openingElement.attributes.find((attr) => attrName(attr) === "key");
   if (key) refuse(`${what} has a key (${short(text.slice(key.start, key.end))}); a copy would repeat it. Edit it in the code.`);
   if (offset !== null && !(Number.isFinite(offset?.dx) && Number.isFinite(offset?.dy))) refuse("`offset` must be { dx, dy } in px");
+  const place = checkedPlace(rawPlace);
+  if (place && offset) refuse("`offset` or `place`, not both");
   let i = nodePath.length - 1;
   while (i > 0 && TS_WRAPPERS.has(nodePath[i - 1].type)) i -= 1;
   const parent = nodePath[i - 1];
-  const src = shiftedSource(text, element, offset);
+  const src = shiftedSource(text, element, offset, place);
   const asChild = parent.type === "JSXElement" || parent.type === "JSXFragment" || (parent.type === "JSXExpressionContainer" && ["JSXElement", "JSXFragment"].includes(nodePath[i - 2]?.type));
   let plan;
   let kind;
@@ -2997,7 +3028,7 @@ export function applySlotOp(code, loc, name, op, options = {}) {
     guard(ctx, nodePath, op.op);
     if (op.op === "insertChild") plan = insertPlan(ctx, nodePath, op);
     else if (op.op === "removeElement") plan = removePlan(ctx, nodePath);
-    else if (op.op === "duplicateElement") plan = duplicatePlan(ctx, nodePath, op.offset ?? null);
+    else if (op.op === "duplicateElement") plan = duplicatePlan(ctx, nodePath, op.offset ?? null, op.place ?? null);
     else if (op.op === "clearSlot") plan = clearPlan(ctx, op);
     else if (op.op === "resetSlot") plan = resetPlan(ctx, nodePath, op, base);
     else if (op.op === "moveTo") plan = moveToPlan(ctx, nodePath, op, ARRANGE_HELPERS);

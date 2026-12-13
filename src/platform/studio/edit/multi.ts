@@ -4,7 +4,7 @@ import { multiSelection, selectedLayers, selectLayers, sourceOrder, type ExtraLa
 import { expectRender, renderedNow } from "../select/remap";
 import { canStructurallyEdit, insideWrap, structuralBlock, studioWrapOf } from "../slots/actions";
 import { flushStudioStore, studioStore } from "../store";
-import type { EditOp, EditResponse, StateDecl, StudioSelection } from "../types";
+import type { EditOp, EditResponse, InsetPlace, StateDecl, StudioSelection } from "../types";
 import type { DropTarget } from "./arrange";
 
 /*
@@ -117,6 +117,25 @@ export async function duplicateLayers(layers: ExtraLayer[] = selectedLayers()) {
     studioStore.setState({ selection: next });
     flushStudioStore();
   }
+  return true;
+}
+
+/**
+ * An ⌥-drag of several floating layers let go in their frame: each one copied right after itself with its insets where
+ * it was let go (`placeByLoc`), in one edit; the originals stay and the copies are selected (Figma's ⌥-drag).
+ */
+export async function copyLayersAt(copies: Array<{ target: ExtraLayer; place: InsetPlace }>, label: string) {
+  if (!copies.length) return false;
+  const items: Moving[] = copies.map(({ target }) => ({ layer: target, moving: target, wrapped: false }));
+  const placeByLoc: Record<string, InsetPlace> = {};
+  for (const { target, place } of copies) {
+    const loc = parseSrc(target.src)?.loc;
+    if (loc && Object.keys(place).length) placeByLoc[loc] = place;
+  }
+  const done = await send(copies.map((copy) => copy.target), "duplicate", label, { placeByLoc });
+  if (!done) return false;
+  const inserted = done.response.inserted;
+  if (inserted?.locs) selectAt(done, items, inserted.locs, copies[0].target);
   return true;
 }
 
