@@ -9,6 +9,7 @@ import type { SourceElement, StudioSelection } from "../types";
 import type { NodeSelection } from "./arrange";
 import { pinPlan } from "./autoLayoutPlan";
 import { layerHolderOf, layerKidsOf } from "./freeBlock";
+import { srcAttr } from "../select/srcIds";
 
 /*
  * Figma's frame without auto layout holds every layer at X / Y, so any of them drags anywhere in it. A Box (Zen's frame
@@ -33,16 +34,19 @@ export function pinFrameOf(host: HTMLElement): PinFrame | null {
   const parent = host.parentElement;
   const block = host.offsetParent;
   if (!parent || !(block instanceof HTMLElement) || host.dataset.position === "absolute") return null;
-  if (parent.dataset.zenName === "Box" && parent.dataset.zenSrc) {
+  // The frame's "file:line:col" (data-zen-src may hold a short id: srcIds.ts), which parseSrc reads.
+  const boxSrc = parent.dataset.zenName === "Box" ? srcAttr(parent) : null;
+  if (boxSrc) {
     // A Box that only floats one layer is that layer's place, which floatOf (edit/drag.ts) moves.
     if (parent.dataset.position === "absolute" && parent.children.length === 1) return null;
-    return { src: parent.dataset.zenSrc, host: parent, block };
+    return { src: boxSrc, host: parent, block };
   }
   const screen = parent.closest<HTMLElement>(".studio-builder-screen");
-  if (!screen?.dataset.zenSrc || layerHolderOf(screen) !== parent) return null;
+  const screenSrc = srcAttr(screen);
+  if (!screen || !screenSrc || layerHolderOf(screen) !== parent) return null;
   const kids = layerKidsOf(parent);
   if (kids.length === 1 && LAYOUT_ROOTS.has(host.dataset.zenName ?? "")) return null;
-  return { src: screen.dataset.zenSrc, host: screen, block };
+  return { src: screenSrc, host: screen, block };
 }
 
 const fail = (message: string) => { announceEditStatus({ kind: "error", message, at: Date.now() }); return false; };

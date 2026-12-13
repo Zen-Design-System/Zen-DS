@@ -1,5 +1,5 @@
 import { applyEdit } from "../api";
-import type { EditRequest, EditResponse, EditValue, PageVarStarts, StateDecl } from "../types";
+import type { EditRequest, EditResponse, EditValue, InsetPlace, PageVarStarts, StateDecl } from "../types";
 
 /*
  * The slot ops of POST /__zen-studio/edit (spec "Source ops", tools/studio/slots.mjs): the only module that knows their
@@ -43,7 +43,7 @@ export type InsertChildOp = {
  */
 export type RemoveElementOp = { op: "removeElement"; row?: number };
 /** The element's source again right after it; the answer's `inserted.loc` is the copy. `row`: the row is copied in its data. */
-export type DuplicateElementOp = { op: "duplicateElement"; row?: number };
+export type DuplicateElementOp = { op: "duplicateElement"; row?: number; offset?: { dx: number; dy: number }; place?: InsetPlace };
 /** Swaps the element with its previous / next element sibling in the same JSX parent; `moved.loc` is where it is now. */
 /** `parent`: the element that lists a const's `{name}` shown in several places (`{summary}` in both branches): that one moves. */
 /** `row`: the element a `.map` callback returns, this row of its list: it swaps with the row before / after it in the data. */

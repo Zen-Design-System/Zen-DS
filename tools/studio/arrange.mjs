@@ -767,7 +767,9 @@ export function manyPlan(ctx, nodePath, op, h) {
     const local = { ...ctx, element };
     h.guard(local, path, action === "remove" ? "removeElement" : "duplicateElement");
     if (action === "remove") return { edits: h.removal(local, path, path.length - 1, `<${jsxName(element.openingElement.name)}>`).edits, focus: null };
-    return h.duplicatePlan(local, path, op.offset ?? null);
+    // A drag's copies (⌥): each one's insets where it was let go (`placeByLoc`, keyed as `locs`).
+    const own = op.placeByLoc && typeof op.placeByLoc === "object" ? op.placeByLoc[op.locs.find((candidate) => findElement(ast, parseLoc(candidate)) === element)] ?? null : null;
+    return h.duplicatePlan(local, path, own ? null : op.offset ?? null, own);
   });
   const edits = plans.flatMap((plan) => plan.edits);
   const sorted = [...edits].sort((a, b) => a.start - b.start);
