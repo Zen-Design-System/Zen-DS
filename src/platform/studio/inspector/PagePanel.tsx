@@ -19,7 +19,10 @@ import { InputField, SelectField } from "../../../components/Input";
 import { useCanvasPreview } from "../project/activeProject";
 import { openProjectSetup } from "../project/ProjectSetup";
 import { pageProjectOf } from "../project/pageProject";
-import { useProjects } from "../project/projectStore";
+import { isShared, useProjects } from "../project/projectStore";
+import { addBrand, showBrand } from "../project/projectBrands";
+import { MAX_BRANDS, projectBrands, type Project } from "../../../../tools/studio/project-theme.mjs";
+import { announceEditStatus } from "../api";
 /*
  * Inspector with nothing selected (spec §6): the page, a one-line summary of the canvas preview modes (the toolbar
  * Modes popover is the one place to change them) and the frames on the board.
@@ -84,6 +87,33 @@ function PageProject({ id }: { id: string }) {
   );
 }
 
+/**
+ * The brand the project's pages show, switched here as Figma's page modes are (user 2026-12-13: "phần switch nhanh ở thanh
+ * pros bên phải giống figma"): saved on the project, as Project settings › General › Brand and Variables › ⋯ Show on the
+ * project's pages. Its + adds a brand (a copy of the theme's colours); a Screen can still show another.
+ */
+function PageBrand({ project }: { project: Project }) {
+  const admin = useStudio((state) => state.role === "admin");
+  const say = (kind: "saved" | "error", message: string) => announceEditStatus({ kind, message, at: Date.now() });
+  const brands = projectBrands(project);
+  const name = (key: string | null) => brands.find((each) => each.key === key)?.name ?? "";
+  const pick = (value: string) => {
+    const key = value || null;
+    if (key === (project.brand ?? null)) return;
+    showBrand(project, key).then(() => say("saved", `Pages show ${name(key)}`), (error) => say("error", error instanceof Error ? error.message : String(error)));
+  };
+  return (
+    <SelectField
+      aria-label="Brand"
+      size="sm"
+      disabled={!admin || isShared(project.id)}
+      value={project.brand ?? ""}
+      onValueChange={pick}
+      options={brands.map((each) => ({ value: each.key ?? "", label: each.name }))}
+    />
+  );
+}
+
 /** Design tab with nothing selected. */
 export function PagePanel() {
   const page = useStudio((state) => state.page);
@@ -94,6 +124,7 @@ export function PagePanel() {
   const projects = useProjects();
   const project = localPage ? projects.find((item) => item.id === pageProjectOf(localPage, new Set(projects.map((entry) => entry.id)))) ?? null : null;
   const frames = useFrames(page);
+  const admin = useStudio((state) => state.role === "admin");
   // A builder page (Studio builder GĐ2) names itself and says where it is kept; a docs page's description is on the
   // board (its title block), not here too (user, 2026-10-07).
   const storage = useStorage();
@@ -124,6 +155,12 @@ export function PagePanel() {
           {/* Studio projects (2026-10-17): the page draws in its project's theme and language; Drafts keep Zen's, in English. */}
           <InspectorFields name="project" labels={["Project"]} fields={[<PageProject key="project" id={localPage} />]}
             icon={project ? <IconButton icon="icon-settings-01-line" aria-label={`${project.name} settings`} tooltip="Project settings" appearance="flat" level="secondary" size="xs" onClick={() => openProjectSetup({ kind: "edit", id: project.id })} /> : null} />
+          {/* The project's brands (Base Colors (Project)'s modes), a pick away as Figma's page modes; + adds one. */}
+          {project?.libraries.theme ? (
+            <InspectorFields name="brand" labels={["Brand"]} fields={[<PageBrand key="brand" project={project} />]}
+              icon={<IconButton icon="icon-plus-line" aria-label="Add brand" tooltip="Add brand" appearance="flat" level="secondary" size="xs" disabled={!admin || isShared(project.id) || (project.brands?.length ?? 0) >= MAX_BRANDS}
+                onClick={() => { addBrand(project).then((made) => announceEditStatus({ kind: "saved", message: `Added “${made.name}”`, at: Date.now() }), (error) => announceEditStatus({ kind: "error", message: error instanceof Error ? error.message : String(error), at: Date.now() })); }} />} />
+          ) : null}
         </InspectorSection>
       ) : localPage ? (
         <header className="studio-inspector__head-block">

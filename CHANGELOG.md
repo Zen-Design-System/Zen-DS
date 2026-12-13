@@ -14,6 +14,8 @@ How to maintain it:
 
 ## [0.4.0] — Unreleased
 
+- Zen Studio, Page panel (nothing selected): a project page has Brand under Project, the brand the project's pages
+  show, switched there as Figma's page modes, with + Add brand beside it.
 - Docs platform: the pages sit on Canvas/Default (light grey) with the header and the navigation on Surface/Alt,
   seamless on it, and the boxes white (Border). It was Canvas/Flat.
 - AppShell, React and Vue: the header takes the canvas's twin surface (Canvas/Default ↔ Surface/Alt, Alt ↔
