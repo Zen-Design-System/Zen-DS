@@ -14,6 +14,9 @@ How to maintain it:
 
 ## [0.4.0] — Unreleased
 
+- Zen Studio, Project settings: General › Brand is always there for a project, with + Add brand; the Color tab of a
+  project with several brands has a Brand switch for whose colours it edits. With one brand every brand switch was
+  hidden and the only Add was the + in Variables › Base Colors (Project).
 - Docs platform: the pages sit on Canvas/Default (light grey) with the header and the navigation on Surface/Alt,
   seamless on it, and the boxes white (Border). It was Canvas/Flat.
 - AppShell, React and Vue: the header takes the canvas's twin surface (Canvas/Default ↔ Surface/Alt, Alt ↔

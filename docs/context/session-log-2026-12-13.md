@@ -1,0 +1,19 @@
+# Session log 2026-12-13
+
+## Studio: brands from Project settings (Bug, S)
+
+User: "vẫn không có chỗ đổi mode brand" (after #482). With one brand, General › Brand (`brands.length > 1`), the
+Screen's Apply variable mode › Base Colors (Project) (`options > 1`) and the Color tab's brand line were all hidden;
+the only way to add a brand was the + after the modes in Variables › Base Colors (Project).
+- ProjectSetup.tsx: General › Brand shown for every project (Pages show select) with a + Add brand action
+  (`addBrand`, saved at once, the page's draft kept; disabled at MAX_BRANDS). The Color tab's "Colors of …" line is a
+  Brand select (several brands) that reopens the page for that brand on Color (Setup `group`); locked while changes
+  wait for Save. project.css: the unused `.studio-project-setup__brand` rule removed.
+- E2E FW-322 walks Add brand → Pages show → Save → canvas data-brand, Color › Brand,
+  the Screen's picker listing it.
+- Gate 1 failed at the Studio words check: "its colours" in the Add brand toast (US spelling in Studio UI). Fixed, and
+  the same word in Brand's ⓘ, which the check did not scan: words.selftest.mjs now reads `more`, `note` and `helpText`
+  as UI strings too (2322 → 2350 strings, no other hit).
+- Gate 2 (`--isolated --keep-going`, scope taken from the branch by the #485 worktree fallback): ✓ PASS, Studio E2E
+  485 works · 0 broken (FW-322 works), report `.qa/reports/2026-12-13T11-16-00-92715053.md`. `npm run build` ✓.
+  Screenshots (General with one brand, Pages show with Brand 2, Color › Brand) sent to the user.
