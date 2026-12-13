@@ -5475,6 +5475,30 @@ id: "FW-152", feature: "A Button's layer menu has no Flip: only frames and shape
     },
   },
   {
+    id: "FW-323", feature: "The Page panel's Brand (user 2026-12-13: \"phần switch nhanh ở thanh pros bên phải giống figma\"): with nothing selected, a project page's Page section has Brand under Project; picking Sunset makes the project's pages show it (project.json brand, canvas data-brand p-<id>--b2), its + adds a brand, and the project's own brand takes it back", wp: "user 2026-12-13", timeout: 90_000,
+    async run(ctx) {
+      const { page } = await brandsPage(ctx, [{ key: "b2", name: "Sunset", colors: { primary: { hex: "#E5484D" } } }]);
+      const saved = () => JSON.parse(fs.readFileSync(brandsProjectFile(ctx), "utf8"));
+      const world = () => page.locator(".studio-world").getAttribute("data-brand");
+      await page.locator(".studio-viewport").focus();
+      await page.keyboard.press("Escape");
+      await page.keyboard.press("Escape");
+      const row = right(page).locator('[data-prop="brand"]');
+      await row.waitFor({ state: "visible", timeout: 8000 });
+      await until(async () => /E2E Brands/.test(await row.innerText()), { message: "Page › Brand: the project's own brand" });
+      const pick = async (name) => { await row.locator("button:not([aria-label='Add brand'])").first().click(); await page.getByRole("option", { name, exact: true }).click(); };
+      await pick("Sunset");
+      await until(async () => saved().brand === "b2", { message: "project.json: brand b2" });
+      await until(async () => (await world()) === `p-${BRANDS_PROJECT}--b2`, { message: "the canvas draws Sunset" });
+      await row.getByRole("button", { name: "Add brand" }).click();
+      await until(async () => saved().brands?.length === 2, { timeout: 8000, message: "project.json: a second added brand" });
+      await pick("E2E Brands");
+      await until(async () => !saved().brand, { message: "project.json: the project's own brand" });
+      await until(async () => (await world()) === `p-${BRANDS_PROJECT}`, { message: "the canvas draws the project's brand again" });
+      return `Page › Brand › Sunset → brand b2, data-brand p-${BRANDS_PROJECT}--b2 · + Add brand → ${saved().brands.map((each) => each.name).join(", ")} · E2E Brands → p-${BRANDS_PROJECT}`;
+    },
+  },
+  {
     id: "FW-165", feature: "A Zen instance's Design tab has no Code properties (Figma's sections only); its HTML button type is on the Code tab's Properties, where typing submit writes type=\"submit\"; ⌘Z takes it back", wp: "§3a Properties 2026-10-21", timeout: 40_000,
     async run(ctx) {
       const { page, id } = await walkPage(ctx);
