@@ -70,6 +70,10 @@ check("a per-breakpoint number is a look", propCategory("Card", { name: "span", 
 check("a content number", propCategory("ProgressBar", { name: "value", type: "number" }), "content");
 check("a step number is behavior", propCategory("Slider", { name: "step", type: "number" }), "behavior");
 check("a screen-reader description is Advanced", propCategory("Chart", { name: "label", type: "string", description: "The marks' accessible name for screen readers" }), "advanced");
+// A layer's show / hide switch stays Content though its words stay the accessible name (user 2026-12-14, FW-326).
+check("Bottom navigation's Show labels is Content", propCategory("BottomNavigation", { name: "showLabels", type: "boolean", description: "Figma Label. Off by default, like Figma; the label is still the accessible name." }), "content");
+check("a hidden legend's switch is Content", propCategory("FormFieldset", { name: "hideLegend", type: "boolean", description: "Hide the legend visually (screen readers still read it)." }), "content");
+check("a non-layer boolean with screen-reader words stays Advanced", propCategory("Chart", { name: "announce", type: "boolean", description: "Reads each change to screen readers" }), "advanced");
 check("a type enum is a look", propCategory("Badge", { name: "type", type: '"dot" | "count"' }), "look");
 check("a type that is code is Advanced", propCategory("Input", { name: "type", type: "string" }), "advanced");
 

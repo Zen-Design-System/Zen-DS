@@ -95,6 +95,10 @@ export function propCategory(component: string, prop: PropFacts, hint?: PropHint
   if (hint === "variant") return booleanType ? booleanCategory(prop.name) : "look";
   if (parts.some((part) => /=>/.test(part))) return "advanced";
   if (ADVANCED_NAMES.test(prop.name) && !(prop.name === "type" && enumType)) return "advanced";
+  // A boolean that shows or hides a layer by its name (showLabels, hideLegend) is Content even when its description says
+  // the words stay the accessible name: the switch is what a designer looks for (user 2026-12-14: "không tắt được label",
+  // Bottom navigation's Show labels sat in the folded Advanced group).
+  if (booleanType && (LAYER_BOOLEANS.test(prop.name) || CONTENT_BOOLEANS.test(prop.name))) return "content";
   if (prop.description && ADVANCED_WORDS.test(prop.description)) return "advanced";
   if (booleanType) return booleanCategory(prop.name);
   if (BEHAVIOUR_NAMES.test(prop.name)) return "behavior";
