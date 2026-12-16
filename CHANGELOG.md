@@ -14,6 +14,8 @@ How to maintain it:
 
 ## [0.4.0] — Unreleased
 
+- Zen Studio: a selected layer or frame shows its 4 corner squares only, as in Figma. The marks in the middle of its
+  edges are gone; the edges still resize it.
 - DatePickerItem (and the Calendar week strip and month, React and Vue): the event dots no longer sit on a strip of the
   day's own fill or Today ring that stuck out past the circle under a selected day or today. Only the dots show.
 - Zen Studio: the panels and toolbars open Dark by default, in a new browser and in one that kept Light only because

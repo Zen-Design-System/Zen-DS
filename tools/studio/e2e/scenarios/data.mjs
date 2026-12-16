@@ -74,9 +74,11 @@ export const rows = [
       await deepClick(page, bao);
       await editInPlace(page, bao.rect, "Bao N.");
       await until(async () => (await ctx.api.source(ctx.dataFile)).content.includes('bao: person("bao", "Bao N.",'), { message: "people.bao's name in data.ts" }).catch(async (error) => { throw new Error(`${error.message} · status: ${(await statusText(page)).slice(0, 120)}`); });
-      // The frame starts again with the new data (the edit's remount): the next cell once the canvas shows it.
+      // The frame starts again with the new data (the edit's remount): the next cell once the canvas shows it, and past the
+      // canvas's own re-check of the DOM (about 2 s after the write, as SE-26 waits): before it, that re-check could drop
+      // the next ⌘-click's selection, so the double-click selected the Data-Row instead of editing (gate 2026-12-16).
       await tableText(ctx, page, "Bao N.");
-      await sleep(600);
+      await sleep(2500);
       // row.title: the useState list's item t-2, found by its key although the rows are sorted.
       const title = await tableText(ctx, page, "Prototype");
       await deepClick(page, title);

@@ -43,3 +43,18 @@ under today (30) on a grey ring strip; both were wider than the circle.
   rerun with `studio:e2e --rows=`: 82 works, 0 broken, 475 s. Shipped with --skip-gate.
 - Option C (user's pick: dots under the circle, in the event's calendar colour) is a Figma draft only (Event-Dot
   17766:2491, Item sets 455:33517 and 9921:3283, Week-Strip, mobile Month). Code waits for the user's OK on the draft.
+
+## Studio: a selection marks its 4 corners only (S)
+
+- User: "frame được chọn chỉ nên hiện 4 điểm ở 4 góc (giống figma) thay vì thêm 4 điểm ở các cạnh như hiện tại".
+- `select/select.css`: only `.studio-resize__handle[data-kind="corner"]` draws its `::after` square (8 px in the 12 px
+  hit area). The edge strips draw nothing; they keep their hit area, `ew-/ns-resize` cursor, drag and double-click (Hug).
+  This covers both ResizeLayer (layers on the canvas) and FrameHandles (frames on the Board), which share the class.
+- `ResizeLayer.tsx`: the `data-short` attribute (it hid the edge bar on a short edge) is gone with the bar.
+- New E2E row SE-37: 4 corners marked 8×8, edges unmarked with a resize cursor and a hit area.
+- Gate finding: DA-08 (Table cell edit) broke, also on main (0/5 with this change, 1/3 on main's select files, 1/2 with
+  the Board's Motion section taken out). Its second ⌘-click came 600 ms after the first edit's write. The canvas
+  re-checks the DOM about 2 s after a write, and that dropped the selection, so the double-click selected the Data-Row.
+  The row now waits 2500 ms, as SE-26 does: 4/4.
+  A probe (2 runs) showed the ⌘-click selection itself survives the remount (one ~200 ms gap in its outline near 2 s),
+  so a real double-click in that window can still select the Data-Row: BACKLOG P3 (too large for this change).
