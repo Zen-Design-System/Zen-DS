@@ -1,6 +1,6 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { focusScaleField } from "./draw/scaleTool";
-import { createComponent, createComponentOfLayers, createInstance, deleteMain, detachInstance, mainOfSelection } from "./edit/localComponents";
+import { createComponentOfSelection, createInstance, deleteMain, detachInstance, mainOfSelection } from "./edit/localComponents";
 import { addAutoLayoutToSelection, removeAutoLayoutFromSelection } from "./edit/autoLayout";
 import { ZenPortalProvider } from "../../components/Portal";
 import { TabPanel, Tabs } from "../../components/Tabs";
@@ -408,15 +408,15 @@ export function StudioApp() {
         if (!event.repeat) openLibraries();
         return;
       }
-      // ⌥⌘K / Ctrl+Alt+K: Figma's Create component — the selected layer becomes a main component where it is.
+      // ⌥⌘K / Ctrl+Alt+K: Figma's Create component — the selected layer becomes a main component where it is; a drawn
+      // frame of the canvas becomes one at its place (user 2026-12-17: "không tạo component từ frame chính được").
       if (mod && event.altKey && !event.shiftKey && event.code === "KeyK") {
         const selection = state.selection;
         if (doc || inExample) return;
         event.preventDefault();
-        if (event.repeat || state.tool !== "select" || selection?.kind !== "node" || selection.part || !state.localPage) return;
+        if (event.repeat || state.tool !== "select" || !selection || selection.kind === "variant" || (selection.kind === "node" && selection.part) || !state.localPage) return;
         // Several layers: one component of them all (Figma's ⌥⌘K on a multi-selection).
-        if (multiSelection.get().length) void createComponentOfLayers();
-        else void createComponent(selection);
+        void createComponentOfSelection();
         return;
       }
       // ⌥⌘↵ / Ctrl+Alt+Enter: Figma's Present. A page you made plays from the selected Screen, or opens the selected

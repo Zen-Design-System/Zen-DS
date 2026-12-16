@@ -14,6 +14,9 @@ How to maintain it:
 
 ## [0.4.0] — Unreleased
 
+- Zen Studio: Create component (⌥⌘K, or right-click › Create component) works on a frame drawn on the canvas, as in
+  Figma. The frame becomes a main component in the same place, with its size, fill, corners and layers. Before, ⌥⌘K did
+  nothing when the frame was selected. A device Screen now says why it can't become a component.
 - DatePickerItem (and the Calendar week strip and month, React and Vue): the event dots no longer sit on a strip of the
   day's own fill or Today ring that stuck out past the circle under a selected day or today. Only the dots show.
 - Zen Studio: the panels and toolbars open Dark by default, in a new browser and in one that kept Light only because
