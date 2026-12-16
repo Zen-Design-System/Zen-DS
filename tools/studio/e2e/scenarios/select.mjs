@@ -655,4 +655,26 @@ export const rows = [
       return `width written on its Stack; the Button stays selected at ${loc.split(":").slice(-2).join(":")}`;
     },
   },
+  {
+    id: "SE-37", feature: "A selection marks its 4 corners only, as in Figma (user 2026-12-16: \"chỉ nên hiện 4 điểm ở 4 góc (giống figma)\"): the edge strips draw nothing and keep their resize cursor", wp: "user 2026-12-16",
+    async run(ctx) {
+      const page = await freshSelect(ctx, "wrapped", { frame: 9 });
+      await page.locator('.studio-resize__handle[data-handle="e"]').waitFor({ state: "visible", timeout: 5000 });
+      await sleep(400);
+      const handles = await page.locator(".studio-resize__handle").evaluateAll((nodes) => nodes.map((node) => {
+        const mark = getComputedStyle(node, "::after");
+        const box = node.getBoundingClientRect();
+        return { id: node.getAttribute("data-handle"), kind: node.getAttribute("data-kind"), mark: mark.content !== "none" && mark.content !== "normal" ? `${mark.width}×${mark.height}` : "", cursor: getComputedStyle(node).cursor, size: Math.min(box.width, box.height) };
+      }));
+      const corners = handles.filter((handle) => handle.kind === "corner");
+      const edges = handles.filter((handle) => handle.kind === "edge");
+      if (corners.length !== 4 || corners.some((handle) => handle.mark !== "8px×8px")) throw new Error(`corners: ${JSON.stringify(corners)}`);
+      if (!edges.length) throw new Error(`no edge strips: ${handles.map((handle) => handle.id).join(",")}`);
+      const marked = edges.filter((handle) => handle.mark);
+      if (marked.length) throw new Error(`edge marks drawn: ${marked.map((handle) => `${handle.id} ${handle.mark}`).join(", ")}`);
+      const dead = edges.filter((handle) => !/^(ew|ns)-resize$/.test(handle.cursor) || handle.size < 4);
+      if (dead.length) throw new Error(`edge strips without a resize cursor or hit area: ${JSON.stringify(dead)}`);
+      return `corners ${corners.map((handle) => handle.id).join(",")} marked 8×8 · edges ${edges.map((handle) => `${handle.id} ${handle.cursor}`).join(", ")} unmarked`;
+    },
+  },
 ];

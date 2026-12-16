@@ -19,6 +19,8 @@ How to maintain it:
   colour (Brand, Blue, Violet, Teal, Green, Orange, Pink). `DatePicker events` entries take a `color`, and
   `DatePickerItem event` takes one colour per event (`["brand", "blue"]`). A month with dots spaces its rows
   12px apart, with 8px under the last week. Figma: new `.Primitives/Date-Picker/Item/Event-Dot`; Event-List moved under the Item's Container.
+- Zen Studio: a selected layer or frame shows its 4 corner squares only, as in Figma. The marks in the middle of its
+  edges are gone; the edges still resize it.
 - DatePickerItem (and the Calendar week strip and month, React and Vue): the event dots no longer sit on a strip of the
   day's own fill or Today ring that stuck out past the circle under a selected day or today. Only the dots show.
 - Zen Studio: the panels and toolbars open Dark by default, in a new browser and in one that kept Light only because
