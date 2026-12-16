@@ -2214,7 +2214,7 @@
       [
         "Events",
         "events (DatePicker, DatePickerSheet) · DatePickerItem event",
-        "a dot per event under the day (Figma Item Event, Event-List 1–4; more show 4): a date or { date, count }; the day's name ends with the count"
+        "a dot per event, 4px under the day's circle (Figma Item Event, Event-List 1–4; more show 4), in its calendar colour (Event-Dot Color): a date, { date, count, color } or DatePickerItem event={[\"brand\", \"blue\"]}; a month with dots spaces its rows 12px apart to hold them; the day's name ends with the count"
       ],
       [
         "Actions",
@@ -2399,7 +2399,7 @@
       [
         "Style",
         "CalendarWeekStrip variant",
-        "dot · tile"
+        "dot (a dot per event under each day, in the event's calendar colour) · tile"
       ],
       [
         "Title",

@@ -6002,7 +6002,7 @@
           "type": "ReadonlyArray<Date | DatePickerEvent>",
           "required": false,
           "default": null,
-          "description": "Days with events: dots under each day (Figma `.Primitives/Date-Picker/Item` Event, `Event-List` 510:36577), a date\nfor one dot or `{ date, count }` for 1–4 (more show 4; a date listed twice counts twice). The day's name says how\nmany (\"Thursday, October 1, 2026, 2 events\"). Mark what the person is choosing around (a busy day, a booked night).",
+          "description": "Days with events: dots under each day's circle (Figma `.Primitives/Date-Picker/Item` Event, `Event-List` 510:36577),\na date for one dot or `{ date, count, color }` for 1–4 in its calendar's colour (more show 4; a date listed twice\nadds its dots; `color` is a Calendar hue, default `brand`). A month with dots opens up to hold them: the weekday row and weeks Spacing/Gap/Small apart.\nThe day's name says how many (\"Thursday, October 1, 2026, 2 events\"). Mark what the person is choosing around (a\nbusy day, a booked night).",
           "deprecated": null
         },
         {
@@ -6521,10 +6521,10 @@
         },
         {
           "name": "event",
-          "type": "boolean | number",
+          "type": "boolean | number | ReadonlyArray<DatePickerEventColor | undefined>",
           "required": false,
           "default": "false",
-          "description": "Events on this day, drawn as dots under it (Figma `.Primitives/Date-Picker/Item/Event-List` 510:36577): `true` or a\n count, 1–4 dots (more show 4), 4px apart by Spacing/Gap/3XSmall; Content/Accent/Light, Date-Picker-Item/Content/\n Selected on a selected day (Variant=On-Selected). The day's name ends with the count (\"…, 2 events\").",
+          "description": "Events on this day, drawn as dots under its circle (Figma `.Primitives/Date-Picker/Item/Event-List` 510:36577,\n 4px under the day by Spacing/Gap/2XSmall, outside its fill): `true` or a count of brand dots, or one calendar colour\n per event (`[\"brand\", \"blue\"]`, Figma `Event-Dot` Color). 1–4 dots (more show 4), 2px apart by Spacing/Gap/3XSmall.\n The day's name ends with the count (\"…, 2 events\").",
           "deprecated": null
         },
         {

@@ -82,7 +82,7 @@ export const CalendarMonth = defineComponent({
                 day: day.date.getDate(),
                 date: day.date,
                 state: day.isSelected ? "single-selected" : day.isToday ? "today" : "default",
-                event: day.events.length,
+                event: day.events.map((event) => event.color ?? "brand"),
                 "aria-pressed": day.isSelected,
                 "aria-current": day.isToday ? "date" : undefined,
                 tabindex: day.focusable ? 0 : -1,

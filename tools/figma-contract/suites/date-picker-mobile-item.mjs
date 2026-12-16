@@ -1,11 +1,11 @@
 // Figma .Primitives/Mobile-Date-Picker/Item 9921:3283 (docs/figma-contracts/datepicker-sidebar.json): the phone day,
 // `<DatePickerItem device="mobile">`, a square that fills its column (40px here) with the day in Body/Base/Medium; the
-// same 16 States, tokens and Event dot (4px above the bottom) as the desktop Item. Each variant renders as drawn and
+// same 16 States, tokens and Event dot (4px under the day, outside its circle) as the desktop Item. Each variant renders as drawn and
 // with its Event on. The "-Hover" states render at rest (no `state` value: pointer :hover) and compare what hover
 // leaves alone; their hover fills are not checked.
 import { child, itemState, stripStates, textOf } from "./_date-picker-shared.mjs";
 
-const event = "Container > Event|.Primitives/Date-Picker/Item/Event-List";
+const event = "Event";
 export default {
   contract: "docs/figma-contracts/datepicker-sidebar.json",
   setId: "9921:3283",
@@ -25,6 +25,6 @@ export default {
     { figma: "Container > Label", dom: ".zen-date-picker__day > span", check: ["text"], when: (vp) => vp.State !== "Blank" && vp.State !== "Weekend-Hover" },
     { figma: event, dom: ".zen-date-picker__day .zen-date-picker__events > i", check: [], when: (vp, props) => vp.State !== "Blank" && !props.event },
     { figma: event, dom: ".zen-date-picker__day .zen-date-picker__events > i", check: ["size", "x", "y"], forceVisible: true, when: (vp, props) => Boolean(props.event) },
-    { figma: `${event} > Event`, dom: ".zen-date-picker__day .zen-date-picker__events > i", check: ["fill", "radius"], when: (vp, props) => Boolean(props.event) },
+    { figma: `${event} > Dot`, dom: ".zen-date-picker__day .zen-date-picker__events > i", check: ["fill", "radius"], when: (vp, props) => Boolean(props.event) },
   ],
 };

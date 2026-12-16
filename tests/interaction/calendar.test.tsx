@@ -116,7 +116,7 @@ describe("CalendarAgenda", () => {
 
 describe("Event dots (Figma .Primitives/Date-Picker/Item/Event-List 510:36577)", () => {
   const dotsOf = (testId: string) => [...document.querySelectorAll(`[data-testid="${testId}"] .zen-date-picker__events i`)];
-  it("draws a dot per event, up to four, 2px apart; a selected day takes Date-Picker-Item/Content/Selected", async () => {
+  it("draws a dot per event, up to four, 2px apart, 4px under the circle; a selected day keeps their colour", async () => {
     await render(<ZenProvider>
       <DatePickerItem day={3} event data-testid="one" />
       <DatePickerItem day={4} event={3} data-testid="three" />
@@ -127,11 +127,50 @@ describe("Event dots (Figma .Primitives/Date-Picker/Item/Event-List 510:36577)",
     expect([dotsOf("one").length, dotsOf("three").length, dotsOf("many").length, dotsOf("none").length]).toEqual([1, 3, 4, 0]);
     const [first, second] = dotsOf("three").map((dot) => dot.getBoundingClientRect());
     expect([first.width, first.height, second.left - first.right]).toEqual([4, 4, 2]);
-    const selected = getComputedStyle(dotsOf("selected")[0]).backgroundColor;
-    expect(selected).not.toBe(getComputedStyle(dotsOf("one")[0]).backgroundColor);
-    const probe = document.querySelector<HTMLElement>('[data-testid="selected"]')!;
-    probe.style.setProperty("color", "var(--zen-date-picker-item-content-selected)");
-    expect(selected).toBe(getComputedStyle(probe).color);
+    // Option C (user 2026-12-16): the dots sit outside the day, Spacing/Gap/2XSmall under it, centred.
+    const day = document.querySelector('[data-testid="three"]')!.getBoundingClientRect();
+    expect(first.top - day.bottom).toBe(4);
+    const row = document.querySelector('[data-testid="three"] .zen-date-picker__events')!.getBoundingClientRect();
+    expect(Math.abs((row.left + row.right) / 2 - (day.left + day.right) / 2)).toBeLessThan(1);
+    // Off the selected fill, a selected day's dots keep the brand colour (no On-Selected variant any more).
+    expect(getComputedStyle(dotsOf("selected")[0]).backgroundColor).toBe(getComputedStyle(dotsOf("one")[0]).backgroundColor);
+  });
+
+  it("paints each dot in its event's calendar colour (Figma Event-Dot Color)", async () => {
+    await render(<ZenProvider>
+      <DatePickerItem day={8} event={["brand", "blue", "teal", "pink", "orange"]} data-testid="colours" />
+      <DatePickerItem day={9} event={[undefined, "violet"]} data-testid="fallback" />
+    </ZenProvider>);
+    const probe = document.querySelector<HTMLElement>('[data-testid="colours"]')!;
+    const tokenColor = (token: string) => { probe.style.setProperty("color", `var(${token})`); return getComputedStyle(probe).color; };
+    const painted = dotsOf("colours").map((dot) => getComputedStyle(dot).backgroundColor);
+    expect(painted).toEqual([
+      tokenColor("--zen-color-content-accent-light"),
+      tokenColor("--zen-color-background-support-blue-solid"),
+      tokenColor("--zen-color-background-support-teal-solid"),
+      tokenColor("--zen-color-background-support-pink-solid"),
+    ]); // four at most
+    expect(dotsOf("fallback").map((dot) => dot.getAttribute("data-color"))).toEqual([null, "violet"]);
+    expect(probe.getAttribute("aria-label")).toMatch(/5 events$/);
+  });
+
+  it("a week strip and a phone month colour their dots by calendar and leave room under the days", async () => {
+    const coloured: CalendarEventData[] = [
+      { id: "x", title: "Standup", start: at(29, 9), end: at(29, 9, 30) },
+      { id: "y", title: "Review", start: at(29, 10), end: at(29, 11), color: "blue" },
+    ];
+    await render(<ZenProvider>
+      <CalendarWeekStrip data-testid="strip" today={today} defaultValue={today} events={coloured} device="mobile" />
+      <CalendarMonth data-testid="month" today={today} month={today} events={coloured} device="mobile" />
+    </ZenProvider>);
+    for (const id of ["strip", "month"]) {
+      const day = document.querySelector<HTMLElement>(`[data-testid="${id}"] [aria-label^="${name(29, 2)}"]`)!;
+      expect([id, [...day.querySelectorAll(".zen-date-picker__events i")].map((dot) => dot.getAttribute("data-color"))]).toEqual([id, [null, "blue"]]);
+      // The dots stay inside the strip or the month: nothing runs past its bottom edge.
+      const box = document.querySelector(`[data-testid="${id}"]`)!.getBoundingClientRect();
+      const last = [...document.querySelectorAll(`[data-testid="${id}"] .zen-date-picker__events i`)].at(-1)!.getBoundingClientRect();
+      expect([id, last.bottom <= box.bottom]).toEqual([id, true]);
+    }
   });
 
   // User 2026-12-16 (a week strip: "UI này nhìn lỗi quá"): the dots' row took the day's fill and Today ring as a strip

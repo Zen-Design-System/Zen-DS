@@ -11,7 +11,7 @@ import {
   datePickerSameSelection, datePickerSelectionKey, datePickerTabbableDay, datePickerTimeKey, datePickerWeekdayInitials, datePickerWeekdayNames,
   datePickerWheelDelta, datePickerWheelEase, datePickerWheelKeyStep, datePickerWheelReleaseTarget, datePickerWheelResolve, datePickerWheelRows,
   datePickerWheelTrimSamples, typographyStyles,
-  type AnchoredStyle, type DatePickerAriaCurrent, type DatePickerDevice, type DatePickerEvent, type DatePickerItemState, type DatePickerRange, type DatePickerSelection,
+  type AnchoredStyle, type DatePickerAriaCurrent, type DatePickerDevice, type DatePickerEvent, type DatePickerItemEvent, type DatePickerItemState, type DatePickerRange, type DatePickerSelection,
   type DatePickerTime, type DatePickerWheelSample,
 } from "@zen-ds/core";
 import "../../_shared/core-icons";
@@ -59,8 +59,9 @@ export const DatePickerItem = defineComponent({
     /** The full date of this day: it names the button in the locale; without it the name is the locale's "Day N". */
     date: { type: Date },
     state: { type: String as PropType<DatePickerItemState>, default: "default" },
-    /** Events on this day, drawn as dots under it: `true` or a count, 1–4 dots (more show 4). */
-    event: { type: [Boolean, Number] as PropType<boolean | number>, default: false },
+    /** Events on this day, drawn as dots under its circle: `true` or a count of brand dots, or one calendar colour per
+     * event (`["brand", "blue"]`); 1–4 dots (more show 4). */
+    event: { type: [Boolean, Number, Array] as PropType<DatePickerItemEvent>, default: false },
     /** Medium 32px (default) or Small 24px; short or Figma spelling. Ignored on mobile. */
     size: { type: String as PropType<"md" | "sm" | "medium" | "small">, default: "md" },
     /** `mobile`: `.Primitives/Mobile-Date-Picker/Item` (9921:3283), a square that fills its grid column. */
@@ -86,7 +87,7 @@ export const DatePickerItem = defineComponent({
         disabled: item.disabled,
       }, [
         h("span", String(props.day)),
-        item.dots ? h("span", { class: "zen-date-picker__events", "aria-hidden": "true" }, Array.from({ length: item.dots }, (_, index) => h("i", { key: index }))) : null,
+        item.dots.length ? h("span", { class: "zen-date-picker__events", "aria-hidden": "true" }, item.dots.map((color, index) => h("i", { key: index, "data-color": color === "brand" ? undefined : color }))) : null,
       ]);
     };
   },

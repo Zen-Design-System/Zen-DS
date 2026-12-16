@@ -114,6 +114,8 @@ button.zen-calendar-agenda-item:active { background: var(--zen-color-background-
    still round, instead of running past its edge. */
 .zen-calendar-week-strip[data-device="mobile"] > .zen-calendar-week-strip__day { min-width: 0; flex: 0 1 40px; }
 .zen-calendar-week-strip[data-device="mobile"] .zen-calendar-week-strip__day > .zen-date-picker__day { width: min(40px, 100%); aspect-ratio: 1; height: auto; }
+/* Dot style: each day keeps Spacing/Padding/XSmall under its circle for the event dots (4px under it, 4px tall). */
+.zen-calendar-week-strip[data-variant="dot"] > .zen-calendar-week-strip__day { padding-bottom: var(--zen-spacing-padding-xsmall, 8px); }
 .zen-calendar-week-strip[data-variant="tile"] { gap: var(--zen-spacing-gap-2-xsmall, 4px); }
 .zen-calendar-week-strip[data-variant="tile"] > .zen-calendar-tile { flex: 1 1 0; }
 /* Narrower than seven 44px tiles (a card on a small phone): the tiles keep their content and lose side padding. */
@@ -134,7 +136,9 @@ button.zen-calendar-agenda-item:active { background: var(--zen-color-background-
 .zen-calendar-month[data-device="desktop"] .zen-calendar-month__week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
 .zen-calendar-month[data-device="desktop"] .zen-calendar-month__week > .zen-calendar-cell:last-child { border-right: 0; }
 .zen-calendar-month[data-device="desktop"] .zen-calendar-month__week:last-child > .zen-calendar-cell { border-bottom: 0; }
-.zen-calendar-month[data-device="mobile"] { display: flex; min-width: 0; flex-direction: column; gap: var(--zen-spacing-gap-2-xsmall, 4px); }
+/* Calendar/Month Device=Mobile (16126:881): the weeks are Spacing/Gap/Small apart and Spacing/Padding/XSmall stays
+   under the last, so each day's event dots (4px under the circle) sit clear of the next week. */
+.zen-calendar-month[data-device="mobile"] { display: flex; min-width: 0; flex-direction: column; gap: var(--zen-spacing-gap-small, 12px); padding-bottom: var(--zen-spacing-padding-xsmall, 8px); }
 .zen-calendar-month[data-device="mobile"] :is(.zen-calendar-month__weekdays, .zen-calendar-month__week) { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); justify-items: center; }
 .zen-calendar-month[data-device="mobile"] .zen-calendar-month__weekdays { color: var(--zen-color-content-neutral-light); }
 .zen-calendar-month[data-device="mobile"] .zen-calendar-month__week > [role="gridcell"] { display: flex; justify-content: center; }

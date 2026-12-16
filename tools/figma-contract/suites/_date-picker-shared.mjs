@@ -68,9 +68,10 @@ export function calendarProps(tables, from = new Date(2026, 0, 1)) {
   };
 }
 /** Per cell of a Calendar-Table: true when its Event dot is hidden (most are; Figma shows one on some days). */
-export const hiddenEventsOf = (table) => rowsOf(table).map((row) => row.map((cell) => (child(cell, "Container")?.c ?? []).some((node) => node.t === "INSTANCE" && node.hidden)));
+// Since option C (2026-12-16) the Event-List sits on the day's root, under its Container (outside the circle).
+export const hiddenEventsOf = (table) => rowsOf(table).map((row) => row.map((cell) => (cell.c ?? []).some((node) => node.t === "INSTANCE" && node.hidden && /Event/.test(node.n))));
 /** A day cell's visible Event-List instance, if Figma shows one. */
-const shownEventOf = (cell) => (child(cell, "Container")?.c ?? []).find((node) => node.t === "INSTANCE" && !node.hidden && /Event/.test(node.n));
+const shownEventOf = (cell) => (cell.c ?? []).find((node) => node.t === "INSTANCE" && !node.hidden && /Event/.test(node.n));
 
 /**
  * Map entries for the Calendar-Table at Figma `route` (a ` > ` path) and its DOM `scope` (a panel's
@@ -98,8 +99,8 @@ export function tableMap(route, scope, { t = 0, when = () => true, size = ["size
         { figma: day, dom: cell, check: [...size, "fill"], when: has },
         { figma: `${day} > Container`, dom: `${cell} > span`, check: ["fill", "radius", "stroke"], strokeVia: "shadow", when: has },
         { figma: `${day} > Container > Label`, dom: `${cell} > span`, check: ["text"], when: (vp, props) => has(vp, props) && state(props, r, c) !== "Blank" },
-        { figma: `${day} > Container > Event|.Primitives/Date-Picker/Item/Event-List`, dom: `${cell} .zen-date-picker__events > i`, check: [], when: (vp, props) => has(vp, props) && props.hiddenEvents?.[t]?.[r]?.[c] },
-        ...[0, 1, 2, 3].map((k) => ({ figma: `${day} > Container > Event|.Primitives/Date-Picker/Item/Event-List > Event#${k}`, dom: `${cell} .zen-date-picker__events > i:nth-child(${k + 1})`, check: ["size", "x", "y", "fill", "radius"], when: (vp, props) => has(vp, props) && k < (props.shownEvents?.[t]?.[r]?.[c] ?? 0) })),
+        { figma: `${day} > Event`, dom: `${cell} .zen-date-picker__events > i`, check: [], when: (vp, props) => has(vp, props) && props.hiddenEvents?.[t]?.[r]?.[c] },
+        ...[0, 1, 2, 3].map((k) => ({ figma: `${day} > Event > Dot#${k}`, dom: `${cell} .zen-date-picker__events > i:nth-child(${k + 1})`, check: ["size", "x", "y", "fill", "radius"], when: (vp, props) => has(vp, props) && k < (props.shownEvents?.[t]?.[r]?.[c] ?? 0) })),
       );
     }
   }

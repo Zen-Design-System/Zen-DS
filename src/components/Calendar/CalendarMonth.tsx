@@ -84,7 +84,7 @@ export function CalendarMonth({ month: monthProp, value, defaultValue = null, on
                   day={day.date.getDate()}
                   date={day.date}
                   state={day.isSelected ? "single-selected" : day.isToday ? "today" : "default"}
-                  event={day.events.length}
+                  event={day.events.map((event) => event.color ?? "brand")}
                   aria-pressed={day.isSelected}
                   aria-current={day.isToday ? "date" : undefined}
                   tabIndex={day.focusable ? 0 : -1}

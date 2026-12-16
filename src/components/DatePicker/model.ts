@@ -25,11 +25,21 @@ export interface DatePickerRange {
   end: Date | null;
 }
 
-/** A day with events on the calendar (DatePicker `events`): `count` dots under it, 1–4 (more show 4; default 1). */
+/** The calendar colours an event dot takes (Figma `.Primitives/Date-Picker/Item/Event-Dot` Color, the hues of a
+ * Calendar event): `brand` is Content/Accent/Light, the others Background/Support/<Hue>/Solid. */
+export const datePickerEventColors = ["brand", "blue", "violet", "teal", "green", "orange", "pink"] as const;
+export type DatePickerEventColor = (typeof datePickerEventColors)[number];
+
+/** A day with events on the calendar (DatePicker `events`): `count` dots under it, 1–4 (more show 4; default 1), in
+ * the `color` of its calendar (default `brand`). A date listed again adds its own dots. */
 export interface DatePickerEvent {
   date: Date;
   count?: number;
+  color?: DatePickerEventColor;
 }
+
+/** A day's `event`: `true` (one dot), a count of brand dots, or one calendar colour per event. */
+export type DatePickerItemEvent = boolean | number | ReadonlyArray<DatePickerEventColor | undefined>;
 
 /** What the Time-Picker holds: 24-hour "HH:mm" times (null while a field is empty) and the All day checks. */
 export interface DatePickerTime {
@@ -72,7 +82,7 @@ export function datePickerItemModel(
     day: number | string;
     date?: Date;
     state: DatePickerItemState;
-    event: boolean | number | undefined;
+    event: DatePickerItemEvent | undefined;
     size: string;
     device: DatePickerDevice;
     ariaCurrent?: DatePickerAriaCurrent;
@@ -83,12 +93,17 @@ export function datePickerItemModel(
   locale: string,
 ) {
   const blank = state === "blank" || day === "";
-  const count = event === true ? 1 : typeof event === "number" && event > 0 ? Math.floor(event) : 0;
+  const colors = typeof event === "object" ? event : null;
+  const count = colors ? colors.length : event === true ? 1 : typeof event === "number" && event > 0 ? Math.floor(event) : 0;
   // The dots are drawn, not read: the day's name says how many events it has ("…, 2 events").
   const name = date ? datePickerFullDateName(date, locale) : t.day(day);
   return {
     blank,
-    dots: Math.min(4, count),
+    // One dot per event, up to 4, each in its calendar's colour (unknown colours fall back to brand).
+    dots: Array.from({ length: Math.min(4, count) }, (_, index) => {
+      const color = colors?.[index];
+      return color && (datePickerEventColors as readonly string[]).includes(color) ? color : ("brand" as DatePickerEventColor);
+    }),
     className: ["zen-date-picker__day", blank ? "is-blank" : ""].filter(Boolean).join(" "),
     attributes: {
       "data-state": state,
@@ -243,14 +258,18 @@ export function datePickerSelectionKey(selection: DatePickerSelection, mode: "si
 }
 export const datePickerSameSelection = (a: DatePickerSelection, b: DatePickerSelection, mode: "single" | "range") => datePickerSelectionKey(a, mode) === datePickerSelectionKey(b, mode);
 
-/** Events per day (day key → count), for the dots under each day; a date listed twice counts twice. */
+/** Events per day (day key → one calendar colour per event), for the dots under each day; a date listed twice counts
+ * twice. A bare Date is one brand event. */
 export function datePickerEventCounts(events: ReadonlyArray<Date | DatePickerEvent> | undefined) {
-  const counts = new Map<number, number>();
+  const days = new Map<number, DatePickerEventColor[]>();
   for (const entry of events ?? []) {
     const date = entry instanceof Date ? entry : entry.date;
-    counts.set(datePickerDateKey(date), (counts.get(datePickerDateKey(date)) ?? 0) + (entry instanceof Date ? 1 : Math.max(0, entry.count ?? 1)));
+    const key = datePickerDateKey(date);
+    const count = entry instanceof Date ? 1 : Math.max(0, Math.floor(entry.count ?? 1));
+    const color = entry instanceof Date ? "brand" : entry.color ?? "brand";
+    days.set(key, [...(days.get(key) ?? []), ...Array.from({ length: count }, () => color)]);
   }
-  return counts;
+  return days;
 }
 
 /** Outside `minDate` … `maxDate` (by day): the day cannot be picked. */
