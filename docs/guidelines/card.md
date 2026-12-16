@@ -76,6 +76,14 @@ type Responsive<T> = T | { desktop?: T; tablet?: T; mobile?: T }
 | Enter / Space | Open a clickable card |
 | Tab | Reach the Sub-Action |
 
+## Motion
+Motion tokens (Foundations › Motion); reduced motion keeps fades and colours and drops movement and scale.
+
+| When | Motion |
+| --- | --- |
+| Hover | Shadow and background at Fast · Standard |
+| Press (clickable card) | Shrinks to 99%, a large surface, at XFast · Standard; springs back at Base · Spring |
+
 ## ✅ Do
 - On a phone, count the cards in the group: three or more side by side (a row of stats, a grid of projects, a list of choices) take spacing="small"; one or two cards, such as a single box around a list, keep Spacing=Medium, the default (harness card/spacing-by-count). A card around a Voice frame stays Small: the frame pads itself (Spacing/Padding/XLarge). Desktop cards keep Medium whatever their number.
 - Use one theme per grid. With nothing else deciding (examples, a page with no Sidebar), theme="default" on Canvas/Default: no border, no shadow (usage rules §16). On a Canvas/Flat page, Flat-Border: Surface/Flat inside a Pale frame. Shadow when the screen's Sidebar casts one, Border on a white page, inside another surface or on a clickable card, On-Container inside a Dialog, ModalForm, SidePanel or BottomSheet (on their Container fill; harness card/on-container-in-overlay), Pale on imagery. No gradient box: theme="semi-pale" is a deprecated alias of pale (harness theme/box-on-canvas).

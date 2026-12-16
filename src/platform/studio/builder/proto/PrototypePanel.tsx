@@ -562,7 +562,7 @@ function StepRows({ trigger, step, screen, layer, disabled }: { trigger: string;
 const DIRECTION_ICONS = { left: "icon-arrow-left-line", right: "icon-arrow-right-line", up: "icon-arrow-up-line", down: "icon-arrow-down-line" } as const;
 const DURATION_LABELS: Readonly<Record<ProtoDuration, string>> = { fast: "Fast", base: "Base", slow: "Slow" };
 /** Motion/Ease tokens by their names (tokens/source/motion.json). */
-const EASING_LABELS: Readonly<Record<ProtoEasing, string>> = { standard: "Standard", emphasized: "Emphasized", exit: "Exit", linear: "Linear" };
+const EASING_LABELS: Readonly<Record<ProtoEasing, string>> = { standard: "Standard", emphasized: "Emphasized", exit: "Exit", spring: "Spring", linear: "Linear" };
 
 /** Figma's Animation for a connection: the kind, which way it moves (an animation that moves), how long (Motion tokens). */
 function AnimationRows({ trigger, options, disabled, onChange }: { trigger: string; options: ProtoOptions; disabled: boolean; onChange: (change: ProtoOptions, label: string) => void }) {

@@ -53,6 +53,13 @@ Figma Progress-Circle (1531:13954) + Progress-Circle/Icon (6915:62964): 20px rin
 | `className` | `string` | — |  |
 | `ref` | `Ref<HTMLDivElement>` | — | Forwarded to the root `<div>`. |
 
+## Motion
+Motion tokens (Foundations › Motion); reduced motion keeps fades and colours and drops movement and scale.
+
+| When | Motion |
+| --- | --- |
+| Value changes (ProgressBar) | The fill grows or shrinks from the start edge (scaleX, no layout change) at Slow · Standard |
+
 ## ✅ Do
 - Label every progress (visible label or aria-label).
 - Use Status only when low values are a problem (quotas, health).

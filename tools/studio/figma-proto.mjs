@@ -29,7 +29,7 @@
 /** Motion/Duration (tokens/source/motion.json, ms) and Motion/Ease, the curves an action picks (W-51a); Play's own,
  *  when none is picked, is Emphasized. */
 export const DURATION_MS = { fast: 120, base: 200, slow: 280 };
-export const EASINGS = { standard: [0.2, 0, 0, 1], emphasized: [0.16, 1, 0.3, 1], exit: [0.4, 0, 1, 1], linear: [0, 0, 1, 1] };
+export const EASINGS = { standard: [0.2, 0, 0, 1], emphasized: [0.16, 1, 0.3, 1], exit: [0.4, 0, 1, 1], spring: [0.2, 0, 0, 1.24], linear: [0, 0, 1, 1] };
 export const EASING = EASINGS.emphasized;
 export const DEFAULT_DELAY_MS = 800;
 

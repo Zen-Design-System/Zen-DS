@@ -5,7 +5,7 @@ import { ExampleCard } from "../../PlatformShowcases";
 import { examplesLabel, getPageExamples } from "../../examples/registry";
 import { isWideExample } from "../../examples/types";
 import { useHotDataVersion } from "../../hotData";
-import { ComponentApi, ComponentKeyboard, ComponentProps, hasComponentReference, propsComponentNames } from "../../PlatformReference";
+import { ComponentApi, ComponentKeyboard, ComponentMotion, ComponentProps, hasComponentReference, propsComponentNames } from "../../PlatformReference";
 import { ComponentGuidelines, hasComponentGuidelines } from "../../PlatformGuidelines";
 import type { StudioPageParts } from "../bridge";
 import { notifyCanvas } from "../canvas/viewport";
@@ -369,7 +369,7 @@ export function StudioBoard({ parts }: { parts: StudioPageParts }) {
           {readingFrames.map(({ id }) => (
             <StudioFrame key={id} id={id} kind="docs" label={id === "docs" ? "Docs" : id === "guidelines" ? "Guidelines" : `Properties · ${id.slice(6)}`} width={DOCS_WIDTH}>
               <div className="studio-frame__page studio-frame__docs">
-                {id === "docs" ? <><ComponentKeyboard page={page} /><ComponentApi page={page} /></>
+                {id === "docs" ? <><ComponentKeyboard page={page} /><ComponentMotion page={page} /><ComponentApi page={page} /></>
                   : id === "guidelines" ? <ComponentGuidelines page={page} />
                   : <ComponentProps page={page} only={id.slice(6)} />}
               </div>

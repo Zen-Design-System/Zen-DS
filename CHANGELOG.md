@@ -14,6 +14,11 @@ How to maintain it:
 
 ## [0.4.0] — Unreleased
 
+- Zen Studio: the Prototype panel's Easing offers Spring (Motion/Ease/Spring, about 3% overshoot) beside Standard,
+  Emphasized, Exit and Linear; Play runs it and the Figma push and pull keep it as its curve.
+- Docs: a **Motion** section on 14 component pages (Button, Chip, Card, Bottom navigation, Checkbox, Radio, Toggle,
+  Tabs, Segmented, Slider, Badge, Rating, Progress, Sidebar) and in their `docs/guidelines/*.md`: how each answers a
+  hover, press or change, with its Motion tokens. The Studio board's Docs frame shows it too.
 - Zen Studio: Bottom navigation's "Show labels" switch sits in the open Content group, right under CTA, so the labels
   turn off where you look for them; it was folded away in Advanced because its description names the accessible name.
   A FormFieldset's "Hide legend" moves to Content the same way.

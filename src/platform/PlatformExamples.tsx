@@ -58,7 +58,7 @@ import { PlatformPageTemplate, PlatformTypographyContext } from "./PlatformTempl
 import { PlatformCode } from "./PlatformCode";
 import { LanguagesSection } from "./code/LanguagesSection";
 import { ComponentGuidelines } from "./PlatformGuidelines";
-import { ComponentApi, ComponentKeyboard, ComponentProps, PlatformSection } from "./PlatformReference";
+import { ComponentApi, ComponentKeyboard, ComponentMotion, ComponentProps, PlatformSection } from "./PlatformReference";
 import { VoicePlayground } from "./PlatformVoicePlayground";
 import { CalendarPlayground, SchedulePlayground, TimelinePlayground } from "./PlatformCalendarPlayground";
 import { SheetTablePlayground } from "./PlatformSheetTablePlayground";
@@ -96,6 +96,7 @@ function ExamplePage({ eyebrow, title, description, titleLines, page, children }
             <PlatformSection id="playground" label="Playground">{children}</PlatformSection>
             <PlatformSection id="examples" label={examplesLabel(page)}><ComponentExamples page={page} /></PlatformSection>
             <ComponentKeyboard page={page} />
+            <ComponentMotion page={page} />
             <ComponentApi page={page} />
             <ComponentProps page={page} />
             <PlatformSection id="guidelines" label="Guidelines"><ComponentGuidelines page={page} /></PlatformSection>

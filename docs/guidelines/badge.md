@@ -76,6 +76,13 @@ Also accepts `Omit<HTMLAttributes<HTMLSpanElement>, "children">`.
 | `children` | `ReactNode` | — | The label. Default: the step's name from the locale's labels (en "In Progress", vi "Đang làm"). |
 | `className` | `string` | — |  |
 
+## Motion
+Motion tokens (Foundations › Motion); reduced motion keeps fades and colours and drops movement and scale.
+
+| When | Motion |
+| --- | --- |
+| Count changes (BadgeCounter) | The new number fades in and rises 4px at Fast · Standard; nothing on first render |
+
 ## ✅ Do
 - Space badges side by side Gap/2XSmall (4px), as tags: a row Stack of Badges or BadgeStatus takes gap="2xs" (the user 2026-10-26; harness: badge/row-gap, runtime audit item-row-gap).
 - Map status to semantic themes consistently (green = success, red = failure, yellow = attention).

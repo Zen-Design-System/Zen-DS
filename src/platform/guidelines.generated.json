@@ -53,6 +53,20 @@
         "Move focus"
       ]
     ],
+    "motion": [
+      [
+        "Hover / press",
+        "Colours change at Fast · Standard; a text Button never scales (dense toolbars would shimmer)"
+      ],
+      [
+        "Press (icon-only)",
+        "Shrinks to 97% at XFast · Standard and springs back at Base · Spring on release"
+      ],
+      [
+        "Icon changes (icon-only)",
+        "The new icon fades and grows in at Fast · Standard, e.g. copy → check; nothing on first render"
+      ]
+    ],
     "do": [
       "Give each surface exactly one Primary button, the main CTA.",
       "Use Tertiary for every other action; it is the most common level.",
@@ -327,6 +341,20 @@
         "popoverItems open in a Bottom Sheet: Tab stays inside, Escape closes and returns focus"
       ]
     ],
+    "motion": [
+      [
+        "Hover / select",
+        "Colours change at Fast · Standard"
+      ],
+      [
+        "Press",
+        "Shrinks to 97% at XFast · Standard, springs back at Base · Spring"
+      ],
+      [
+        "Selected (filter)",
+        "The check or remove mark fades and grows in at XFast · Standard"
+      ]
+    ],
     "do": [
       "Space chips side by side Gap/XSmall (8px): a row Stack of Chips takes gap=\"xs\", and ChipGroup spaces its chips so already (the user 2026-10-24; harness: chip/row-gap).",
       "On a colour band, a Solid hue card or a photo, give every chip an overlay level (ChipGroup too): black-overlay by default (level=\"overlay\"), white-overlay on a solid colour. Primary and Secondary take mode tokens that flip in dark mode, and their Accent focus ring vanishes on the band.",
@@ -570,6 +598,7 @@
         "Close the open list, calendar or picker and return focus to its trigger (the surrounding Dialog stays open)"
       ]
     ],
+    "motion": [],
     "do": [
       "Always render a visible label; use aria-label only when the context already labels the field (e.g. a Share link row).",
       "Validate on blur or submit, then show error text that says how to fix it.",
@@ -790,6 +819,7 @@
         "Clear the query; focus stays in the field"
       ]
     ],
+    "motion": [],
     "do": [
       "Describe the scope in the placeholder (\"Search components\").",
       "On phone screens prefer shape=\"rounded\" (a pill, Figma Shape=Rounded); a Search in a TopNavigation control bar, a BottomSheet or an AppShell on a phone is rounded by default (set shape=\"default\" to keep the square field). Desktop toolbars keep the default shape.",
@@ -917,6 +947,12 @@
       [
         "Enter / Space",
         "Select the focused segment"
+      ]
+    ],
+    "motion": [
+      [
+        "Select",
+        "The thumb slides to the new segment at Base · Spring; labels swap colour as it sets off (Fast · Standard)"
       ]
     ],
     "do": [
@@ -1057,6 +1093,12 @@
         "Switch on / off"
       ]
     ],
+    "motion": [
+      [
+        "Switch on / off",
+        "The thumb travels at Base · Spring (about 3% overshoot); the track colour at Base · Standard"
+      ]
+    ],
     "do": [
       "Apply the change immediately; no confirm button.",
       "On phones use size large: components keep their full size on mobile, the smaller sizes are for dense desktop rows, tables and panels (harness: mobile/full-size-controls).",
@@ -1171,6 +1213,16 @@
         "Check / uncheck"
       ]
     ],
+    "motion": [
+      [
+        "Check / indeterminate",
+        "Box fills at Fast · Standard; the mark fades and grows in at XFast · Standard"
+      ],
+      [
+        "Hover",
+        "The halo fades in at Fast · Standard"
+      ]
+    ],
     "do": [
       "Always give a label; clicking the label toggles.",
       "Use indeterminate only for a parent whose children are partially selected; clicking resolves it.",
@@ -1271,6 +1323,16 @@
       [
         "↑ ↓ ← →",
         "Move and select within the group"
+      ]
+    ],
+    "motion": [
+      [
+        "Select",
+        "The dot fades and grows in at XFast · Standard; the ring's colour at Fast · Standard"
+      ],
+      [
+        "Hover",
+        "The halo fades in at Fast · Standard"
       ]
     ],
     "do": [
@@ -1396,6 +1458,12 @@
       ]
     ],
     "keyboard": [],
+    "motion": [
+      [
+        "Count changes (BadgeCounter)",
+        "The new number fades in and rises 4px at Fast · Standard; nothing on first render"
+      ]
+    ],
     "do": [
       "Space badges side by side Gap/2XSmall (4px), as tags: a row Stack of Badges or BadgeStatus takes gap=\"2xs\" (the user 2026-10-26; harness: badge/row-gap, runtime audit item-row-gap).",
       "Map status to semantic themes consistently (green = success, red = failure, yellow = attention).",
@@ -1575,6 +1643,7 @@
         "Remove the tag"
       ]
     ],
+    "motion": [],
     "do": [
       "Space tags side by side Gap/2XSmall (4px): a row Stack of Tags (or of list items holding one Tag each) takes gap=\"2xs\", across and down a wrap (the user 2026-10-24; harness: tag/row-gap, runtime audit item-row-gap).",
       "Let Backspace in an empty field remove the last tag.",
@@ -1682,6 +1751,7 @@
       ]
     ],
     "keyboard": [],
+    "motion": [],
     "do": [
       "Set alt to the person's name; use alt=\"\" only when the name is shown next to the avatar.",
       "Use 2 initials (1 on xsmall/2xsmall).",
@@ -1821,6 +1891,7 @@
         "Close and return focus to the trigger"
       ]
     ],
+    "motion": [],
     "do": [
       "Pass `open`: a Popover is closed by default. Controlled `open={isOpen}` goes with `onOpenChange` (harness: popover/explicit-open, popover/controlled-close).",
       "Pass images via photoSrc; the item renders the Figma size for its theme.",
@@ -1999,6 +2070,16 @@
       [
         "Escape",
         "Close the sub-menu flyout"
+      ]
+    ],
+    "motion": [
+      [
+        "Collapse / expand",
+        "The rail's width animates at Base · Standard (a deliberate layout exception)"
+      ],
+      [
+        "Sub-menu",
+        "The flyout comes in at Base · Emphasized"
       ]
     ],
     "do": [
@@ -2186,6 +2267,7 @@
         "Select-Month-Year: back to the days; a popover closes and focus returns to its trigger (a Dialog around it stays open); inline on the day view, Escape is left to the page"
       ]
     ],
+    "motion": [],
     "do": [
       "On a phone, let DateField open its sheet (it does at the mobile breakpoint), or open DatePickerSheet from your own row; for a range, update `summary` from onRangeChange so the price follows the picks.",
       "On a phone, put an inline calendar in the screen or a Bottom Sheet: at the mobile breakpoint it takes the Figma mobile primitives by itself and fills the width; pass device=\"mobile\" only to force them (a popover, a narrow preview).",
@@ -2347,6 +2429,7 @@
         "Select the focused day; open the focused event"
       ]
     ],
+    "motion": [],
     "do": [
       "Put CalendarToolbar above the view and move the period with shiftPeriod(date, view, ±1); Today returns to today's period.",
       "Give every calendar a colour and keep it: Brand for the main calendar, the other hues only to tell calendars apart.",
@@ -2480,6 +2563,7 @@
         "Open the focused booking; pick the focused day"
       ]
     ],
+    "motion": [],
     "do": [
       "Keep the confirm action (\"Book 10:00\") in the page or sheet footer, enabled once a time is chosen.",
       "Keep taken or past times in place (disabled, struck through) so the day keeps its rhythm.",
@@ -2595,6 +2679,7 @@
         "A group row: show or hide its tasks; a bar: open its task"
       ]
     ],
+    "motion": [],
     "do": [
       "Use an Avatar marker when a person acted, an Icon when the system did, a Dot in compact logs.",
       "Let the tone carry status: Positive approved, Negative rejected, Warning waiting, Accent the newest or current.",
@@ -2693,6 +2778,7 @@
         "Hide the tooltip"
       ]
     ],
+    "motion": [],
     "do": [
       "On a phone, where a tooltip never opens on touch, show a tip for a new action open from the start with its close X: <Tooltip closable open onOpenChange>.",
       "Wrap a focusable trigger (Button, IconButton, link).",
@@ -2828,6 +2914,12 @@
         "Move into the active panel"
       ]
     ],
+    "motion": [
+      [
+        "Select",
+        "The indicator slides and stretches to the new tab at Base · Spring; labels change colour at Fast · Standard"
+      ]
+    ],
     "do": [
       "Use size medium (the default) on desktop and on phones; small only inside a genuinely narrow component space (a dense card header or table toolbar), never just to save room on a page; large only as the desktop top-navigation bar (64px, Indicator), never inside page content.",
       "Give the tablist an aria-label and pair each tab with a TabPanel.",
@@ -2950,6 +3042,7 @@
         "Go to the page"
       ]
     ],
+    "motion": [],
     "do": [
       "On a phone (under 744) the trail gives way by itself in AppShellHeader and PageHeader: a Back to the parent crumb on a child page, nothing on a root (component-usage-rules §17). Keep passing the full trail; don't hide it yourself.",
       "Make the last item the current page (not a link).",
@@ -3040,6 +3133,12 @@
       ]
     ],
     "keyboard": [],
+    "motion": [
+      [
+        "Value changes (ProgressBar)",
+        "The fill grows or shrinks from the start edge (scaleX, no layout change) at Slow · Standard"
+      ]
+    ],
     "do": [
       "Label every progress (visible label or aria-label).",
       "Use Status only when low values are a problem (quotas, health).",
@@ -3176,6 +3275,7 @@
         "Submit a ModalForm"
       ]
     ],
+    "motion": [],
     "do": [
       "Use Dialog for a notice or a quick confirm, with one field at most (type the name to delete). A data-entry form, two or more fields, opens in a ModalForm on desktop and tablet (harness: dialog/form-uses-modal-form) and in a BottomSheet on a phone (harness: modal-form/not-on-phone).",
       "Use actionsDirection=\"vertical\" on a Dialog when the choices deserve equal weight or labels are long; a ModalForm keeps its actions in a row (harness: modal-form/actions-horizontal).",
@@ -3334,6 +3434,7 @@
         "Run the action / dismiss"
       ]
     ],
+    "motion": [],
     "do": [
       "Show toasts with `const { toast } = useToast(); toast({ title: \"Invite sent\" })`; ZenProvider hosts the stack, so no ToastStack state is needed.",
       "Keep it to one short title and at most one line of description.",
@@ -3458,6 +3559,7 @@
         "Run the action / dismiss"
       ]
     ],
+    "motion": [],
     "do": [
       "Place it at the top of the page or region it describes, above the content.",
       "Match the theme to severity (Warning for upcoming problems, Negative for broken state).",
@@ -3570,6 +3672,7 @@
         "Move between headers"
       ]
     ],
+    "motion": [],
     "do": [
       "Write titles users can scan, such as questions or clear topics.",
       "Use one theme per list: Divider for long lists, Box for a few standalone items.",
@@ -3669,6 +3772,7 @@
         "Apply the typed page size (Manually; blur applies it too)"
       ]
     ],
+    "motion": [],
     "do": [
       "Keep the current page visible and marked (aria-current).",
       "Show first and last pages with an ellipsis for long ranges.",
@@ -3761,6 +3865,7 @@
       ]
     ],
     "keyboard": [],
+    "motion": [],
     "do": [
       "Match the final layout: avatar → round shape, title → heading, paragraph → text lines.",
       "Wrap the loading region in aria-busy=true with a visually hidden “Loading…” status.",
@@ -3850,6 +3955,7 @@
       ]
     ],
     "keyboard": [],
+    "motion": [],
     "do": [
       "Use the Default color unless the design explicitly needs more emphasis.",
       "Reserve High for the one line that closes a calculation (receipt totals).",
@@ -3972,6 +4078,7 @@
       ]
     ],
     "keyboard": [],
+    "motion": [],
     "do": [
       "Colour shapes with tokens only: fill from Color/Background, stroke from Color/Border (no hex).",
       "Give a shape that carries meaning a label (role=img); leave decoration unlabelled (hidden from assistive tech).",
@@ -4088,6 +4195,7 @@
         "Run the action / dismiss"
       ]
     ],
+    "motion": [],
     "do": [
       "Place it directly above or beside the content it's about.",
       "Lead with the impact in the title, then the fix in the caption.",
@@ -4211,6 +4319,7 @@
       ]
     ],
     "keyboard": [],
+    "motion": [],
     "do": [
       "Say what is empty in the title (\"No projects yet\", \"No results for “tokns”\").",
       "Give the next step as a verb in primaryAction (Primary); a way out such as Clear filters or Clear search goes alone in secondaryAction (Tertiary) (harness: empty-state/way-out-tertiary).",
@@ -4362,6 +4471,7 @@
         "Go back to a passed step (onStepClick)"
       ]
     ],
+    "motion": [],
     "do": [
       "Name the process with aria-label (harness: stepper/needs-label).",
       "Keep 2–7 steps with short noun titles (harness: stepper/step-count).",
@@ -4481,6 +4591,16 @@
       [
         "Home / End",
         "Minimum / maximum"
+      ]
+    ],
+    "motion": [
+      [
+        "Drag",
+        "The thumb grows to 115% at XFast · Standard while held and springs back at Base · Spring"
+      ],
+      [
+        "Hover / focus",
+        "The halo at Fast · Standard"
       ]
     ],
     "do": [
@@ -4610,6 +4730,7 @@
         "Type an exact number; Enter applies, Escape drops it"
       ]
     ],
+    "motion": [],
     "do": [
       "Label the number with what it changes (\"Offset X\", \"Overlay Opacity\") and show its unit through formatValue.",
       "Pick min, max and step so the fill means something: the whole field is the range.",
@@ -4688,6 +4809,7 @@
       ]
     ],
     "keyboard": [],
+    "motion": [],
     "do": [
       "Put it right above the settings it previews and pass the same values (type, bounce), so the curve follows every change.",
       "Let it take the panel's width: the height stays 176 and the curve stretches with the width.",
@@ -4792,6 +4914,16 @@
       [
         "Tab",
         "Reach the Sub-Action"
+      ]
+    ],
+    "motion": [
+      [
+        "Hover",
+        "Shadow and background at Fast · Standard"
+      ],
+      [
+        "Press (clickable card)",
+        "Shrinks to 99%, a large surface, at XFast · Standard; springs back at Base · Spring"
       ]
     ],
     "do": [
@@ -4982,6 +5114,7 @@
       ]
     ],
     "keyboard": [],
+    "motion": [],
     "do": [
       "Use Subtle in dense lists and tables; Solid for app tiles and hero marks.",
       "Keep one size per list (Small in tables, Medium in lists).",
@@ -5095,6 +5228,7 @@
       ]
     ],
     "keyboard": [],
+    "motion": [],
     "do": [
       "Put them on a Card or a Surface: the frame itself is transparent (Figma).",
       "Wire every action you show: a main action without its handler does nothing (harness: voice/actions-wired).",
@@ -5231,6 +5365,7 @@
         "Activate a clickable row"
       ]
     ],
+    "motion": [],
     "do": [
       "Give a ListBox footer action (\"Open calendar\", \"Go to Inbox\") as a Tertiary Button (the Button default), straight in the footer: it fills the box on desktop and tablet and hugs its label on mobile (harness: listbox/footer-action-tertiary).",
       "Make a settings row that is one on/off switch a <ToggleListItem>, not a ListItem with a Toggle in its trailing slot.",
@@ -5531,6 +5666,7 @@
         "Clear the focused editable cell"
       ]
     ],
+    "motion": [],
     "do": [
       "Give the first column, the row's name, a Solid Avatar, never Subtle: the Table's own avatar cells draw it so, and a cell you write drops background=\"subtle\" there; a photo Avatar stays Subtle (Figma has no Photo × Solid) (the user 2026-10-24; harness: table/first-column-avatar-solid).",
       "Give the first column a Small Dock Icon (32px), with or without a caption: the Table's own dock-icon cells draw it so, and a cell you write takes size=\"sm\" there; later columns follow the caption (XSmall alone). An emoji Dock Icon (theme=\"emoji\") is Medium in any column: Figma has Emoji only at Medium and Large (the user 2026-10-25; harness: table/first-column-dock-icon-small, table/media-size-by-subtext). A helper component that draws the first column's Avatar or Dock Icon hides it from the harness: the runtime audit (table-lead) checks the rendered cells.",
@@ -5750,6 +5886,7 @@
       ]
     ],
     "keyboard": [],
+    "motion": [],
     "do": [
       "Name the sheet (aria-labelledby pointing at its section heading, a caption, or aria-label; harness: sheet-table/needs-name).",
       "Write code values with SheetCode and shortcuts with SheetKeys, so a type or a key reads as code, not prose.",
@@ -5848,6 +5985,16 @@
       [
         "Space",
         "Select the focused option"
+      ]
+    ],
+    "motion": [
+      [
+        "Hover",
+        "The star grows to 108% at Fast · Standard"
+      ],
+      [
+        "Select",
+        "The chosen star pops to 115% and back at Base · Standard, once"
       ]
     ],
     "do": [
@@ -5952,6 +6099,7 @@
         "Move and select a colour"
       ]
     ],
+    "motion": [],
     "do": [
       "Name the group (harness: rating/needs-name) and give every swatch a colour name.",
       "Use token colours so swatches follow light/dark mode.",
@@ -6081,6 +6229,7 @@
         "Drop a channel edit; else close the popover, focus returns to the field (a Dialog around it stays open)"
       ]
     ],
+    "motion": [],
     "do": [
       "Give ColorField a label that names what the colour is for (\"Brand colour\"), not \"Colour\".",
       "Keep the picker's saved colours to the palette people reuse (the brand, the last picks), 6 at most so they fit one row.",
@@ -6263,6 +6412,7 @@
       ]
     ],
     "keyboard": [],
+    "motion": [],
     "do": [
       "Format the value with units and separators (harness: metric/formatted-value).",
       "Give a status MetricCard a solid Dock Icon in the colour of what it counts: total accent, in progress blue, overdue red, done green (the user 2026-10-24). Generated screens do this; the designer may change it, and no harness rule checks it (the user 2026-10-25).",
@@ -6440,6 +6590,7 @@
         "Reach Replace / Retry / Remove"
       ]
     ],
+    "motion": [],
     "do": [
       "State allowed types and the size limit before upload (harness: uploader/accept-caption).",
       "Label the field (harness: uploader/needs-label).",
@@ -6566,6 +6717,7 @@
         "Close the panel"
       ]
     ],
+    "motion": [],
     "do": [
       "Open it from the thing it describes and return focus there on close.",
       "Use Modal when the page behind must pause; Standard when users keep working alongside it.",
@@ -6672,6 +6824,7 @@
       ]
     ],
     "keyboard": [],
+    "motion": [],
     "do": [
       "Decide in four questions: is it dashed? → Subtle. Is it a solid line, a single edge or a media stroke? → not covered (a divider defaults to Pale). Does the box itself handle click/change/focus/drag or is it a form control? → Subtle. Otherwise → Pale.",
       "Keep a static box Pale even when it holds actionable children; the children bring their own Subtle borders.",
@@ -6771,6 +6924,7 @@
       ]
     ],
     "keyboard": [],
+    "motion": [],
     "do": [
       "On a canvas-alt (white) page, frame every surface-default card or panel with a closed border — 0 0 0 1px Border/Neutral/Pale when static, Subtle when actionable — or switch it to surface-alt (§11).",
       "Keep Subtle, Pale and Surface-Alt surfaces flat: separate them with a 0 0 0 1px ring or an inset effect, never a drop shadow (§9); guard component shadows with var(<background token>-shadow-off, <shadow>).",
@@ -6902,6 +7056,7 @@
       ]
     ],
     "keyboard": [],
+    "motion": [],
     "do": [
       "Pick the family first (neutral vs colour), then the level by role: Primary → Strongest, Secondary → Base, Tertiary (neutral only) → Light.",
       "Keep titles and headings at Strongest, always (a colour family's Strongest for a coloured title, Negative/Strongest for an error step); a kicker — a list group header in Body/Small/Bold, an All-Caps table column title — takes Light (harness text/title-strongest, content/title-is-strongest).",
@@ -7003,6 +7158,7 @@
       ]
     ],
     "keyboard": [],
+    "motion": [],
     "do": [
       "Put it next to the file name in uploads, attachments and lists.",
       "Pick the format with fileIconFormatOf(file.name) instead of hard-coding.",
@@ -7071,6 +7227,7 @@
       ]
     ],
     "keyboard": [],
+    "motion": [],
     "do": [
       "Put the country name or code next to the flag (Figma: flags alone are inaccessible).",
       "Use the Figma Name exactly (harness: flag/unknown-name).",
@@ -7152,6 +7309,7 @@
       ]
     ],
     "keyboard": [],
+    "motion": [],
     "do": [
       "Use line icons by default and solid for selected/filled states and remove affordances (icon-x-circle-solid).",
       "Mark icons decorative when a text label is present.",
@@ -7283,6 +7441,7 @@
         "Activate the focused action"
       ]
     ],
+    "motion": [],
     "do": [
       "A bar title that switches what the screen shows (a mailbox, a project) is a Dropdown: give it titleMenu (Figma Heading-Text Dropdown, a chevron-down after the title). titleDropdown draws the chevron on an onTitleClick title that opens your own picker.",
       "Over a hero photo, start on the photo and turn opaque as the page scrolls: type=\"default-overlay\" (its dark gradient keeps the white title readable) with scrolledType=\"default\" and scrollRef.",
@@ -7453,6 +7612,16 @@
         "Go to the destination"
       ]
     ],
+    "motion": [
+      [
+        "Select",
+        "Colours change at Fast · Standard"
+      ],
+      [
+        "Press",
+        "The item shrinks to 97% at XFast · Standard, springs back at Base · Spring"
+      ]
+    ],
     "do": [
       "Keep 3–5 destinations (harness: bottom-navigation/destinations). Past five, make the fifth tab More (id \"more\", icon-dots-horizontal-line; its value while the screen is one of the rest): its onValueChange opens a BottomSheet type=\"action\" listing the rest, each row navigating (component-usage-rules §17). The bar draws no sheet itself.",
       "Use a solid glyph for the selected state (selectedIcon) and keep the label as the accessible name.",
@@ -7591,6 +7760,7 @@
         "Submit the sheet's form (with onSubmit)"
       ]
     ],
+    "motion": [],
     "do": [
       "Keep one task per sheet and one primary action.",
       "On a phone, open a form in a BottomSheet (its title, the fields, the actions in its footer), never in a ModalForm (harness: modal-form/not-on-phone).",
@@ -7837,6 +8007,7 @@
         "Pick the first match"
       ]
     ],
+    "motion": [],
     "do": [
       "Show the avatar once per run of messages (on the last one) and the name only in groups.",
       "Pass `author` for every message from others (harness: chat/others-need-author); for people without a photo pass `author={{ name }}`: message avatars show first + last name initials ('Nguyen Van Bao' → 'NB'), like the conversation list.",
@@ -8009,6 +8180,7 @@
         "Run the focused action"
       ]
     ],
+    "motion": [],
     "do": [
       "Show Stop while an answer streams and hide feedback actions until it finishes.",
       "Offer 3–4 suggestions in the empty state that start real tasks.",
@@ -8229,6 +8401,7 @@
         "First / last item (the heatmap: first / last cell of the row)"
       ]
     ],
+    "motion": [],
     "do": [
       "Keep a chart card to its title, the metric label over the value, and the chart; say what the chart counts, its source or how the figure is worked out in hint, the (i) after the title (Figma Show Hint), not in an extra line.",
       "Let the tooltip and the active highlight follow the pointer: charts show none until a period is hovered or reached with the keyboard; set initialIndex only to call out one period in a static view.",
@@ -8580,6 +8753,7 @@
       ]
     ],
     "keyboard": [],
+    "motion": [],
     "do": [
       "Build page structure with Stack and Grid and pick the gap by the relationship, the same step everywhere: 2xs inside one inline item, xs a thing and its label or a toolbar row, sm a group of Buttons or choices, md blocks inside one surface and stacked form fields, lg columns and groups inside a surface, xl page sections (Figma Master-Layout).",
       "Step up one level at least between groups: the gap between groups is always larger than the gap inside them.",
@@ -8826,6 +9000,7 @@
       ]
     ],
     "keyboard": [],
+    "motion": [],
     "do": [
       "Give a readout that changes in place (a zoom %, \"3 of 12\", a quantity between − and +) tabularNumbers and a minWidth, so the controls beside it stay put; keep a time or amount beside a row on one line with wrap={false}.",
       "Colour emoji take the alpha of their text colour, so one in a light tone (Content/Neutral/Base or Light: captions, DescriptionList terms, muted text) renders faded: wrap the emoji alone in an opaque span, <Text as=\"span\" textStyle=… tone=\"strongest\">👋</Text>, and keep the words in the light tone (Zen has no Emoji component).",
@@ -9038,6 +9213,7 @@
       ]
     ],
     "keyboard": [],
+    "motion": [],
     "do": [
       "Put one AppShell at the root of each app screen, inside ZenProvider, and pick the pattern from the screen's job (see Use).",
       "Never leave a desktop header's top row empty (the user 2026-10-24): Breadcrumbs or a Search on the left (leading), a Search in the centre (center, up to 400) when it helps, and the utilities on the right (actions): help, notifications (AppShellAction with its count), the account Menu last. A header that is its Main row alone puts the Sidebar toggle in the Sidebar, collapse=\"sidebar\" (harness: app-shell/top-row-filled).",
@@ -9226,6 +9402,7 @@
       ]
     ],
     "keyboard": [],
+    "motion": [],
     "do": [
       "Use exactly one PageHeader (one h1) per page.",
       "Set document.title to the title, then the app name (\"Invoices · Acme\"), whenever the page changes (WCAG 2.4.2).",
@@ -9326,6 +9503,7 @@
       ]
     ],
     "keyboard": [],
+    "motion": [],
     "do": [
       "Inside an AppShell, put the rows in sections (Figma Header/Dashboard): the shell pads each row and keeps the top bar its own.",
       "Give the Search a placeholder that names what it searches (\"Search leave requests\").",
@@ -9485,6 +9663,7 @@
         "Move and select within a radio FormFieldset"
       ]
     ],
+    "motion": [],
     "do": [
       "Bind fields with the helpers ({...form.field(\"email\")}, {...form.selectField(\"role\")}, {...form.checkboxField(\"terms\")}); each one matches its field's own change signature.",
       "Show an error when the user leaves a field with a bad value or submits, and clear it as soon as the value is fixed (useFormState does both).",
@@ -9657,6 +9836,7 @@
         "Follow the link (external: in a new tab)"
       ]
     ],
+    "motion": [],
     "do": [
       "Write link text that names the destination and makes sense on its own (“Billing settings”, “Status page”) (harness: link/vague-text).",
       "Underline links inside running text with underline=\"always\", so they never rely on colour alone.",
@@ -9830,6 +10010,7 @@
         "The menu is a Bottom Sheet: the arrows and typeahead still move, Tab stays inside, Escape closes and returns focus"
       ]
     ],
+    "motion": [],
     "do": [
       "Name an icon-only trigger after its object, aria-label=\"Actions for INV-1042\"; the name also labels the menu.",
       "Start labels with a verb and keep them to 1–3 words; end with “…” only when the action asks for more input (Move to…).",
@@ -9996,6 +10177,7 @@
       ]
     ],
     "keyboard": [],
+    "motion": [],
     "do": [
       "Wrap the app in exactly one root ZenProvider and import \"@zen-ds/react/styles.css\" once.",
       "Build phone apps with typography=\"mobile\" (and density=\"comfortable\" when targets are touch-first).",
@@ -10094,6 +10276,7 @@
       ]
     ],
     "keyboard": [],
+    "motion": [],
     "do": [
       "Keep one end edge (user, 2026-10-04 / 10-06): every row ends on the list's end edge. A row action sits Gap/XSmall (8px) after its own value and takes room only in its row, as an iOS value cell with an accessory and Figma's Item (Content · Action): a row without an action keeps its value on the edge, so Copy on one DNS value next to Type and Host is fine. A Flat icon action lines its icon, not its 32px box, up with the edge. Amounts that add up to a total take no row actions (they must share one edge with the total): a one-off action there (remove a discount) is a removable Badge beside the term.",
       "Use inline for short values (amounts, dates, statuses) and layout=\"stacked\" for long ones (addresses, emails, notes).",
@@ -10211,6 +10394,7 @@
         "Run the focused action"
       ]
     ],
+    "motion": [],
     "do": [
       "Hold one Primary, the screen's main action (harness: action-bar/one-primary).",
       "On phones pick the direction by the actions: vertical when one main action leads (Add to cart, with Save for later below: Large full-width, Primary on top); horizontal when the two are a pair people choose between (Clear all · Show 6 prints, Decline · Accept: two Large buttons, Primary at the end) (harness: action-bar/full-width-size, action-bar/primary-order).",
@@ -10361,6 +10545,7 @@
       ]
     ],
     "keyboard": [],
+    "motion": [],
     "do": [
       "Use frame={false} for a cut-out picture on a transparent background (a mascot, a product without its backdrop): the frame would show as a faint square around it.",
       "Always pass alt: what the picture shows in context; alt=\"\" only when it is decorative or text beside it names it (harness: image/needs-alt).",
@@ -10485,6 +10670,7 @@
         "Follow the skip link; focus moves to the main content"
       ]
     ],
+    "motion": [],
     "do": [
       "Start hidden text that continues a visible label with a space and no punctuation (`Edit<VisuallyHidden> email</VisuallyHidden>`) so the name reads as one phrase.",
       "Render a status region from the start, empty, then change its text; a region inserted together with its message is often not announced.",
