@@ -14,6 +14,8 @@ How to maintain it:
 
 ## [0.4.0] — Unreleased
 
+- DatePickerItem (and the Calendar week strip and month, React and Vue): the event dots no longer sit on a strip of the
+  day's own fill or Today ring that stuck out past the circle under a selected day or today. Only the dots show.
 - Zen Studio: Bottom navigation's "Show labels" switch sits in the open Content group, right under CTA, so the labels
   turn off where you look for them; it was folded away in Advanced because its description names the accessible name.
   A FormFieldset's "Hide legend" moves to Content the same way.
