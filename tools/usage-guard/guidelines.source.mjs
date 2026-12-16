@@ -1050,3 +1050,24 @@ export const keyboard = {
   "ai-chat": [["Enter", "Send the prompt"], ["Shift+Enter", "New line"], ["Tab (with onAccept)", "Keep the guessed intent the app shows, then move on as usual (into the proposed UI when it is next)"], ["Escape (with onClear)", "Clear the prompt and what the app previews for it"], ["Tab", "Reach Copy / Regenerate / feedback under an answer"], ["Enter / Space", "Run the focused action"]],
   chart: [["Tab", "Focus the chart"], ["← / →", "Previous / next point, bar, slice or ring (the Tooltip or the centre follows)"], ["↑ / ↓", "Previous / next bar (horizontal BarChart); row above / below (HeatmapChart); previous / next row (BarList, BulletChart); previous / next stage (FunnelChart)"], ["Home / End", "First / last item (the heatmap: first / last cell of the row)"]],
 };
+
+/** Micro-interactions per component, as implemented (micro-interactions batches A–E, 2026-12): rendered in the
+ *  platform's Motion section and the docs. Durations and curves are Motion tokens (Foundations › Motion); movement and
+ *  scale are multiplied by `--zen-motion-movement`, so reduced motion keeps the fades and colours and drops the rest.
+ *  The Zen Figma library carries the same states as prototype connections (Smart animate). */
+export const motion = {
+  button: [["Hover / press", "Colours change at Fast · Standard; a text Button never scales (dense toolbars would shimmer)"], ["Press (icon-only)", "Shrinks to 97% at XFast · Standard and springs back at Base · Spring on release"], ["Icon changes (icon-only)", "The new icon fades and grows in at Fast · Standard, e.g. copy → check; nothing on first render"]],
+  chip: [["Hover / select", "Colours change at Fast · Standard"], ["Press", "Shrinks to 97% at XFast · Standard, springs back at Base · Spring"], ["Selected (filter)", "The check or remove mark fades and grows in at XFast · Standard"]],
+  card: [["Hover", "Shadow and background at Fast · Standard"], ["Press (clickable card)", "Shrinks to 99%, a large surface, at XFast · Standard; springs back at Base · Spring"]],
+  "bottom-navigation": [["Select", "Colours change at Fast · Standard"], ["Press", "The item shrinks to 97% at XFast · Standard, springs back at Base · Spring"]],
+  checkbox: [["Check / indeterminate", "Box fills at Fast · Standard; the mark fades and grows in at XFast · Standard"], ["Hover", "The halo fades in at Fast · Standard"]],
+  "radio-button": [["Select", "The dot fades and grows in at XFast · Standard; the ring's colour at Fast · Standard"], ["Hover", "The halo fades in at Fast · Standard"]],
+  toggle: [["Switch on / off", "The thumb travels at Base · Spring (about 3% overshoot); the track colour at Base · Standard"]],
+  tabs: [["Select", "The indicator slides and stretches to the new tab at Base · Spring; labels change colour at Fast · Standard"]],
+  segmented: [["Select", "The thumb slides to the new segment at Base · Spring; labels swap colour as it sets off (Fast · Standard)"]],
+  slider: [["Drag", "The thumb grows to 115% at XFast · Standard while held and springs back at Base · Spring"], ["Hover / focus", "The halo at Fast · Standard"]],
+  badge: [["Count changes (BadgeCounter)", "The new number fades in and rises 4px at Fast · Standard; nothing on first render"]],
+  rating: [["Hover", "The star grows to 108% at Fast · Standard"], ["Select", "The chosen star pops to 115% and back at Base · Standard, once"]],
+  progress: [["Value changes (ProgressBar)", "The fill grows or shrinks from the start edge (scaleX, no layout change) at Slow · Standard"]],
+  sidebar: [["Collapse / expand", "The rail's width animates at Base · Standard (a deliberate layout exception)"], ["Sub-menu", "The flyout comes in at Base · Emphasized"]],
+};

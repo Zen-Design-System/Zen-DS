@@ -115,6 +115,15 @@ type PopoverItemData = { id: string; label: ReactNode; value?: string; caption?:
 | Delete / Backspace | Clear the selection (when clearable) |
 | (phone) | popoverItems open in a Bottom Sheet: Tab stays inside, Escape closes and returns focus |
 
+## Motion
+Motion tokens (Foundations › Motion); reduced motion keeps fades and colours and drops movement and scale.
+
+| When | Motion |
+| --- | --- |
+| Hover / select | Colours change at Fast · Standard |
+| Press | Shrinks to 97% at XFast · Standard, springs back at Base · Spring |
+| Selected (filter) | The check or remove mark fades and grows in at XFast · Standard |
+
 ## ✅ Do
 - Space chips side by side Gap/XSmall (8px): a row Stack of Chips takes gap="xs", and ChipGroup spaces its chips so already (the user 2026-10-24; harness: chip/row-gap).
 - On a colour band, a Solid hue card or a photo, give every chip an overlay level (ChipGroup too): black-overlay by default (level="overlay"), white-overlay on a solid colour. Primary and Secondary take mode tokens that flip in dark mode, and their Accent focus ring vanishes on the band.

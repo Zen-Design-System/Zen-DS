@@ -71,6 +71,15 @@ Also accepts `Omit<ButtonHTMLAttributes<HTMLButtonElement>, "children">`.
 | Enter / Space | Activate the button |
 | Tab / Shift+Tab | Move focus |
 
+## Motion
+Motion tokens (Foundations › Motion); reduced motion keeps fades and colours and drops movement and scale.
+
+| When | Motion |
+| --- | --- |
+| Hover / press | Colours change at Fast · Standard; a text Button never scales (dense toolbars would shimmer) |
+| Press (icon-only) | Shrinks to 97% at XFast · Standard and springs back at Base · Spring on release |
+| Icon changes (icon-only) | The new icon fades and grows in at Fast · Standard, e.g. copy → check; nothing on first render |
+
 ## ✅ Do
 - Give each surface exactly one Primary button, the main CTA.
 - Use Tertiary for every other action; it is the most common level.

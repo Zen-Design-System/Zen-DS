@@ -62,6 +62,14 @@ Figma Checkbox/Mark on its own (16px, State=Default): the visual control for row
 | --- | --- |
 | Space | Check / uncheck |
 
+## Motion
+Motion tokens (Foundations › Motion); reduced motion keeps fades and colours and drops movement and scale.
+
+| When | Motion |
+| --- | --- |
+| Check / indeterminate | Box fills at Fast · Standard; the mark fades and grows in at XFast · Standard |
+| Hover | The halo fades in at Fast · Standard |
+
 ## ✅ Do
 - Always give a label; clicking the label toggles.
 - Use indeterminate only for a parent whose children are partially selected; clicking resolves it.

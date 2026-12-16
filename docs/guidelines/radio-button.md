@@ -50,6 +50,14 @@ Generated from the TypeScript source; full JSON in `docs/api/radio-button.json`.
 | Tab | Move into the group (to the checked radio) |
 | ↑ ↓ ← → | Move and select within the group |
 
+## Motion
+Motion tokens (Foundations › Motion); reduced motion keeps fades and colours and drops movement and scale.
+
+| When | Motion |
+| --- | --- |
+| Select | The dot fades and grows in at XFast · Standard; the ring's colour at Fast · Standard |
+| Hover | The halo fades in at Fast · Standard |
+
 ## ✅ Do
 - Wrap radios in role=radiogroup with an aria-label, and share one name.
 - Pre-select the recommended option when there is a safe default.

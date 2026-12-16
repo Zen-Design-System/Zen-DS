@@ -60,6 +60,14 @@ Figma Slider/Horizontal (4010:35946): a rounded Neutral/Subtle rail with a fille
 | Page Up / Page Down | Larger step |
 | Home / End | Minimum / maximum |
 
+## Motion
+Motion tokens (Foundations › Motion); reduced motion keeps fades and colours and drops movement and scale.
+
+| When | Motion |
+| --- | --- |
+| Drag | The thumb grows to 115% at XFast · Standard while held and springs back at Base · Spring |
+| Hover / focus | The halo at Fast · Standard |
+
 ## ✅ Do
 - Use a Solid icon for the leading Icon (it sits inside the filled track): icon-volume-max-solid, icon-sun-solid.
 - Always name it (harness: slider/needs-name) and give valueText for units ("40%", "120 gigabytes").

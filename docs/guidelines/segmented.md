@@ -78,6 +78,13 @@ type SegmentedState = "default" | "hover" | "focused" | "disabled"
 | Tab / Shift+Tab | Move between segments |
 | Enter / Space | Select the focused segment |
 
+## Motion
+Motion tokens (Foundations › Motion); reduced motion keeps fades and colours and drops movement and scale.
+
+| When | Motion |
+| --- | --- |
+| Select | The thumb slides to the new segment at Base · Spring; labels swap colour as it sets off (Fast · Standard) |
+
 ## ✅ Do
 - Use size medium (the default) on desktop and on phones; small only inside a genuinely narrow component space (a dense card header or table toolbar), never just to save room on a page.
 - Keep the default level (Secondary), the most common case; set level="primary" only when the switch needs extra emphasis (e.g. a billing-period toggle).

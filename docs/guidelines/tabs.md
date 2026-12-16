@@ -94,6 +94,13 @@ type TabOption = { id: string; label?: ReactNode; icon?: IconName | ReactNode; b
 | Home / End | First / last tab |
 | Tab | Move into the active panel |
 
+## Motion
+Motion tokens (Foundations › Motion); reduced motion keeps fades and colours and drops movement and scale.
+
+| When | Motion |
+| --- | --- |
+| Select | The indicator slides and stretches to the new tab at Base · Spring; labels change colour at Fast · Standard |
+
 ## ✅ Do
 - Use size medium (the default) on desktop and on phones; small only inside a genuinely narrow component space (a dense card header or table toolbar), never just to save room on a page; large only as the desktop top-navigation bar (64px, Indicator), never inside page content.
 - Give the tablist an aria-label and pair each tab with a TabPanel.

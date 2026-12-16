@@ -115,7 +115,7 @@ check("easing: written unless Emphasized or Instant", [
   protoActionCode("navigate", "home", { animation: "instant", easing: "exit" }),
   protoActionCode("close", undefined, { easing: "standard" }),
 ], ['proto.navigate("home", { animation: "push", easing: "linear" })', 'proto.navigate("home")', 'proto.navigate("home", { animation: "instant" })', 'proto.close({ easing: "standard" })']);
-check("easing: read back when it is one of the four tokens", [optionsOf("navigate", ["home", { easing: "exit" }]), optionsOf("back", [{ easing: "bounce" }]), EASINGS], [{ easing: "exit" }, {}, ["standard", "emphasized", "exit", "linear"]]);
+check("easing: read back when it is one of the five tokens", [optionsOf("navigate", ["home", { easing: "exit" }]), optionsOf("navigate", ["home", { easing: "spring" }]), optionsOf("back", [{ easing: "bounce" }]), EASINGS], [{ easing: "exit" }, { easing: "spring" }, {}, ["standard", "emphasized", "exit", "spring", "linear"]]);
 const motion = parsePage(page.replace('<Button onClick={proto.navigate("files")}>', '<Button onClick={proto.navigate("files", { animation: "slide", direction: "up" })} whileHovering={proto.open("confirm")}>').replace('<Screen id="files" title="Files" device="phone" state="empty" />', '<Screen id="files" title="Files" device="phone" state="empty" onDelay={proto.back({ delay: 900 })} />'), { components: new Set(["BottomNavigation", "Button", "Dialog", "Segmented", "Sidebar", "SidebarMenuItem", "Stack"]) });
 check("round 2 parses", motion.errors, []);
 check("a frame id finds its Screen (state) or Overlay", [frameNodeOf(motion, "screen:files:empty")?.props.onDelay?.action, frameNodeOf(motion, "overlay:confirm")?.name, frameNodeOf(motion, "screen:nope")], ["back", "Overlay", null]);

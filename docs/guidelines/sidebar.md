@@ -146,6 +146,14 @@ type SidebarSection = { label?: string; action?: ReactNode; items: SidebarItem[]
 | Enter / Space | Open an item or expand a group (link rows: Enter) |
 | Escape | Close the sub-menu flyout |
 
+## Motion
+Motion tokens (Foundations › Motion); reduced motion keeps fades and colours and drops movement and scale.
+
+| When | Motion |
+| --- | --- |
+| Collapse / expand | The rail's width animates at Base · Standard (a deliberate layout exception) |
+| Sub-menu | The flyout comes in at Base · Emphasized |
+
 ## ✅ Do
 - One elevation per screen, set by the Sidebar: Canvas default (grey) + the default Sidebar (Surface + shadow) + Shadow cards with no border; Canvas alt (white) + a Sidebar on the canvas (background default with shadow={false}: Surface/Default is the white canvas's own colour; add divider for a full-height line inside it) + bordered cards; Canvas flat + a Flat Sidebar + Flat-Border cards. Never a shadowed Sidebar on a white Canvas (harness theme/mixed-elevation, theme/navigation-surface).
 - Give destinations an href so rows are real links (open in a new tab, copy the address), and pass the current route's id as selectedId instead of remapping selected in sections.

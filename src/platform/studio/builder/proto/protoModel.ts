@@ -85,9 +85,10 @@ export const DEFAULT_DIRECTION: ProtoDirection = "left";
 export type ProtoDuration = "fast" | "base" | "slow";
 export const DURATIONS: ReadonlyArray<ProtoDuration> = ["fast", "base", "slow"];
 export const DEFAULT_DURATION: ProtoDuration = "base";
-/** Motion/Ease tokens (tokens/source/motion.json): Play's curve, Emphasized unless one is picked (W-51a). */
-export type ProtoEasing = "standard" | "emphasized" | "exit" | "linear";
-export const EASINGS: ReadonlyArray<ProtoEasing> = ["standard", "emphasized", "exit", "linear"];
+/** Motion/Ease tokens (tokens/source/motion.json): Play's curve, Emphasized unless one is picked (W-51a). Spring (user
+ *  2026-12-16) overshoots ~3%: a selection mark that travels or a pressed control coming back, as the components do. */
+export type ProtoEasing = "standard" | "emphasized" | "exit" | "spring" | "linear";
+export const EASINGS: ReadonlyArray<ProtoEasing> = ["standard", "emphasized", "exit", "spring", "linear"];
 export const DEFAULT_EASING: ProtoEasing = "emphasized";
 export const DEFAULT_DELAY = 800;
 /** An action's options: its animation, and (After delay) how long the screen shows first. */

@@ -103,6 +103,14 @@ type OpinionEmotion = "very-disappointed" | "😡" | "Very Disappointed" | "disa
 | ← / → | Change the rating |
 | Space | Select the focused option |
 
+## Motion
+Motion tokens (Foundations › Motion); reduced motion keeps fades and colours and drops movement and scale.
+
+| When | Motion |
+| --- | --- |
+| Hover | The star grows to 108% at Fast · Standard |
+| Select | The chosen star pops to 115% and back at Base · Standard, once |
+
 ## ✅ Do
 - Ask one clear question as the aria-label and visible heading (harness: rating/needs-name).
 - Show the meaning of the current star value in words ("Great").

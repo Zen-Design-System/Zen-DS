@@ -4,7 +4,7 @@
 //   node tools/usage-guard/build-guidelines.mjs --check  fail if any generated file is stale
 import fs from "node:fs";
 import path from "node:path";
-import { guidelines, keyboard } from "./guidelines.source.mjs";
+import { guidelines, keyboard, motion } from "./guidelines.source.mjs";
 import { rules, setDeprecatedProps } from "./check-usage.mjs";
 import { buildApi, compactProps } from "../../scripts/build-api.mjs";
 import { checkUnions } from "./check-unions.mjs";
@@ -81,6 +81,7 @@ for (const g of guidelines) {
     "",
     ...propsSection(g.slug),
     ...((keyboard[g.slug] ?? []).length ? ["## Keyboard", "| Keys | Action |", "| --- | --- |", ...keyboard[g.slug].map(([keys, action]) => `| ${keys} | ${action} |`), ""] : []),
+    ...((motion[g.slug] ?? []).length ? ["## Motion", "Motion tokens (Foundations › Motion); reduced motion keeps fades and colours and drops movement and scale.", "", "| When | Motion |", "| --- | --- |", ...motion[g.slug].map(([when, what]) => `| ${when} | ${what} |`), ""] : []),
     "## ✅ Do",
     list(g.do),
     "",
@@ -135,7 +136,7 @@ files.set(contractFile, contract.text);
 files.set(path.join(root, "platforms/tests/demo-vectors.json"), await demoVectors(root));
 // Platform copy: the component pages render Do/Don't from this file (same source, no drift).
 files.set(path.join(root, "src/platform/guidelines.generated.json"), JSON.stringify(Object.fromEntries(guidelines.map((g) => [g.slug, {
-  title: g.title, purpose: g.purpose, use: g.use, avoid: g.avoid, api: g.api, keyboard: keyboard[g.slug] ?? [], do: g.do, dont: g.dont, a11y: g.a11y, content: g.content, refs: g.refs,
+  title: g.title, purpose: g.purpose, use: g.use, avoid: g.avoid, api: g.api, keyboard: keyboard[g.slug] ?? [], motion: motion[g.slug] ?? [], do: g.do, dont: g.dont, a11y: g.a11y, content: g.content, refs: g.refs,
   file: `docs/guidelines/${g.slug}.md`,
   rules: rulesFor(g).map(({ id, severity, summary, allow }) => ({ id, severity, summary, allow })),
 }])), null, 2) + "\n");

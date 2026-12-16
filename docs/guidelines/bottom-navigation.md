@@ -66,6 +66,14 @@ interface BottomNavigationItem { id: string; label: string; icon: IconName | Rea
 | Tab / Shift+Tab | Move between destinations and the action |
 | Enter / Space | Go to the destination |
 
+## Motion
+Motion tokens (Foundations › Motion); reduced motion keeps fades and colours and drops movement and scale.
+
+| When | Motion |
+| --- | --- |
+| Select | Colours change at Fast · Standard |
+| Press | The item shrinks to 97% at XFast · Standard, springs back at Base · Spring |
+
 ## ✅ Do
 - Keep 3–5 destinations (harness: bottom-navigation/destinations). Past five, make the fifth tab More (id "more", icon-dots-horizontal-line; its value while the screen is one of the rest): its onValueChange opens a BottomSheet type="action" listing the rest, each row navigating (component-usage-rules §17). The bar draws no sheet itself.
 - Use a solid glyph for the selected state (selectedIcon) and keep the label as the accessible name.

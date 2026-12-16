@@ -71,6 +71,13 @@ Also accepts `Omit<InputHTMLAttributes<HTMLInputElement>, "size" | "type">`.
 | --- | --- |
 | Space | Switch on / off |
 
+## Motion
+Motion tokens (Foundations › Motion); reduced motion keeps fades and colours and drops movement and scale.
+
+| When | Motion |
+| --- | --- |
+| Switch on / off | The thumb travels at Base · Spring (about 3% overshoot); the track colour at Base · Standard |
+
 ## ✅ Do
 - Apply the change immediately; no confirm button.
 - On phones use size large: components keep their full size on mobile, the smaller sizes are for dense desktop rows, tables and panels (harness: mobile/full-size-controls).

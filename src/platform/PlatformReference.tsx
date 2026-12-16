@@ -11,7 +11,7 @@ import { guidelineSlugFor } from "./PlatformGuidelines";
 import type { PlatformPage } from "./PlatformExamples";
 
 /** Optional reference data emitted by tools/usage-guard/build-guidelines.mjs next to the Do/Don't copy. */
-type Reference = { title?: string; api?: [string, string, string][]; keyboard?: [string, string][] };
+type Reference = { title?: string; api?: [string, string, string][]; keyboard?: [string, string][]; motion?: [string, string][] };
 const referenceFor = (page: PlatformPage): Reference | undefined => (guidelines as unknown as Record<string, Reference>)[guidelineSlugFor(page)];
 
 /** Anchored page section; the "On this page" rail lists every rendered section by its `data-toc-label`. */
@@ -46,6 +46,24 @@ export function ComponentKeyboard({ page }: { page: PlatformPage }) {
   );
 }
 
+/** Micro-interactions as implemented (tools/usage-guard/guidelines.source.mjs `motion`). */
+export function ComponentMotion({ page }: { page: PlatformPage }) {
+  const rows = referenceFor(page)?.motion;
+  if (!rows?.length) return null;
+  return (
+    <PlatformSection id="motion" label="Motion">
+      <section className="pe-section" aria-labelledby="platform-motion-title">
+        <SectionHead id="platform-motion-title" title="Motion">How the component answers a hover, press or change. Durations and curves are Motion tokens; reduced motion keeps fades and colours and drops movement and scale.</SectionHead>
+        <SheetTable aria-label="Motion" rows={rows.map(([when, motion]) => ({ when, motion }))} getRowId={(row) => row.when}
+          columns={[
+            { id: "when", header: "When", width: "32%", cell: (row) => <TableText bold>{row.when}</TableText> },
+            { id: "motion", header: "Motion", cell: (row) => <TableText>{row.motion}</TableText> },
+          ]} />
+      </section>
+    </PlatformSection>
+  );
+}
+
 export function ComponentApi({ page }: { page: PlatformPage }) {
   const rows = referenceFor(page)?.api;
   if (!rows?.length) return null;
@@ -68,8 +86,8 @@ type ApiProp = { name: string; type: string; required: boolean; default: string 
 type ApiComponent = { name: string; extends: string | null; props: ApiProp[] };
 const propsFor = (page: PlatformPage): ApiComponent[] | undefined => (apiReference as unknown as Record<string, ApiComponent[]>)[guidelineSlugFor(page)];
 
-/** Does the page have a Keyboard or an API table (the Studio board draws its Docs frame only then)? */
-export const hasComponentReference = (page: PlatformPage) => Boolean(referenceFor(page)?.keyboard?.length || referenceFor(page)?.api?.length);
+/** Does the page have a Keyboard, Motion or API table (the Studio board draws its Docs frame only then)? */
+export const hasComponentReference = (page: PlatformPage) => Boolean(referenceFor(page)?.keyboard?.length || referenceFor(page)?.motion?.length || referenceFor(page)?.api?.length);
 /** The components whose props the page documents, in its order (the Studio board draws one Props frame each). */
 export const propsComponentNames = (page: PlatformPage) => (propsFor(page) ?? []).map((component) => component.name);
 
