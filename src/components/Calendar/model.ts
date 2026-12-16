@@ -305,7 +305,8 @@ export function calendarWeekStripModel({ week, selected, today, events, locale }
       label: formatFullDate(date, locale),
       isSelected: Boolean(selected) && dayKey(date) === dayKey(selected as Date),
       isToday: dayKey(date) === dayKey(today),
-      events: eventsOnDay(events, date).length,
+      // One dot per event, in its calendar's colour (DatePickerItem `event`).
+      events: eventsOnDay(events, date).map((event) => event.color ?? "brand"),
     })),
   };
 }

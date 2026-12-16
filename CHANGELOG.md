@@ -17,6 +17,11 @@ How to maintain it:
 - Zen Studio: Create component (⌥⌘K, or right-click › Create component) works on a frame drawn on the canvas, as in
   Figma. The frame becomes a main component in the same place, with its size, fill, corners and layers. Before, ⌥⌘K did
   nothing when the frame was selected. A device Screen now says why it can't become a component.
+- DatePicker, DatePickerItem and Calendar (week strip, phone month), React and Vue: event dots sit 4px under the day's
+  circle instead of inside it, so a selected day or today never covers them, and each dot takes its event's calendar
+  colour (Brand, Blue, Violet, Teal, Green, Orange, Pink). `DatePicker events` entries take a `color`, and
+  `DatePickerItem event` takes one colour per event (`["brand", "blue"]`). A month with dots spaces its rows
+  12px apart, with 8px under the last week. Figma: new `.Primitives/Date-Picker/Item/Event-Dot`; Event-List moved under the Item's Container.
 - Zen Studio: a selected layer or frame shows its 4 corner squares only, as in Figma. The marks in the middle of its
   edges are gone; the edges still resize it.
 - DatePickerItem (and the Calendar week strip and month, React and Vue): the event dots no longer sit on a strip of the

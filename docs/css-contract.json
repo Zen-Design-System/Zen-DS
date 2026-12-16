@@ -798,6 +798,7 @@
         ],
         "data-today": [],
         "data-variant": [
+          "dot",
           "tile"
         ]
       },
@@ -1620,6 +1621,14 @@
         "data-calendar": [
           "dual",
           "stacked"
+        ],
+        "data-color": [
+          "blue",
+          "green",
+          "orange",
+          "pink",
+          "teal",
+          "violet"
         ],
         "data-device": [
           "mobile"

@@ -16843,7 +16843,7 @@
                     "$ref": "#/$defs/marker"
                   }
                 ],
-                "description": "Days with events: dots under each day (Figma `.Primitives/Date-Picker/Item` Event, `Event-List` 510:36577), a date for one dot or `{ date, count }` for 1–4 (more show 4; a date lis"
+                "description": "Days with events: dots under each day's circle (Figma `.Primitives/Date-Picker/Item` Event, `Event-List` 510:36577), a date for one dot or `{ date, count, color }` for 1–4 in its c"
               },
               "today": {
                 "anyOf": [
@@ -49981,6 +49981,17 @@
         },
         "count": {
           "type": "number"
+        },
+        "color": {
+          "enum": [
+            "brand",
+            "blue",
+            "violet",
+            "teal",
+            "green",
+            "orange",
+            "pink"
+          ]
         }
       },
       "required": [
