@@ -53,13 +53,21 @@ span.zen-date-picker__month { cursor: default; }
 .zen-date-picker__day[data-state="in-range"]:hover:not(:disabled) > span:not(.zen-date-picker__events) { background: var(--zen-color-background-inverse-solid-default); }
 .zen-date-picker__day[data-state="today"] > span:not(.zen-date-picker__events) { box-shadow: inset 0 0 0 2px var(--zen-date-picker-item-border-today); }
 .zen-date-picker__day[data-state="disabled"], .zen-date-picker__day.is-blank { color: var(--zen-color-content-disabled, rgb(0 0 0 / 27%)); cursor: default; }
-/* Event (.Primitives/Date-Picker/Item/Event-List 510:36577): a 4px Corner-Radius/Rounded dot, 4px (Medium) or 2px (Small) above the bottom edge. */
-/* Figma Event-List (510:36577): 1–4 dots, 4px, Spacing/Gap/3XSmall apart, centred 4px above the bottom (Small: 2px);
-   Content/Accent/Light, Date-Picker-Item/Content/Selected on a selected day (Variant=On-Selected). */
-.zen-date-picker__events { position: absolute; right: 0; bottom: 4px; left: 0; display: flex; justify-content: center; gap: var(--zen-spacing-gap-3-xsmall, 2px); pointer-events: none; }
+/* Event (.Primitives/Date-Picker/Item/Event-List 510:36577, user 2026-12-16 option C): 1–4 dots of 4px on
+   Corner-Radius/Rounded, Spacing/Gap/3XSmall apart, centred 4px (Spacing/Gap/2XSmall) under the day, outside its circle,
+   so a selected day's fill or the Today ring never sits behind them. Each dot takes its event's calendar colour
+   (.Primitives/Date-Picker/Item/Event-Dot Color): Brand Content/Accent/Light, the other hues Background/Support/<Hue>/Solid. */
+.zen-date-picker__events { position: absolute; top: calc(100% + var(--zen-spacing-gap-2-xsmall, 4px)); right: 0; left: 0; display: flex; justify-content: center; gap: var(--zen-spacing-gap-3-xsmall, 2px); pointer-events: none; }
 .zen-date-picker__events i { width: 4px; height: 4px; flex: 0 0 auto; border-radius: var(--zen-corner-radius-rounded, 1000px); background: var(--zen-color-content-accent-light); }
-.zen-date-picker__day[data-size="small"] .zen-date-picker__events { bottom: 2px; }
-.zen-date-picker__day:is([data-state="single-selected"], [data-state="range-selected-start"], [data-state="range-selected-end"]) .zen-date-picker__events i { background: var(--zen-date-picker-item-content-selected); }
+.zen-date-picker__events i[data-color="blue"] { background: var(--zen-color-background-support-blue-solid); }
+.zen-date-picker__events i[data-color="violet"] { background: var(--zen-color-background-support-violet-solid); }
+.zen-date-picker__events i[data-color="teal"] { background: var(--zen-color-background-support-teal-solid); }
+.zen-date-picker__events i[data-color="green"] { background: var(--zen-color-background-support-green-solid); }
+.zen-date-picker__events i[data-color="orange"] { background: var(--zen-color-background-support-orange-solid); }
+.zen-date-picker__events i[data-color="pink"] { background: var(--zen-color-background-support-pink-solid); }
+/* A month that shows dots opens its weeks up by Spacing/Gap/Small and keeps Spacing/Padding/XSmall under the last one,
+   so the dots (4 + 4px under each day) never touch the next week or get cut when the month slides. */
+.zen-date-picker__grid:has(.zen-date-picker__events) { row-gap: var(--zen-spacing-gap-small, 12px); padding-bottom: var(--zen-spacing-padding-xsmall, 8px); }
 .zen-date-picker__day[data-state="weekend"] { color: var(--zen-color-content-neutral-light, rgb(0 0 0 / 49%)); }
 /* Weekend-Hover (Item 455:33517, Mobile Item 9921:3283): the label turns Strongest under the hover fill. */
 .zen-date-picker__day[data-state="weekend"]:hover:not(:disabled) { color: var(--zen-color-content-neutral-strongest, #111); }

@@ -43,3 +43,24 @@ under today (30) on a grey ring strip; both were wider than the circle.
   rerun with `studio:e2e --rows=`: 82 works, 0 broken, 475 s. Shipped with --skip-gate.
 - Option C (user's pick: dots under the circle, in the event's calendar colour) is a Figma draft only (Event-Dot
   17766:2491, Item sets 455:33517 and 9921:3283, Week-Strip, mobile Month). Code waits for the user's OK on the draft.
+
+## Event dots option C: under the circle, in calendar colours (M)
+
+The user approved the Figma draft ("OK code phương án C luôn").
+- **Figma** (9nZv4uW2LT21yuHabMTCh1, not yet published by the user):
+  - New `.Primitives/Date-Picker/Item/Event-Dot` set (17766:2491). Color = Brand (Content/Accent/Light) and Blue, Violet,
+    Teal, Green, Orange, Pink (Background/Support/<Hue>/Solid).
+  - Event-List dots are now `Dot` instances. In both Item sets, the Event-List moved out of the Container to the root,
+    absolute, 4px under the circle.
+  - Week-Strip Dot columns pad 8px at the bottom. Month mobile weeks are Gap/Small apart, with Padding/XSmall under them.
+- **Code:** one shared model for React and Vue.
+  - `datePickerItemModel` returns a colour per dot; `datePickerEventCounts` returns a colour list per day.
+    `DatePickerEvent.color` and `DatePickerItemEvent` were added.
+  - CSS: dots at `top: calc(100% + Gap/2XSmall)`, one `data-color` rule per hue. A `.zen-date-picker__grid` that holds
+    dots gets row-gap Gap/Small plus Padding/XSmall (`:has`). The week strip's dot days and the phone month reserve
+    the same room.
+  - The Calendar models pass each event's colour.
+- **Contracts:** the 8 date-picker sets plus Event-Dot were re-captured. Suites now read `Event` / `Event > Dot` on the
+  day root, and there is a new `date-picker-event-dot.mjs`.
+- **Tests:** calendar.test.tsx covers the dots 4px under the day, centred; a selected day keeps brand dots; colours per
+  entry; and the week strip and phone month (colours, nothing past the bottom).

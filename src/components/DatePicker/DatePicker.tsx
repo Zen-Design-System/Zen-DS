@@ -24,12 +24,12 @@ import {
   datePickerMonthStart, datePickerMonths, datePickerNavIcon, datePickerNextRange, datePickerPrefersReducedMotion, datePickerSameSelection,
   datePickerSelectionKey, datePickerTabbableDay, datePickerTimeKey, datePickerWheelDelta, datePickerWheelEase,
   datePickerWheelKeyStep, datePickerWheelReleaseTarget, datePickerWheelResolve, datePickerWheelRows, datePickerWheelTrimSamples,
-  datePickerWeekdayInitials, datePickerWeekdayNames, type DatePickerDevice, type DatePickerEvent, type DatePickerItemState, type DatePickerRange,
+  datePickerWeekdayInitials, datePickerWeekdayNames, type DatePickerDevice, type DatePickerEvent, type DatePickerItemEvent, type DatePickerItemState, type DatePickerRange,
   type DatePickerSelection, type DatePickerTime, type DatePickerWheelSample,
 } from "./model";
 
 // The types and the calendar maths live in the web core (model.ts, shared with the Vue port).
-export type { DatePickerDevice, DatePickerEvent, DatePickerItemState, DatePickerRange, DatePickerTime } from "./model";
+export type { DatePickerDevice, DatePickerEvent, DatePickerEventColor, DatePickerItemEvent, DatePickerItemState, DatePickerRange, DatePickerTime } from "./model";
 
 export interface DatePickerItemProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, "children"> {
   day?: number | string;
@@ -37,10 +37,11 @@ export interface DatePickerItemProps extends Omit<ButtonHTMLAttributes<HTMLButto
    * name is the locale's "Day N". The calendar passes it for every day. */
   date?: Date;
   state?: DatePickerItemState;
-  /** Events on this day, drawn as dots under it (Figma `.Primitives/Date-Picker/Item/Event-List` 510:36577): `true` or a
-   *  count, 1–4 dots (more show 4), 4px apart by Spacing/Gap/3XSmall; Content/Accent/Light, Date-Picker-Item/Content/
-   *  Selected on a selected day (Variant=On-Selected). The day's name ends with the count ("…, 2 events"). */
-  event?: boolean | number;
+  /** Events on this day, drawn as dots under its circle (Figma `.Primitives/Date-Picker/Item/Event-List` 510:36577,
+   *  4px under the day by Spacing/Gap/2XSmall, outside its fill): `true` or a count of brand dots, or one calendar colour
+   *  per event (`["brand", "blue"]`, Figma `Event-Dot` Color). 1–4 dots (more show 4), 2px apart by Spacing/Gap/3XSmall.
+   *  The day's name ends with the count ("…, 2 events"). */
+  event?: DatePickerItemEvent;
   /** Medium 32px (default) or Small 24px; short (sm, md…) or Figma (small, medium…) spelling. Ignored on mobile. */
   size?: "md" | "sm" | "medium" | "small";
   /** `mobile`: `.Primitives/Mobile-Date-Picker/Item` (9921:3283), a square that fills its grid column (40px in the
@@ -65,7 +66,7 @@ export function DatePickerItem({ day = "", date, state = "default", event = fals
       disabled={item.disabled}
     >
       <span>{day}</span>
-      {item.dots ? <span className="zen-date-picker__events" aria-hidden="true">{Array.from({ length: item.dots }, (_, index) => <i key={index} />)}</span> : null}
+      {item.dots.length ? <span className="zen-date-picker__events" aria-hidden="true">{item.dots.map((color, index) => <i key={index} data-color={color === "brand" ? undefined : color} />)}</span> : null}
     </button>
   );
 }
@@ -520,9 +521,11 @@ export interface DatePickerProps {
   minDate?: Date;
   maxDate?: Date;
   /**
-   * Days with events: dots under each day (Figma `.Primitives/Date-Picker/Item` Event, `Event-List` 510:36577), a date
-   * for one dot or `{ date, count }` for 1–4 (more show 4; a date listed twice counts twice). The day's name says how
-   * many ("Thursday, October 1, 2026, 2 events"). Mark what the person is choosing around (a busy day, a booked night).
+   * Days with events: dots under each day's circle (Figma `.Primitives/Date-Picker/Item` Event, `Event-List` 510:36577),
+   * a date for one dot or `{ date, count, color }` for 1–4 in its calendar's colour (more show 4; a date listed twice
+   * adds its dots; `color` is a Calendar hue, default `brand`). The weeks open up by Spacing/Gap/Small to hold them.
+   * The day's name says how many ("Thursday, October 1, 2026, 2 events"). Mark what the person is choosing around (a
+   * busy day, a booked night).
    */
   events?: ReadonlyArray<Date | DatePickerEvent>;
   /**

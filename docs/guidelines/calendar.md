@@ -25,7 +25,7 @@ Show events over time: a month of days, a week or day of hours, or an agenda lis
 | Kind | `events[].allDay · CalendarEvent kind` | timed · all-day |
 | State=Selected | `selectedEventId · selected` | the event whose details are open |
 | Sixth-Week | `(automatic)` | a month that spans six weeks |
-| Style | `CalendarWeekStrip variant` | dot · tile |
+| Style | `CalendarWeekStrip variant` | dot (a dot per event under each day, in the event's calendar colour) · tile |
 | Title | `CalendarToolbar title · date` | the period; default from date and view |
 
 ## Props
