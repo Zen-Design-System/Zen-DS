@@ -385,6 +385,33 @@ export default function Page() {
   );
 }
 `;
+/** FW-327: a Screen (screen-1, 0, 0) holding a Text and a Stack of two Texts, and that Stack on the canvas (layer-1, 500, 0). */
+const textInFrameText = (title) => `// @zen-page {"format":1,"title":${JSON.stringify(title)}}
+import { Board, Layer, Screen } from "@zen-ds/react/builder";
+import { Stack, Text } from "@zen-ds/react";
+
+export const mock = {};
+
+export default function Page() {
+  return (
+    <Board>
+      <Screen id="screen-1" title="Frame 1" device="desktop" frame x={0} y={0} width={400} height={300}>
+        <Text>Title</Text>
+        <Stack gap="xs" padding="md" surface="pale">
+          <Text>One</Text>
+          <Text>Two</Text>
+        </Stack>
+      </Screen>
+      <Layer id="layer-1" x={500} y={0}>
+        <Stack gap="xs" padding="md" surface="pale">
+          <Text>Three</Text>
+          <Text>Four</Text>
+        </Stack>
+      </Layer>
+    </Board>
+  );
+}
+`;
 /** A desktop page for drags out of frames and into them (loose layers PR2): screen-1 a frame without auto layout (0, 0,
  *  400 × 300) holding a rectangle at 20, 20; screen-2 a frame with a Stack (Button "Flow", Text "Two") at 0, 400;
  *  screen-3 an empty frame at 600, 400; a Button "Go" on the canvas (layer-1) at 600, 0. A fresh page each time. */
@@ -5714,6 +5741,54 @@ id: "FW-152", feature: "A Button's layer menu has no Flip: only frames and shape
       if (problems.length) throw new Error(problems.join(" · "));
       await undoTo(page, id, before);
       return "⌥: duplicate cursor over the shape and the frame's name, not the Screen's background or the empty canvas · gone on ⌥ up · through the ⌥-drag, gone after the drop · ⌘Z";
+    },
+  },
+  {
+    id: "FW-327", feature: "A double-click on a Text inside a frame selects that Text layer and the next one edits its words, as in an instance (user 2026-12-15: \"bấm double vào text bên trong 1 frame nó thành edit text chứ không phải chọn layer text đó\"): a Screen's own Text from nothing selected, and a Text in a Stack (in a Screen, on the canvas) after a click selected the Stack: a double-click selects the Text with no text editor open, a second double-click edits it; ⌘Z", wp: "user 2026-12-15", timeout: 60_000,
+    async run(ctx) {
+      const { page, id } = await seededPage(ctx, textInFrameText, /<Layer id="layer-1"/);
+      await showLeftTab(page, "layers");
+      await page.locator('[data-studio-frame="layer:layer-1"]').waitFor({ state: "attached", timeout: 10_000 });
+      await page.locator(".studio-viewport").focus();
+      await page.keyboard.press("Shift+1");
+      await sleep(500);
+      await deselect(page);
+      const before = (await pageText(page, id)) ?? "";
+      // The Screen's own Text has no Stack around it (the others do). The canvas names elements by line:column until the
+      // first edit and by id after it, so a layer is found by its words and told by the Inspector and its Layers row.
+      const inStack = (word) => word !== "Title";
+      const editors = () => page.locator("[contenteditable='true'], [contenteditable='plaintext-only']").count();
+      // The Inspector's heading, the selected Layers row's name and its kind (a Stack is a Frame there, a Screen a frame row).
+      const selected = async () => {
+        const row = await page.evaluate(() => { const at = document.querySelector('.studio-layers__tree [role="treeitem"][aria-selected="true"]'); return at ? `"${(at.querySelector(".studio-layers__name")?.textContent ?? "").trim()}" ${at.getAttribute("data-kind")}` : ""; });
+        return `${(await selectedName(page)).split(/\s/)[0] || "nothing"} ${row}`;
+      };
+      const steps = [];
+      for (const [frame, word, typed] of [["screen:screen-1", "Title", "Heading"], ["screen:screen-1", "One", "Uno"], ["layer:layer-1", "Three", "Tres"]]) {
+        const stack = inStack(word);
+        const box = await page.locator(`[data-studio-frame="${frame}"] [data-zen-src]`).filter({ hasText: new RegExp(`^${word}$`) }).first().boundingBox({ timeout: 5000 }).catch(() => null);
+        if (!box) throw new Error(`${frame}: no "${word}" on the canvas`);
+        const at = { x: box.x + 4, y: box.y + box.height / 2 };
+        if (stack) {
+          await page.mouse.click(at.x, at.y);
+          await until(async () => /^Frame "Frame \d+" node$/.test(await selected()), { message: `${frame}: a click on "${word}" selects its Stack (a Frame layer)` }).catch(async (error) => { throw new Error(`${error.message}, not ${await selected()}`); });
+          await sleep(400);
+        }
+        await page.mouse.dblclick(at.x, at.y);
+        await until(async () => (await selected()) === `Text "${word}" node`, { message: `${frame}: a double-click selects the Text "${word}"` }).catch(async (error) => { throw new Error(`${error.message}, not ${await selected()} · text editors open: ${await editors()}`); });
+        await sleep(500);
+        if (await editors()) throw new Error(`${frame}: the double-click that selected the Text "${word}" also opened its text editor`);
+        await page.mouse.dblclick(at.x, at.y);
+        await until(async () => (await editors()) > 0, { timeout: 3000, message: `${frame}: the second double-click edits "${word}"` }).catch(async (error) => { throw new Error(`${error.message} (selected: ${await selected()})`); });
+        await page.keyboard.press("ControlOrMeta+KeyA");
+        await page.keyboard.type(typed);
+        await page.keyboard.press("Escape");
+        await until(async () => ((await pageText(page, id)) ?? "").includes(`<Text>${typed}</Text>`), { message: `${frame}: "${typed}" written` });
+        await deselect(page);
+        steps.push(`${word}: ${stack ? "click → Stack · " : ""}double-click → Text, no editor · double-click → edits "${typed}"`);
+      }
+      await undoTo(page, id, before, 5);
+      return `${steps.join(" · ")} · ⌘Z`;
     },
   },
   {
