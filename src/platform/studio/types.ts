@@ -118,8 +118,13 @@ export type StudioState = {
   /** Someone else editing the open page of a shared project (collab/presence.ts, GĐ 3 soft lock): the Studio views it
    *  until they leave or the person presses Edit anyway. Not remembered. */
   pageLock: { name: string; email: string } | null;
-  /** Colour mode of the Studio chrome (panels, toolbar). `preview.theme` (the canvas) always changes with it (shell/modes.ts setStudioTheme). */
+  /**
+   * Colour mode of the Studio chrome (panels, toolbar): Dark unless the person picked Light (user 2026-12-16: "mặc định
+   * studio UI luôn là dark nha"). The frames keep `preview.theme` (shell/modes.ts setStudioTheme).
+   */
   chromeTheme: "light" | "dark";
+  /** Whether the person picked the chrome's mode (Zen Studio menu, Quick actions): only a picked mode is remembered. */
+  chromeThemePicked: boolean;
   preview: StudioPreviewSettings;
   /** Last viewport per page key (`page` or `design-tokens/<collection>`). */
   viewports: Record<string, StudioViewport>;

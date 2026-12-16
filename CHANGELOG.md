@@ -14,6 +14,8 @@ How to maintain it:
 
 ## [0.4.0] — Unreleased
 
+- Zen Studio: the panels and toolbars open Dark by default, in a new browser and in one that kept Light only because
+  it was the old default. Light mode picked in the Zen Studio menu is remembered. The frames keep their own Mode.
 - Zen Studio: the Prototype panel's Easing offers Spring (Motion/Ease/Spring, about 3% overshoot) beside Standard,
   Emphasized, Exit and Linear; Play runs it and the Figma push and pull keep it as its curve.
 - Docs: a **Motion** section on 14 component pages (Button, Chip, Card, Bottom navigation, Checkbox, Radio, Toggle,
@@ -25,6 +27,9 @@ How to maintain it:
 - Zen Studio: holding ⌥ shows Figma's duplicate cursor (two arrows) over a layer a press would drag and over a frame's
   name, and through an ⌥-drag, so you see before the drop that it copies. Not over a layout's background (a press
   there marquees) or the empty canvas.
+- Zen Studio: a double-click on a text selects that Text layer, and the next double-click (or Enter) edits its words,
+  as in an instance. This holds inside a frame and for a Screen's own text. Before, one double-click both selected
+  the text and opened its editor.
 - Micro-interactions, batches C and D (React and Vue; user decisions 2026-12-13): new motion token Motion/Ease/Spring
   (`--zen-motion-ease-spring`, `cubic-bezier(0.2, 0, 0, 1.24)`, a ~3% overshoot) for the Toggle thumb and the Tabs and
   Segmented indicators, whose labels now swap colour as the thumb sets off. Icon buttons, chips, BottomNavigation items
