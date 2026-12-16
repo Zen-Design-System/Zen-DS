@@ -426,7 +426,7 @@ export default function Page() {
       <Screen id="screen-1" title="Frame 1" device="desktop" frame x={0} y={0} width={400} height={300} surface="pale" radius="md">
         <Shape type="rectangle" position="absolute" insetLeft={20} insetTop={20} width={120} height={80} fill="accent-solid" />
         <Text>Card</Text>
-        <Box position="absolute" insetLeft={200} insetTop={150} width={160} height={100} surface="accent-pale" />
+        <Box position="absolute" insetLeft={200} insetTop={150} width={160} height={100} surface="surface" />
       </Screen>
       <Screen id="screen-2" title="Home" device="desktop" x={0} y={500} width={800} height={400}>
         <Text>Home</Text>
@@ -5823,13 +5823,15 @@ id: "FW-152", feature: "A Button's layer menu has no Flip: only frames and shape
       await page.keyboard.press("Shift+1");
       await sleep(500);
       const before = (await pageText(page, id)) ?? "";
-      const rectangle = () => page.locator('.zen-shape[data-type="rectangle"]').first().boundingBox();
+      const rectangle = () => page.locator('.zen-shape[data-type="rectangle"]').first().boundingBox({ timeout: 5000 }).catch(() => null);
       const was = await rectangle();
+      if (!was) throw new Error("the rectangle has no box before the command");
       const made = async (how) => {
         await until(async () => { const text = (await pageText(page, id)) ?? ""; return /<Layer id="layer-1" x=\{0\} y=\{0\}>\s*<Component id="frame-1" name="Frame 1">\s*<Box width=\{400\} height=\{300\} surface="pale" radius="md" clip>\s*<Shape type="rectangle" position="absolute" insetLeft=\{20\} insetTop=\{20\}/.test(text) && !/<Screen id="screen-1"/.test(text); }, { message: `${how}: Frame 1 a main component at its place` }).catch(async (error) => { throw new Error(`${error.message} · status "${(await statusText(page)).slice(0, 100)}" · ${((await pageText(page, id)) ?? "").split("<Board>")[1]?.slice(0, 400)}`); });
         await until(async () => (await page.locator(".studio-selection__outline[data-kind='selected'][data-component='main']").count()) === 1, { message: `${how}: the main selected (its violet outline)` });
         const now = await rectangle();
-        if (!now || Math.abs(now.x - was.x) > 2 || Math.abs(now.y - was.y) > 2 || Math.abs(now.width - was.width) > 2) throw new Error(`${how}: the rectangle moved from ${JSON.stringify(was)} to ${JSON.stringify(now)}`);
+        if (!now) throw new Error(`${how}: the rectangle is not on the canvas after it (${await page.locator(".zen-shape").count()} shapes, ${await page.locator("[data-studio-frame]").count()} frames: ${(await page.locator("[data-studio-frame]").evaluateAll((all) => all.map((each) => each.getAttribute("data-studio-frame")))).join(", ")})`);
+        if (Math.abs(now.x - was.x) > 2 || Math.abs(now.y - was.y) > 2 || Math.abs(now.width - was.width) > 2) throw new Error(`${how}: the rectangle moved from ${JSON.stringify(was)} to ${JSON.stringify(now)}`);
         await undoTo(page, id, before, 4);
         await page.locator('[data-studio-frame="screen:screen-1"]').waitFor({ state: "attached", timeout: 10_000 });
       };
@@ -5842,7 +5844,7 @@ id: "FW-152", feature: "A Button's layer menu has no Flip: only frames and shape
       await page.getByRole("menuitem", { name: /^Create component/ }).click();
       await made("right-click › Create component");
       // A frame inside the frame (a Box): ⌥⌘K makes that Box the component, where it is.
-      const inner = await page.locator('[data-studio-frame="screen:screen-1"] .zen-box[data-surface]').filter({ hasNot: page.locator(".zen-shape") }).last().boundingBox();
+      const inner = await page.locator('[data-studio-frame="screen:screen-1"] .zen-box[data-position="absolute"]:not(.zen-shape)').last().boundingBox({ timeout: 5000 }).catch(() => null);
       if (!inner) throw new Error("no inner frame on the canvas");
       await page.mouse.click(inner.x + inner.width / 2, inner.y + inner.height / 2);
       await until(async () => (await selectedName(page)).startsWith("Frame"), { message: "the inner frame selected" }).catch(async (error) => { throw new Error(`${error.message}, not ${await selectedName(page)}`); });
