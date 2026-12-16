@@ -28,8 +28,8 @@ import { SNAP_PX, type FrameBox, type SnapGuide } from "../builder/render/frameP
 import { snapResize } from "./resizeSnap";
 
 /*
- * Resize handles on the selected element (Figma-like): 4 corner squares and 4 edge strips on its outline (Text and
- * Heading: the left and right edges only). A drag previews the size live (a transient inline size on the DOM node: the
+ * Resize handles on the selected element (Figma-like): 4 corner squares and 4 unmarked edge strips on its outline (Text
+ * and Heading: the left and right edges only). A drag previews the size live (a transient inline size on the DOM node: the
  * component itself, also when the write wraps it in a Stack it fills) with a size pill under it; Shift snaps to 8 px,
  * Escape cancels, release writes once (one applyEdit, one undo step, one draft change). A double-click on a handle sets
  * Hug on its axes. Handles are pointer-only and not in the accessibility tree: the inspector's Layout section is the
@@ -1410,7 +1410,6 @@ export function ResizeLayer({ box, hit, interactive, viewport, onPassContextMenu
           className="studio-resize__handle"
           data-handle={handle.id}
           data-kind={handle.sx && handle.sy ? "corner" : "edge"}
-          data-short={handle.sx && handle.sy ? undefined : (handle.sx ? box.h : box.w) - (sized.corners ? CORNER : 0) < 10 ? "true" : undefined}
           style={geometry(handle)}
           onPointerDown={(event) => onPointerDown(event, handle)}
           onDoubleClick={(event) => onDoubleClick(event, handle)}
