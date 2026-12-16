@@ -523,7 +523,7 @@ export interface DatePickerProps {
   /**
    * Days with events: dots under each day's circle (Figma `.Primitives/Date-Picker/Item` Event, `Event-List` 510:36577),
    * a date for one dot or `{ date, count, color }` for 1–4 in its calendar's colour (more show 4; a date listed twice
-   * adds its dots; `color` is a Calendar hue, default `brand`). The weeks open up by Spacing/Gap/Small to hold them.
+   * adds its dots; `color` is a Calendar hue, default `brand`). A month with dots opens up to hold them: the weekday row and weeks Spacing/Gap/Small apart.
    * The day's name says how many ("Thursday, October 1, 2026, 2 events"). Mark what the person is choosing around (a
    * busy day, a booked night).
    */

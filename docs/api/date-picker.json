@@ -231,7 +231,7 @@
           "type": "ReadonlyArray<Date | DatePickerEvent>",
           "required": false,
           "default": null,
-          "description": "Days with events: dots under each day's circle (Figma `.Primitives/Date-Picker/Item` Event, `Event-List` 510:36577),\na date for one dot or `{ date, count, color }` for 1–4 in its calendar's colour (more show 4; a date listed twice\nadds its dots; `color` is a Calendar hue, default `brand`). The weeks open up by Spacing/Gap/Small to hold them.\nThe day's name says how many (\"Thursday, October 1, 2026, 2 events\"). Mark what the person is choosing around (a\nbusy day, a booked night).",
+          "description": "Days with events: dots under each day's circle (Figma `.Primitives/Date-Picker/Item` Event, `Event-List` 510:36577),\na date for one dot or `{ date, count, color }` for 1–4 in its calendar's colour (more show 4; a date listed twice\nadds its dots; `color` is a Calendar hue, default `brand`). A month with dots opens up to hold them: the weekday row and weeks Spacing/Gap/Small apart.\nThe day's name says how many (\"Thursday, October 1, 2026, 2 events\"). Mark what the person is choosing around (a\nbusy day, a booked night).",
           "deprecated": null
         },
         {

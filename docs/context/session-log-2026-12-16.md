@@ -60,7 +60,11 @@ The user approved the Figma draft ("OK code phương án C luôn").
     dots gets row-gap Gap/Small plus Padding/XSmall (`:has`). The week strip's dot days and the phone month reserve
     the same room.
   - The Calendar models pass each event's colour.
-- **Contracts:** the 8 date-picker sets plus Event-Dot were re-captured. Suites now read `Event` / `Event > Dot` on the
+- **Figma fix found by run-all:** the Calendar-Tables that show a sample dot (Calendar Type=Single 478:29332, its
+  Single-Calendar instance, three tables in Date-Picker/Mobile) kept 2px rows, so the dot sat on the next week's day.
+  They now take itemSpacing Spacing/Gap/Small and paddingBottom Spacing/Padding/XSmall; tables without dots keep 2px.
+  Code mirrors this on `.zen-date-picker__calendar:has(.zen-date-picker__events)`, weekday row included.
+- **Contracts:** the 8 date-picker sets plus Event-Dot were re-captured, then Calendar, Mobile and Single-Calendar again. Suites now read `Event` / `Event > Dot` on the
   day root, and there is a new `date-picker-event-dot.mjs`.
 - **Tests:** calendar.test.tsx covers the dots 4px under the day, centred; a selected day keeps brand dots; colours per
   entry; and the week strip and phone month (colours, nothing past the bottom).

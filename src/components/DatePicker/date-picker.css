@@ -65,9 +65,11 @@ span.zen-date-picker__month { cursor: default; }
 .zen-date-picker__events i[data-color="green"] { background: var(--zen-color-background-support-green-solid); }
 .zen-date-picker__events i[data-color="orange"] { background: var(--zen-color-background-support-orange-solid); }
 .zen-date-picker__events i[data-color="pink"] { background: var(--zen-color-background-support-pink-solid); }
-/* A month that shows dots opens its weeks up by Spacing/Gap/Small and keeps Spacing/Padding/XSmall under the last one,
-   so the dots (4 + 4px under each day) never touch the next week or get cut when the month slides. */
-.zen-date-picker__grid:has(.zen-date-picker__events) { row-gap: var(--zen-spacing-gap-small, 12px); padding-bottom: var(--zen-spacing-padding-xsmall, 8px); }
+/* A month that shows dots opens up like its Figma Calendar-Table (itemSpacing Spacing/Gap/Small, paddingBottom
+   Spacing/Padding/XSmall on the tables that show an Event): the weekday row and every week 12px apart, 8px under the
+   last one, so the dots (4 + 4px under each day) never touch the next week or get cut when the month slides. */
+.zen-date-picker__calendar:has(.zen-date-picker__events) { gap: var(--zen-spacing-gap-small, 12px); padding-bottom: var(--zen-spacing-padding-xsmall, 8px); }
+.zen-date-picker__calendar:has(.zen-date-picker__events) > .zen-date-picker__grid { row-gap: var(--zen-spacing-gap-small, 12px); }
 .zen-date-picker__day[data-state="weekend"] { color: var(--zen-color-content-neutral-light, rgb(0 0 0 / 49%)); }
 /* Weekend-Hover (Item 455:33517, Mobile Item 9921:3283): the label turns Strongest under the hover fill. */
 .zen-date-picker__day[data-state="weekend"]:hover:not(:disabled) { color: var(--zen-color-content-neutral-strongest, #111); }

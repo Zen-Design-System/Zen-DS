@@ -86,6 +86,23 @@ describe("DatePicker events", () => {
     expect(screen.getByRole("button", { name: "Wednesday, January 7, 2026" }).element().querySelector(".zen-date-picker__events")).toBeNull();
   });
 
+  // Option C (user 2026-12-16): the dots sit under the circle, so a month that shows them opens up like its Figma
+  // Calendar-Table (itemSpacing Spacing/Gap/Small, paddingBottom Spacing/Padding/XSmall); a month without keeps 2px.
+  it("a month with dots spaces its rows 12px apart, 8px under the last week; one without keeps 2px", async () => {
+    const screen = await render(<div>
+      <div data-testid="dots"><DatePicker month={today} today={today} events={[new Date(2026, 0, 6)]} /></div>
+      <div data-testid="plain"><DatePicker month={today} today={today} /></div>
+    </div>);
+    await expect.element(screen.getByRole("button", { name: "Tuesday, January 6, 2026, 1 event" })).toBeInTheDocument();
+    const style = (id: string, part: string) => getComputedStyle(document.querySelector(`[data-testid="${id}"] .zen-date-picker__${part}`)!);
+    expect([style("dots", "calendar").rowGap, style("dots", "grid").rowGap, style("dots", "calendar").paddingBottom]).toEqual(["12px", "12px", "8px"]);
+    expect([style("plain", "calendar").rowGap, style("plain", "grid").rowGap, style("plain", "calendar").paddingBottom]).toEqual(["2px", "2px", "0px"]);
+    // The dot clears the day a week later.
+    const dot = document.querySelector('[data-testid="dots"] .zen-date-picker__events i')!.getBoundingClientRect();
+    const below = document.querySelector('[data-testid="dots"] [aria-label^="Tuesday, January 13, 2026"]')!.getBoundingClientRect();
+    expect(below.top - dot.bottom).toBeGreaterThanOrEqual(4);
+  });
+
   it("the sheet forwards events to its calendar", async () => {
     const screen = await render(<DatePickerSheet open onOpenChange={() => {}} today={today} events={[{ date: new Date(2026, 0, 9), count: 2 }]} />);
     await expect.element(screen.getByRole("button", { name: "Friday, January 9, 2026, 2 events" })).toBeInTheDocument();
