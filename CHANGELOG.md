@@ -14,6 +14,8 @@ How to maintain it:
 
 ## [0.4.0] — Unreleased
 
+- Zen Studio: the panels and toolbars open Dark by default, in a new browser and in one that kept Light only because
+  it was the old default. Light mode picked in the Zen Studio menu is remembered. The frames keep their own Mode.
 - Zen Studio: Bottom navigation's "Show labels" switch sits in the open Content group, right under CTA, so the labels
   turn off where you look for them; it was folded away in Advanced because its description names the accessible name.
   A FormFieldset's "Hide legend" moves to Content the same way.

@@ -22,7 +22,8 @@ const defaults: StudioState = {
   chosenRole: "admin",
   roleCeiling: "admin",
   pageLock: null,
-  chromeTheme: "light",
+  chromeTheme: "dark",
+  chromeThemePicked: false,
   preview: { theme: "light", density: "compact", componentTheme: "neutral-s1", typography: "dashboard", radius: "rounded", emphasis: "medium", contrast: "standard" },
   viewports: {},
   selection: null,
@@ -50,7 +51,7 @@ function savedPanels(saved: Partial<StudioState["panels"]> | undefined): Partial
 type SessionPart = Pick<StudioState, "page" | "localPage" | "space" | "collection" | "tool" | "selection" | "leftTab" | "inspectorTab" | "frameOverrides" | "undo" | "redo">;
 /** The viewport of each page lives with the preferences (localStorage) since 2026-10-27: a page reopens where it was
  *  left after a reload, in a new tab and after a restart, as Figma reopens a file at its last viewport (UX review §2.3). */
-type PrefsPart = Pick<StudioState, "role" | "chromeTheme" | "preview" | "panels" | "viewports">;
+type PrefsPart = Pick<StudioState, "role" | "chromeTheme" | "chromeThemePicked" | "preview" | "panels" | "viewports">;
 
 function read<T>(storage: () => Storage, key: string): Partial<T> {
   try {
@@ -81,6 +82,10 @@ function initialState(): StudioState {
     // the canvas with nothing to change them back (user, 2026-10-10: "mode mặc định của studio đang để là sai"). The
     // chrome's light/dark (chromeTheme) is its own since 2026-10-27 (UX review §2.9): the frames' Mode no longer follows it.
     preview: { ...defaults.preview, theme: prefs.preview?.theme ?? defaults.preview.theme },
+    // The chrome opens Dark (user 2026-12-16: "mặc định studio UI luôn là dark nha"). Every browser saved the chrome's
+    // mode before then whether or not it was picked (Light, the old default): only a mode picked since is the person's.
+    chromeTheme: prefs.chromeThemePicked && prefs.chromeTheme ? prefs.chromeTheme : defaults.chromeTheme,
+    chromeThemePicked: Boolean(prefs.chromeThemePicked && prefs.chromeTheme),
     // Panel widths are remembered; Show/Hide UI is not (Figma shows the panels again when the file opens).
     panels: { ...defaults.panels, ...savedPanels(prefs.panels), ui: true },
     // Undo history (context hunks, see history.ts) keeps at most HISTORY_LIMIT edits each way.
@@ -114,10 +119,10 @@ function withRole(current: StudioState, patch: Partial<StudioState>): Partial<St
 /** Write the persisted parts now. */
 export function flushStudioStore() {
   window.clearTimeout(persistTimer);
-  const { page, localPage, space, collection, tool, viewports, selection, leftTab, inspectorTab, frameOverrides, undo, redo, chromeTheme, preview, panels } = state;
+  const { page, localPage, space, collection, tool, viewports, selection, leftTab, inspectorTab, frameOverrides, undo, redo, chromeTheme, chromeThemePicked, preview, panels } = state;
   write(() => window.sessionStorage, SESSION_KEY, { page, localPage, space, collection, tool, selection, leftTab, inspectorTab, frameOverrides, undo, redo } satisfies SessionPart);
   // The role saved is the one picked, never one a project's ceiling forced (leaving it brings the pick back).
-  write(() => window.localStorage, PREFS_KEY, { role: state.chosenRole, chromeTheme, preview, panels, viewports } satisfies PrefsPart);
+  write(() => window.localStorage, PREFS_KEY, { role: state.chosenRole, chromeTheme, chromeThemePicked, preview, panels, viewports } satisfies PrefsPart);
 }
 
 function persist() {

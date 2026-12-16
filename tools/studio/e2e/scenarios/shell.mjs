@@ -3,7 +3,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { pagesDirOf } from "../lib/server.mjs";
-import { focusFrame, inViewport, openAssetLibrary, openStudio, sleep, statusText, until } from "../lib/studio.mjs";
+import { focusFrame, inViewport, openAssetLibrary, openStudio, sleep, statusText, studioContext, until } from "../lib/studio.mjs";
 import { newPage, seededPage } from "./builder.mjs";
 import { pageFromTemplate } from "./starters.mjs";
 
@@ -381,6 +381,47 @@ export const rows = [
         return `chrome light → dark → light · frames stay ${before}`;
       } finally {
         await ctx.studio({ fresh: true });
+      }
+    },
+  },
+  {
+    // User 2026-12-16: "mặc định studio UI luôn là dark nha". The rows' contexts pin Light (lib/studio.mjs studioContext);
+    // this one opens with the Studio's own default.
+    id: "S-15", feature: "The Studio chrome opens Dark by default (user 2026-12-16: \"mặc định studio UI luôn là dark nha\"): a new browser and one that saved Light before it was ever picked both open Dark, the frames keep their Light Mode; Light mode picked in the Zen Studio menu stays Light after a reload", wp: "user 2026-12-16", timeout: 90_000,
+    async run(ctx) {
+      const url = `${ctx.server.url}/studio.html?page=${ctx.host}`;
+      const chromeOf = (page) => page.locator(".studio-app").first().getAttribute("data-theme");
+      const open = async (prefs) => {
+        const context = await studioContext(ctx.browser, { url: ctx.server.url, chrome: null });
+        // A browser from before 2026-12-16: every one saved the chrome's mode, Light, picked or not.
+        if (prefs) await context.addInitScript(({ key, prefs }) => { if (!sessionStorage.getItem("s15-seeded")) { localStorage.setItem(key, JSON.stringify({ ...JSON.parse(localStorage.getItem(key) ?? "{}"), ...prefs })); sessionStorage.setItem("s15-seeded", "1"); } }, { key: "zen-studio:prefs", prefs });
+        const page = await context.newPage();
+        await page.goto(url, { waitUntil: "domcontentloaded" });
+        await page.waitForSelector('[data-studio-frame="example:0"]', { timeout: 60_000 });
+        return { context, page };
+      };
+      const contexts = [];
+      try {
+        const fresh = await open(null);
+        contexts.push(fresh.context);
+        const first = await chromeOf(fresh.page);
+        const world = await fresh.page.locator(".studio-world").first().getAttribute("data-theme");
+        if (first !== "dark") throw new Error(`a new browser opens the chrome ${first}, not dark`);
+        if (world !== "light") throw new Error(`the frames' Mode follows the chrome: ${world}`);
+        const old = await open({ role: "admin", chromeTheme: "light" });
+        contexts.push(old.context);
+        if ((await chromeOf(old.page)) !== "dark") throw new Error(`a browser that saved Light without picking it opens ${await chromeOf(old.page)}`);
+        // Light picked in the menu is the person's: it stays after a reload.
+        await fresh.page.getByRole("button", { name: "Zen Studio menu" }).first().click();
+        await fresh.page.getByRole("menu", { name: "Zen Studio" }).getByRole("menuitem", { name: "Light mode", exact: true }).click();
+        await until(async () => (await chromeOf(fresh.page)) === "light", { message: "Light mode picked: the chrome light" });
+        await sleep(600);
+        await fresh.page.reload({ waitUntil: "domcontentloaded" });
+        await fresh.page.waitForSelector('[data-studio-frame="example:0"]', { timeout: 60_000 });
+        if ((await chromeOf(fresh.page)) !== "light") throw new Error(`Light picked, then a reload: the chrome ${await chromeOf(fresh.page)}`);
+        return `new browser: chrome dark, frames ${world} · Light saved but never picked: dark · Light picked: light after a reload`;
+      } finally {
+        for (const context of contexts) await context.close().catch(() => undefined);
       }
     },
   },
