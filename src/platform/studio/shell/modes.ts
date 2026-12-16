@@ -37,7 +37,8 @@ export const previewValueLabel = (key: ModeKey, value: string) => previewModeDef
  * should differ takes its own theme (frame toolbar, Frame panel).
  */
 export function setStudioTheme(theme: "light" | "dark") {
-  studioStore.setState((state) => (state.chromeTheme === theme ? state : { chromeTheme: theme }));
+  // A pick is remembered even when it repeats the default: Dark picked stays Dark.
+  studioStore.setState((state) => (state.chromeTheme === theme && state.chromeThemePicked ? state : { chromeTheme: theme, chromeThemePicked: true }));
 }
 
 /** The frames' Mode (Preview modes): the design's light or dark, apart from the chrome's. */

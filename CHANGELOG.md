@@ -16,12 +16,17 @@ How to maintain it:
 
 - DatePickerItem (and the Calendar week strip and month, React and Vue): the event dots no longer sit on a strip of the
   day's own fill or Today ring that stuck out past the circle under a selected day or today. Only the dots show.
+- Zen Studio: the panels and toolbars open Dark by default, in a new browser and in one that kept Light only because
+  it was the old default. Light mode picked in the Zen Studio menu is remembered. The frames keep their own Mode.
 - Zen Studio: Bottom navigation's "Show labels" switch sits in the open Content group, right under CTA, so the labels
   turn off where you look for them; it was folded away in Advanced because its description names the accessible name.
   A FormFieldset's "Hide legend" moves to Content the same way.
 - Zen Studio: holding ⌥ shows Figma's duplicate cursor (two arrows) over a layer a press would drag and over a frame's
   name, and through an ⌥-drag, so you see before the drop that it copies. Not over a layout's background (a press
   there marquees) or the empty canvas.
+- Zen Studio: a double-click on a text selects that Text layer, and the next double-click (or Enter) edits its words,
+  as in an instance. This holds inside a frame and for a Screen's own text. Before, one double-click both selected
+  the text and opened its editor.
 - Micro-interactions, batches C and D (React and Vue; user decisions 2026-12-13): new motion token Motion/Ease/Spring
   (`--zen-motion-ease-spring`, `cubic-bezier(0.2, 0, 0, 1.24)`, a ~3% overshoot) for the Toggle thumb and the Tabs and
   Segmented indicators, whose labels now swap colour as the thumb sets off. Icon buttons, chips, BottomNavigation items
