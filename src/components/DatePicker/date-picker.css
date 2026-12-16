@@ -35,10 +35,13 @@ span.zen-date-picker__month { cursor: default; }
    day follows the Corner Radius mode: a rounded square in Smooth, Standard and Luxury, not always a circle. */
 .zen-date-picker__day { --zen-date-picker-day-radius: var(--zen-corner-radius-action-small, 1000px); position: relative; display: inline-flex; width: var(--zen-select-item-size-medium, 32px); height: var(--zen-select-item-size-medium, 32px); padding: 0; border: 0; border-radius: var(--zen-date-picker-day-radius); background: transparent; color: var(--zen-color-content-neutral-strongest, #111); font: var(--zen-emphasis-font-weight-medium, 500) var(--zen-typography-font-size-body-small, 12px)/var(--zen-typography-line-height-body-small, 16px) var(--zen-typography-font-family-sans, Inter), sans-serif; letter-spacing: var(--zen-typography-letter-spacing-body-small, -0.12px); cursor: pointer; }
 .zen-date-picker__day[data-size="small"] { --zen-date-picker-day-radius: var(--zen-corner-radius-action-xsmall, 1000px); width: var(--zen-select-item-size-small, 24px); height: var(--zen-select-item-size-small, 24px); }
-.zen-date-picker__day > span { display: flex; flex: 1; align-items: center; justify-content: center; border-radius: var(--zen-date-picker-day-radius); background: var(--zen-date-picker-item-background-unselected-default); }
-.zen-date-picker__day:hover:not(:disabled) > span, .zen-date-picker__day[data-state="hover"] > span { background: var(--zen-date-picker-item-background-unselected-hover); }
-.zen-date-picker__day:is([data-state="single-selected"], [data-state="range-selected-start"], [data-state="range-selected-end"]) > span { background: var(--zen-date-picker-item-background-seclected-default); color: var(--zen-date-picker-item-content-selected); }
-.zen-date-picker__day:is([data-state="single-selected"], [data-state="range-selected-start"], [data-state="range-selected-end"]):hover:not(:disabled) > span { background: var(--zen-date-picker-item-background-seclected-hover); }
+/* The label span paints the day; the event dots are the button's other span (.zen-date-picker__events), which takes none
+   of the day's fill, radius or Today ring (user 2026-12-16: the dots sat on a strip of the selected day's fill, wider than
+   the circle). */
+.zen-date-picker__day > span:not(.zen-date-picker__events) { display: flex; flex: 1; align-items: center; justify-content: center; border-radius: var(--zen-date-picker-day-radius); background: var(--zen-date-picker-item-background-unselected-default); }
+.zen-date-picker__day:hover:not(:disabled) > span:not(.zen-date-picker__events), .zen-date-picker__day[data-state="hover"] > span:not(.zen-date-picker__events) { background: var(--zen-date-picker-item-background-unselected-hover); }
+.zen-date-picker__day:is([data-state="single-selected"], [data-state="range-selected-start"], [data-state="range-selected-end"]) > span:not(.zen-date-picker__events) { background: var(--zen-date-picker-item-background-seclected-default); color: var(--zen-date-picker-item-content-selected); }
+.zen-date-picker__day:is([data-state="single-selected"], [data-state="range-selected-start"], [data-state="range-selected-end"]):hover:not(:disabled) > span:not(.zen-date-picker__events) { background: var(--zen-date-picker-item-background-seclected-hover); }
 /* The In-Range strip is square inside a row; a range end keeps the day's own Action radius on its outer side. */
 .zen-date-picker__day:is([data-state="in-range"], [data-state="range-selected-start"], [data-state="range-selected-end"]) { --zen-date-picker-day-radius-start: 0; --zen-date-picker-day-radius-end: 0; border-radius: var(--zen-date-picker-day-radius-start) var(--zen-date-picker-day-radius-end) var(--zen-date-picker-day-radius-end) var(--zen-date-picker-day-radius-start); background: var(--zen-date-picker-item-background-seclected-in-range-default); }
 .zen-date-picker__day[data-state="range-selected-start"] { --zen-date-picker-day-radius-start: var(--zen-date-picker-day-radius); }
@@ -47,8 +50,8 @@ span.zen-date-picker__month { cursor: default; }
 .zen-date-picker__cell:first-child > .zen-date-picker__day:is([data-state="in-range"], [data-state="range-selected-end"]) { --zen-date-picker-day-radius-start: var(--zen-corner-radius-xsmall, 4px); }
 .zen-date-picker__cell:last-child > .zen-date-picker__day:is([data-state="in-range"], [data-state="range-selected-start"]) { --zen-date-picker-day-radius-end: var(--zen-corner-radius-xsmall, 4px); }
 /* In-Range-Hover lifts the Container out of the strip on Color/Background/Inverse/Solid/Default. */
-.zen-date-picker__day[data-state="in-range"]:hover:not(:disabled) > span { background: var(--zen-color-background-inverse-solid-default); }
-.zen-date-picker__day[data-state="today"] > span { box-shadow: inset 0 0 0 2px var(--zen-date-picker-item-border-today); }
+.zen-date-picker__day[data-state="in-range"]:hover:not(:disabled) > span:not(.zen-date-picker__events) { background: var(--zen-color-background-inverse-solid-default); }
+.zen-date-picker__day[data-state="today"] > span:not(.zen-date-picker__events) { box-shadow: inset 0 0 0 2px var(--zen-date-picker-item-border-today); }
 .zen-date-picker__day[data-state="disabled"], .zen-date-picker__day.is-blank { color: var(--zen-color-content-disabled, rgb(0 0 0 / 27%)); cursor: default; }
 /* Event (.Primitives/Date-Picker/Item/Event-List 510:36577): a 4px Corner-Radius/Rounded dot, 4px (Medium) or 2px (Small) above the bottom edge. */
 /* Figma Event-List (510:36577): 1–4 dots, 4px, Spacing/Gap/3XSmall apart, centred 4px above the bottom (Small: 2px);
