@@ -58,8 +58,8 @@ function installHelpers() {
  * A fresh context (fresh sessionStorage, Admin role unless `role` says otherwise) on <url>/studio.html?page=<page>.
  * Returns { context, page, errors } — errors collects page errors and console errors for the smoke row.
  */
-export async function openStudio(browser, { url, page: pageId, role = "admin", viewport = VIEWPORT, path = "/studio.html" }) {
-  const context = await studioContext(browser, { url, role, viewport });
+export async function openStudio(browser, { url, page: pageId, role = "admin", viewport = VIEWPORT, path = "/studio.html", chrome = "light" }) {
+  const context = await studioContext(browser, { url, role, viewport, chrome });
   const page = await context.newPage();
   const errors = [];
   page.on("pageerror", (error) => errors.push(`pageerror: ${error.message}`));
@@ -107,9 +107,13 @@ export async function loadStudio(page, { url = null, timeout = 10_000 } = {}) {
   }
 }
 
-/** The browser context a Studio page opens in (openStudio's): its own renderer and storage, Admin role unless `role` says
- *  otherwise, reduced motion, the helpers rows read the DOM with. */
-export async function studioContext(browser, { url, role = "admin", viewport = VIEWPORT }) {
+/**
+ * The browser context a Studio page opens in (openStudio's): its own renderer and storage, Admin role unless `role` says
+ * otherwise, reduced motion, the helpers rows read the DOM with. The chrome opens Light as a picked mode (`chrome`), as
+ * the rows were written for it, until a row picks another; `chrome: null` leaves the Studio's own default (Dark since
+ * 2026-12-16, S-15).
+ */
+export async function studioContext(browser, { url, role = "admin", viewport = VIEWPORT, chrome = "light" }) {
   const context = await browser.newContext({ viewport, reducedMotion: "reduce", deviceScaleFactor: 1 });
   // A step that waits for something that never comes fails with its own message (which locator, which wait) before the
   // row's 20 s limit, instead of Playwright's 30 s default outliving it as a bare "timed out after 20 s".
@@ -117,14 +121,15 @@ export async function studioContext(browser, { url, role = "admin", viewport = V
   context.setDefaultNavigationTimeout(60_000);
   // ⌘C / ⌘V rows: the Studio copies layers through the system clipboard.
   await context.grantPermissions(["clipboard-read", "clipboard-write"], { origin: url }).catch(() => {});
-  await context.addInitScript(({ key, role }) => {
+  await context.addInitScript(({ key, role, chrome }) => {
+    const pinned = (prefs) => (chrome && !prefs.chromeThemePicked ? { chromeTheme: chrome, chromeThemePicked: true } : {});
     try {
       const prefs = JSON.parse(localStorage.getItem(key) ?? "{}");
-      localStorage.setItem(key, JSON.stringify({ ...prefs, role }));
+      localStorage.setItem(key, JSON.stringify({ ...prefs, ...pinned(prefs), role }));
     } catch {
-      localStorage.setItem(key, JSON.stringify({ role }));
+      localStorage.setItem(key, JSON.stringify({ ...pinned({}), role }));
     }
-  }, { key: PREFS_KEY, role });
+  }, { key: PREFS_KEY, role, chrome });
   await context.addInitScript(installHelpers);
   return context;
 }
