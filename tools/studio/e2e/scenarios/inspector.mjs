@@ -619,6 +619,36 @@ export const rows = [
     }),
   },
   {
+    id: "FW-326", feature: "Bottom navigation: \"Show labels\" sits in the open Content group and turns the labels off again, on a Floating glass bar and on a Default one (user 2026-12-14: \"không tắt được label\", quan-ly-task, Floating glass)", wp: "user 2026-12-14", timeout: 60_000,
+    run: guarded("FW-326", async (ctx, hold) => {
+      const { page, id, text } = hold(await seededPage(ctx, (title) => navLabelsPage(title), /screen-2/));
+      const seen = [];
+      for (const [index, kind] of [[0, "floating-glass"], [1, "default"]]) {
+        await deepClick(page, id, "BottomNavigation", index);
+        // In the Content group, open as the panel shows it, not in a folded group (Advanced hid it from the user).
+        const home = await page.locator('#studio-right [data-property-group][data-props~="showLabels"]').first().getAttribute("data-property-group", { timeout: 5000 });
+        if (home !== "content") throw new Error(`${kind}: Show labels sits in ${home}, not Content`);
+        const row = page.locator('#studio-right [data-property-group="content"] [data-prop="showLabels"]').first();
+        await row.waitFor({ state: "visible", timeout: 5000 });
+        const toggle = row.getByRole("switch").or(row.getByRole("checkbox")).first();
+        const state = async () => (await toggle.getAttribute("aria-checked")) ?? (await toggle.getAttribute("aria-pressed")) ?? String(await toggle.isChecked().catch(() => ""));
+        const before = await state();
+        if (before !== "true") throw new Error(`${kind}: the switch reads ${before} while showLabels is written and the labels show`);
+        await toggle.click();
+        const nav = page.locator(`[data-zen-src^="local:${id}.zen.tsx:"][data-zen-name="BottomNavigation"]`).nth(index);
+        await until(async () => {
+          const bars = [...(await text()).matchAll(/<BottomNavigation\b[^>]*?\/>/gs)].map((match) => match[0]);
+          return bars[index] && !/\bshowLabels(?!=\{false\})\b/.test(bars[index]) && (await nav.getAttribute("data-labels")) === null;
+        }, { message: `${kind}: Show labels off removes showLabels and the labels`, timeout: 8000 }).catch(async (error) => {
+          const bars = [...(await text()).matchAll(/<BottomNavigation\b[^>]*?\/>/gs)].map((match) => match[0]);
+          throw new Error(`${error.message} · switch ${await state()} · data-labels ${await nav.getAttribute("data-labels")} · ${(bars[index] ?? "").replace(/items=\{\[[\s\S]*?\]\}/, "items=…").slice(0, 200)}`);
+        });
+        seen.push(`${kind}: off`);
+      }
+      return `Show labels in Content; off → showLabels gone, labels gone (${seen.join(", ")})`;
+    }),
+  },
+  {
     id: "I-48", feature: "A ListItem's \"cannot be wrapped\" status says it once, not on every selection (walk W-30)", wp: "walk §4 item 9 2026-10-30", timeout: 60_000,
     run: guarded("I-48", async (ctx, hold) => {
       const { page, id } = hold(await seededPage(ctx, floatPage, /Dr\. An/));
@@ -790,6 +820,35 @@ export default function Page() {
 }
 `;
 
+
+/** Two phone Screens whose bottom bars show labels: a Floating glass one (as quan-ly-task's) and a Default one (FW-326). */
+const navLabelsPage = (title) => `// @zen-page ${JSON.stringify({ format: 1, title })}
+import { Board, Screen } from "@zen-ds/react/builder";
+import { BottomNavigation, Stack, Text } from "@zen-ds/react";
+
+export const mock = {};
+
+export default function Page() {
+  return (
+    <Board>
+      <Screen id="screen-1" title="Glass" device="phone" x={0} y={0} width={390} height={844} bottomNavigation={<BottomNavigation value="item-1" showLabels items={[
+        { id: "item-1", label: "Item 1", icon: "icon-circle-line" },
+        { id: "item-2", label: "Item 2", icon: "icon-circle-line" },
+        { id: "item-3", label: "Item 3", icon: "icon-circle-line" },
+        { id: "item-4", label: "Item 4", icon: "icon-circle-line" },
+      ]} type="floating-glass" />}>
+        <Stack padding="md"><Text>Glass</Text></Stack>
+      </Screen>
+      <Screen id="screen-2" title="Plain" device="phone" x={480} y={0} width={390} height={844} bottomNavigation={<BottomNavigation value="item-1" showLabels items={[
+        { id: "item-1", label: "Item 1", icon: "icon-circle-line" },
+        { id: "item-2", label: "Item 2", icon: "icon-circle-line" },
+      ]} />}>
+        <Stack padding="md"><Text>Plain</Text></Stack>
+      </Screen>
+    </Board>
+  );
+}
+`;
 
 /** A Studio project whose Primary is Grass (green), so its colours differ from Zen's pink (I-43). */
 async function e2eProject(ctx) {

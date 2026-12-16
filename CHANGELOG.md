@@ -14,6 +14,9 @@ How to maintain it:
 
 ## [0.4.0] — Unreleased
 
+- Zen Studio: Bottom navigation's "Show labels" switch sits in the open Content group, right under CTA, so the labels
+  turn off where you look for them; it was folded away in Advanced because its description names the accessible name.
+  A FormFieldset's "Hide legend" moves to Content the same way.
 - Zen Studio: holding ⌥ shows Figma's duplicate cursor (two arrows) over a layer a press would drag and over a frame's
   name, and through an ⌥-drag, so you see before the drop that it copies. Not over a layout's background (a press
   there marquees) or the empty canvas.
