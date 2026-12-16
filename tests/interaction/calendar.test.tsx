@@ -133,6 +133,23 @@ describe("Event dots (Figma .Primitives/Date-Picker/Item/Event-List 510:36577)",
     probe.style.setProperty("color", "var(--zen-date-picker-item-content-selected)");
     expect(selected).toBe(getComputedStyle(probe).color);
   });
+
+  // User 2026-12-16 (a week strip: "UI này nhìn lỗi quá"): the dots' row took the day's fill and Today ring as a strip
+  // wider than the circle, since the label rules matched every span of the day.
+  it("the dots' row has no fill, ring or corner of the day's own, selected or today", async () => {
+    await render(<ZenProvider>
+      <DatePickerItem day={1} event={2} state="single-selected" data-testid="picked" />
+      <DatePickerItem day={30} event={4} state="today" data-testid="today" />
+      <DatePickerItem day={2} event={1} state="hover" data-testid="hovered" />
+    </ZenProvider>);
+    for (const id of ["picked", "today", "hovered"]) {
+      const row = getComputedStyle(document.querySelector(`[data-testid="${id}"] .zen-date-picker__events`)!);
+      expect([id, row.backgroundColor, row.boxShadow]).toEqual([id, "rgba(0, 0, 0, 0)", "none"]);
+    }
+    // The day itself still paints: the selected label fill, the Today ring.
+    expect(getComputedStyle(document.querySelector('[data-testid="picked"] > span')!).backgroundColor).not.toBe("rgba(0, 0, 0, 0)");
+    expect(getComputedStyle(document.querySelector('[data-testid="today"] > span')!).boxShadow).not.toBe("none");
+  });
 });
 
 describe("Day cells follow the density (Figma Select-Item/Size)", () => {

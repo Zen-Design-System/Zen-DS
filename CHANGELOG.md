@@ -14,6 +14,8 @@ How to maintain it:
 
 ## [0.4.0] — Unreleased
 
+- DatePickerItem (and the Calendar week strip and month, React and Vue): the event dots no longer sit on a strip of the
+  day's own fill or Today ring that stuck out past the circle under a selected day or today. Only the dots show.
 - Zen Studio: the panels and toolbars open Dark by default, in a new browser and in one that kept Light only because
   it was the old default. Light mode picked in the Zen Studio menu is remembered. The frames keep their own Mode.
 - Zen Studio: Bottom navigation's "Show labels" switch sits in the open Content group, right under CTA, so the labels
