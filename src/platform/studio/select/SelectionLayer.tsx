@@ -189,8 +189,19 @@ export function SelectionLayer({ viewport, world }: { viewport: HTMLElement | nu
   /** The selected part of selectedRef (deep select), or null. */
   const partRef = useRef<PartHit | null>(null);
   const trackedPartRef = useRef<TrackedPart | null>(null);
-  /** The selection when the current click sequence began (a double-click acts on what was selected before it). */
+  /**
+   * The selection at a press on a layer, before the press changes it. A pointerdown's `detail` is 0 in Chromium, so the
+   * second press of a double-click sets it too: a double-click reads the selection its first click made.
+   */
   const pressSelectionRef = useRef<StudioSelection | null>(null);
+  /** The selection at the latest press on the canvas, before the press changes it (any kind of press). */
+  const pressStartRef = useRef<StudioSelection | null>(null);
+  /**
+   * The selection before the current click sequence's first press: copied from pressStartRef by the mousedown whose
+   * click count (`detail`, which pointerdown lacks) is 1. A text layer edits on a double-click only if it was selected
+   * before the double-click began (user 2026-12-15).
+   */
+  const sequenceStartRef = useRef<StudioSelection | null>(null);
   /** Cmd/Ctrl held: hover and click reach the parts inside components. */
   const deepRef = useRef(false);
   /** The stored part was not found yet (selection key, since when). */
@@ -718,6 +729,7 @@ export function SelectionLayer({ viewport, world }: { viewport: HTMLElement | nu
   }, [schedule, world]);
 
   const onPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
+    pressStartRef.current = studioStore.getState().selection;
     if (event.button !== 0 || spaceRef.current) return;
     const picked = keepSelected(pick(event.clientX, event.clientY), event.clientX, event.clientY);
     if (picked.kind === "chrome") {
@@ -909,8 +921,14 @@ export function SelectionLayer({ viewport, world }: { viewport: HTMLElement | nu
     if (selectedRef.current && picked.hit.src === selectedRef.current.src && startVectorEdit(selectedRef.current)) return;
     // A resize handle's double-click (Hug) is ResizeLayer's.
     if (event.target instanceof Element && event.target.closest(".studio-resize__handle, .studio-resize__cover")) return;
+    // Whether `hit` was the selection before this double-click began (not one its first click made).
+    const selectedBefore = (hit: FiberHit) => {
+      const start = sequenceStartRef.current;
+      return start?.kind === "node" && !start.part && start.src === hit.src;
+    };
     // Figma's double-click: one level in, from the selected layer to its child under the pointer. Landing on a text
-    // layer (the element under the pointer), its text is edited in place; a component's text waits for the next one.
+    // layer selects it and the next double-click edits its words, as in an instance (user 2026-12-15: "bấm double vào
+    // text bên trong 1 frame nó thành edit text chứ không phải chọn layer text đó").
     const selected = selectedRef.current;
     // A Table: Table → Data-Row → Cell → its Content (table/tableSelect.ts), then the text as below.
     if (!(event.metaKey || event.ctrlKey)) {
@@ -929,7 +947,6 @@ export function SelectionLayer({ viewport, world }: { viewport: HTMLElement | nu
       if (inner) {
         choose(inner, false);
         showDesignTab();
-        if (sameElement(inner, picked.hit) && TEXT_LAYER.test(inner.name)) tryStartTextEdit(event.clientX, event.clientY, inner.src);
         return;
       }
     }
@@ -1012,12 +1029,15 @@ export function SelectionLayer({ viewport, world }: { viewport: HTMLElement | nu
         showDesignTab();
         return;
       }
-      enter(picked.hit, target);
+      // A text layer this double-click's first click selected (a Screen's own text) stays selected, not edited; the
+      // next double-click or Enter edits it (user 2026-12-15, as above).
+      if (!(TEXT_LAYER.test(picked.hit.name) && !selectedBefore(picked.hit))) enter(picked.hit, target);
       showDesignTab();
       return;
     }
     choose(picked.hit, false);
     showDesignTab();
+    if (TEXT_LAYER.test(picked.hit.name) && !selectedBefore(picked.hit)) return;
     // The first click of the double-click already selected the element: one level into it, or its own words in place.
     // The canvas keeps the keyboard focus (UX review 2026-10-27 §2.2): no jump to the Inspector's Text field.
     enter(picked.hit, deepestAt(picked.element, event.clientX, event.clientY));
@@ -1231,6 +1251,7 @@ export function SelectionLayer({ viewport, world }: { viewport: HTMLElement | nu
           ref={captureRef}
           className="studio-selection__capture"
           onPointerDown={onPointerDown}
+          onMouseDown={(event) => { if (event.detail <= 1) sequenceStartRef.current = pressStartRef.current; }}
           onPointerMove={trackPointer}
           // The pointer moved onto chrome over the canvas (frame labels, zoom, status, toolbars): no stale hover.
           onPointerLeave={() => { if (!passThroughRef.current) clearHover(); }}
