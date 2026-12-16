@@ -123,25 +123,21 @@
 .studio-selection__tag[data-place="below"] { top: calc(100% + 4px); }
 .studio-selection__outline[data-kind="hover"] > .studio-selection__tag { left: 0; }
 
-/* Resize handles (ResizeLayer): corner squares and edge strips on the selected outline, in the outline's Info blue.
-   They sit above the spacing hit areas (z 1) and labels (z 2), so a press on a strip resizes and the spacing areas keep
-   the pointer everywhere else. Pointer-only: the inspector's Layout section is the keyboard path. */
+/* Resize handles (ResizeLayer, FrameHandles): corner squares and edge strips on the selected outline, in the outline's
+   Info blue. They sit above the spacing hit areas (z 1) and labels (z 2), so a press on a strip resizes and the spacing
+   areas keep the pointer everywhere else. Pointer-only: the inspector's Layout section is the keyboard path. */
 .studio-resize__handle { position: absolute; z-index: 3; top: 0; left: 0; box-sizing: border-box; pointer-events: auto; touch-action: none; }
-.studio-resize__handle::after {
+/* Only the corners draw a mark: an 8px square centred in the 12px hit area, as in Figma. The edge strips draw nothing
+   (user 2026-12-16: "chỉ nên hiện 4 điểm ở 4 góc (giống figma)"); they keep their resize cursor and drag. */
+.studio-resize__handle[data-kind="corner"]::after {
   position: absolute;
+  inset: var(--zen-spacing-padding-3-xsmall, 2px);
   box-sizing: border-box;
   border: 1px solid var(--zen-color-border-info-solid-default);
   background: var(--zen-color-background-surface-default);
   content: "";
 }
-/* Corners: an 8px square centred in the 12px hit area, as in Figma. */
-.studio-resize__handle[data-kind="corner"]::after { inset: var(--zen-spacing-padding-3-xsmall, 2px); }
-/* Edges: a short bar at the middle of the strip, shorter on a short edge (hidden when there is no room for one). */
-.studio-resize__handle[data-kind="edge"]::after { top: 50%; left: 50%; border-radius: var(--zen-corner-radius-rounded, 1000px); translate: -50% -50%; }
-.studio-resize__handle:is([data-handle="e"], [data-handle="w"])::after { width: 4px; height: 16px; max-height: calc(100% - 4px); }
-.studio-resize__handle:is([data-handle="n"], [data-handle="s"])::after { width: 16px; max-width: calc(100% - 4px); height: 4px; }
-.studio-resize__handle[data-short="true"]::after { display: none; }
-.studio-resize__handle:hover::after { background: var(--zen-color-background-info-solid-default); }
+.studio-resize__handle[data-kind="corner"]:hover::after { background: var(--zen-color-background-info-solid-default); }
 .studio-resize__handle:is([data-handle="e"], [data-handle="w"]),
 .studio-resize__cover:is([data-handle="e"], [data-handle="w"]) { cursor: ew-resize; }
 .studio-resize__handle:is([data-handle="n"], [data-handle="s"]),
