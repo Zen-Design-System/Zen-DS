@@ -150,8 +150,10 @@ function allPages() {
 const PAGES = arg("pages", null) ? String(arg("pages")).split(",") : allPages();
 
 // HMR noise: Vite's own [vite] lines, and the browser's error when the HMR socket drops ("WebSocket connection to
-// 'ws://localhost:5173/?token=…' failed", CI 2026-10-23 tabs@1512-dark).
-const IGNORED_CONSOLE = /\[vite\]|WebSocket connection to 'ws:\/\/[^']*\?token=|Download the React DevTools|favicon|ResizeObserver loop/i;
+// 'ws://localhost:5173/?token=…' failed", CI 2026-10-23 tabs@1512-dark). Also Vite's error forwarder on the gate's
+// private server (hmr: false, no socket): "Failed to send error to Vite server" only says forwarding a window error
+// failed; the error itself still reaches pageerror / console here (2026-12-17, once per run on a random dark page).
+const IGNORED_CONSOLE = /\[vite\]|WebSocket connection to 'ws:\/\/[^']*\?token=|Failed to send error to Vite server|Download the React DevTools|favicon|ResizeObserver loop/i;
 
 /** In-page checks, scoped to `scopeSel` (defaults to the whole platform). Runs in the browser. */
 function pageChecks({ scopeSel, mobile }) {
