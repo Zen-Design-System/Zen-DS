@@ -86,6 +86,8 @@
    Component previews (and the portal root) carry their own data-typography (the topbar chip), which redeclares every
    typography variable and so ignores these overrides. Re-export the mode and regenerate this block when Figma changes. */
 .official-platform[data-typography] {
+  /* ZenDS (display + heading) runs at tracking 0: every Display, Display-Extra, Heading and Subheading letter-spacing
+     below is 0px, not the Figma mode's negative values, which were tuned for TASA Explorer (user 2026-12-17). */
   --zen-typography-font-family-display: "ZenDS";
   --zen-typography-font-family-heading: "ZenDS";
   /* Generic fallbacks: with "Inter" alone, chips and body text drew in the browser's serif until the font loaded. */
@@ -94,25 +96,25 @@
   --zen-typography-font-family-dev: "JetBrains Mono";
   --zen-typography-font-size-display-1: 52px;
   --zen-typography-line-height-display-1: 60px;
-  --zen-typography-letter-spacing-display-1: -1.3px;
+  --zen-typography-letter-spacing-display-1: 0px;
   --zen-typography-font-size-display-2: 46px;
   --zen-typography-line-height-display-2: 52px;
-  --zen-typography-letter-spacing-display-2: -1.15px;
+  --zen-typography-letter-spacing-display-2: 0px;
   --zen-typography-font-size-display-3: 40px;
   --zen-typography-line-height-display-3: 48px;
-  --zen-typography-letter-spacing-display-3: -1px;
+  --zen-typography-letter-spacing-display-3: 0px;
   --zen-typography-font-size-display-4: 36px;
   --zen-typography-line-height-display-4: 44px;
-  --zen-typography-letter-spacing-display-4: -0.9px;
+  --zen-typography-letter-spacing-display-4: 0px;
   --zen-typography-font-size-heading-1: 32px;
   --zen-typography-line-height-heading-1: 40px;
-  --zen-typography-letter-spacing-heading-1: -0.64px;
+  --zen-typography-letter-spacing-heading-1: 0px;
   --zen-typography-font-size-heading-4: 20px;
   --zen-typography-line-height-heading-4: 28px;
-  --zen-typography-letter-spacing-heading-4: -0.4px;
+  --zen-typography-letter-spacing-heading-4: 0px;
   --zen-typography-font-size-subheading: 18px;
   --zen-typography-line-height-subheading: 24px;
-  --zen-typography-letter-spacing-subheading: -0.36px;
+  --zen-typography-letter-spacing-subheading: 0px;
   --zen-typography-font-size-body-base: 14px;
   --zen-typography-line-height-body-base: 20px;
   --zen-typography-letter-spacing-body-base: -0.14px;
@@ -145,25 +147,25 @@
   --zen-typography-letter-spacing-all-caps-s: 0px;
   --zen-typography-font-size-heading-3: 24px;
   --zen-typography-line-height-heading-3: 32px;
-  --zen-typography-letter-spacing-heading-3: -0.48px;
+  --zen-typography-letter-spacing-heading-3: 0px;
   --zen-typography-font-size-button-label-xl: 16px;
   --zen-typography-line-height-button-label-xl: 24px;
   --zen-typography-letter-spacing-button-label-xl: -0.32px;
   --zen-typography-font-size-heading-2: 28px;
   --zen-typography-line-height-heading-2: 36px;
-  --zen-typography-letter-spacing-heading-2: -0.56px;
+  --zen-typography-letter-spacing-heading-2: 0px;
   --zen-typography-font-size-body-extra: 16px;
   --zen-typography-line-height-body-extra: 24px;
   --zen-typography-letter-spacing-body-extra: -0.16px;
   --zen-typography-font-size-display-extra-1: 78px;
   --zen-typography-line-height-display-extra-1: 88px;
-  --zen-typography-letter-spacing-display-extra-1: -2.34px;
+  --zen-typography-letter-spacing-display-extra-1: 0px;
   --zen-typography-font-size-display-extra-2: 68px;
   --zen-typography-line-height-display-extra-2: 72px;
-  --zen-typography-letter-spacing-display-extra-2: -2.04px;
+  --zen-typography-letter-spacing-display-extra-2: 0px;
   --zen-typography-font-size-display-extra-3: 60px;
   --zen-typography-line-height-display-extra-3: 68px;
-  --zen-typography-letter-spacing-display-extra-3: -1.8px;
+  --zen-typography-letter-spacing-display-extra-3: 0px;
   --zen-typography-letter-spacing-body-code: 0px;
 }
 

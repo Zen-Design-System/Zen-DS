@@ -16,7 +16,7 @@ How to maintain it:
 
 - Docs site: titles and display text (page headers, section headings, the home intro) and the home banner are set in
   ZenDS (Dinh Tuong type, v0.300, variable), replacing TASA Explorer. Page header titles and the banner words are
-  uppercase. The font is docs-only and never enters the package.
+  uppercase, and ZenDS runs at letter-spacing 0. The font is docs-only and never enters the package.
 - Zen Studio: Create component (⌥⌘K, or right-click › Create component) works on a frame drawn on the canvas, as in
   Figma. The frame becomes a main component in the same place, with its size, fill, corners and layers. Before, ⌥⌘K did
   nothing when the frame was selected. A device Screen now says why it can't become a component.

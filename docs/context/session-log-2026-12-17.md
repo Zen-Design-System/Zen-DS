@@ -41,3 +41,6 @@ User (via Bug): "không tạo component từ frame chính được".
 - User follow-up: phones show one cover horse, centred and moved down above the meta row (the two overlapped at 320,
   the art touched SYSTEM); the intro runs 40/44 on desktop and 28/32 on phones (was 48/36), each a `zen-allow-mixed-type`.
   Gate `--isolated --pages=overviews` PASS (GO 16:44).
+- User follow-up: every ZenDS text runs at letter-spacing 0 (Display, Display-Extra, Heading, Subheading tracking
+  tokens in the Zen-Platform block = 0px; the negative Figma values were tuned for TASA). Library previews keep Inter
+  and their own tracking. Gate `--all --isolated --keep-going` PASS (GO 17:01, report 2026-12-17T10-02-12), E2E 488/488.
