@@ -10,7 +10,8 @@ import { presentFrame } from "../board/presentFrame";
 import { openExport } from "../builder/export/exportState";
 import { playStartOf, startPlay } from "../builder/proto/playStart";
 import { OpenOnPhone } from "../device/OpenOnPhone";
-import { useActiveProjectId, useCanvasPreview } from "../project/activeProject";
+import { useActiveProjectId, useCanvasPreview, useProjectsGrid } from "../project/activeProject";
+import { openProjectSetup } from "../project/ProjectSetup";
 import { SHARING } from "../collab/collabStore";
 import { openShare } from "../collab/shareState";
 import { PagePeople } from "../collab/PagePeople";
@@ -179,17 +180,21 @@ function ShareButton() {
 }
 
 /** The admin's drafts (count · Save all) or the viewer's note, then Export on a page you made (B4's primary action; the
- * one place it lives since 2026-11-01 — the Page section's Export… repeated it). On a phone Export is in the menu. */
+ * one place it lives since 2026-11-01 — the Page section's Export… repeated it). On a phone Export is in the menu. On
+ * the projects grid the admin's New project is that action (user 2026-12-17: "dời lên top bar luôn"), phone too. */
 function PrimaryAction({ phone }: { phone: boolean }) {
   const role = useStudio((state) => state.role);
   const localPage = useStudio((state) => state.localPage);
+  const projectsGrid = useProjectsGrid();
   const writable = useWritable();
   const drafts = useStudioDrafts();
   const drafted = drafts.available && drafts.drafts.length > 0;
+  const level = drafted && writable ? "tertiary" : "primary";
   return (
     <>
       {drafted && writable ? <DraftsControls density={phone ? "phone" : "panel"} /> : drafted && role === "viewer" ? <DraftsViewerNote density={phone ? "phone" : "compact"} /> : null}
-      {localPage && !phone ? <Button appearance="main" level={drafted && writable ? "tertiary" : "primary"} size="sm" onClick={() => openExport(localPage)}>Export</Button> : null}
+      {localPage && !phone ? <Button appearance="main" level={level} size="sm" onClick={() => openExport(localPage)}>Export</Button> : null}
+      {projectsGrid && role === "admin" ? <Button appearance="main" level={level} size="sm" startIcon="icon-plus-line" onClick={() => openProjectSetup({ kind: "create" })}>New project</Button> : null}
     </>
   );
 }
@@ -197,7 +202,8 @@ function PrimaryAction({ phone }: { phone: boolean }) {
 /**
  * The top bar across the window (B4): start = menu, pane button (drawer), Home › project; centre = name, state; end = the
  * drafts or read-only chip, undo/redo, role, Present / Play, Open on phone, the primary action, and the Inspector's
- * button while it is a drawer. A document page (no canvas) keeps the menu, the name and the role.
+ * button while it is a drawer. A document page (no canvas) keeps the menu, the name and the role. The projects grid
+ * reads Projects in the centre and has New project as its primary action (user, 2026-12-17).
  */
 export function TopBar({ layout, docPage }: { layout: PanelLayout; docPage: boolean }) {
   const { phone, leftDocked, rightDocked } = layout;
@@ -208,6 +214,7 @@ export function TopBar({ layout, docPage }: { layout: PanelLayout; docPage: bool
   const writable = useWritable();
   const title = useOpenTitle();
   const studioHome = useStudio((state) => !state.localPage && state.space === "studio");
+  const projectsGrid = useProjectsGrid();
   return (
     <div className="studio-topbar">
       <div className="studio-topbar__start">
@@ -216,9 +223,10 @@ export function TopBar({ layout, docPage }: { layout: PanelLayout; docPage: bool
         {phone ? null : <ProjectCrumbs />}
       </div>
       {/* The name of what is open, centred on the bar (user, 2026-11-01), with its save state. Studio's folders name
-          themselves in the trail and the page. */}
+          themselves in the trail and the page; the projects grid is named here, Projects (user, 2026-12-17). */}
       <div className="studio-topbar__center">
-        {studioHome ? null : <Text as="span" textStyle="Body/Base/Bold" className="studio-topbar__title" title={title}>{title}</Text>}
+        {projectsGrid ? <Text as="span" textStyle="Body/Base/Bold" className="studio-topbar__title">Projects</Text>
+          : studioHome ? null : <Text as="span" textStyle="Body/Base/Bold" className="studio-topbar__title" title={title}>{title}</Text>}
         {/* Saved / Unsaved names a page's state: none on Studio's folders or a docs page. */}
         {phone || docPage ? null : <SaveState />}
       </div>

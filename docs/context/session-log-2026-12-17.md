@@ -21,3 +21,18 @@ User (via Bug): "không tạo component từ frame chính được".
   ⌥⌘K: Frame 1 a main component"), which is the user's bug. studio:selftest passes (2569 checks). Gate
   `--isolated --keep-going` PASS (E2E 488 works, 0 broken). Gate catch: the inner-frame locator needed
   `.zen-box[data-position="absolute"]`. `accent-pale` is not a Box surface, so that Box had no `data-surface`.
+
+## Studio: the Projects page's title and New project in the top bar (S)
+
+User (via Bug), with a screenshot of the Projects heading and its black New project button: "dời lên top bar luôn".
+- `useProjectsGrid()` (project/activeProject.ts) says when the Studio home shows the projects grid. The top bar
+  (shell/PanelHeaders.tsx) then reads "Projects" in its centre, Body/Base/Bold like a page's name. Its primary action
+  is New project, for the admin, phone too. It takes tertiary while Save all is the primary, as Export does.
+- ProjectsGrid (project/ProjectsHome.tsx) lost its h2 + button header. Its dashed New project tile is gone too: it
+  repeated the bar's button, and Figma's file browser has none. The Pages panel keeps its New project icon.
+- Then (user via Bug): "để các card project ngang hàng với sidebar bên trái". `.studio-projects` padding is now
+  `0 8px 8px 0` (was 48/32 px; the 48 px top cleared the old floating corner bar). The first card's top is the Pages
+  pane's top. The canvas area's own 8 px gutter is the gap from the pane, the panes' gutter. The card's focus ring is
+  inset (-2px): the scroller is flush, and a ring outside the card would be cut.
+- E2E: new row S-16 (bar title centred, New project at the end opens the page, nothing left in the grid, Drafts'
+  home has neither). build-check's `getByRole("button", { name: "New project" }).first()` still finds the bar's.
