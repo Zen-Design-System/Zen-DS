@@ -2,6 +2,9 @@
 
 Done, closed and duplicate entries moved out of `BACKLOG.md` (text unchanged), newest batch first.
 
+## Archived 2026-12-17 (fixed: a press reads the selection as drawn now, branch zen/fix/studio-table-cell-dblclick-20261217; user 2026-12-17 "sửa lỗi double-click ô Table luôn")
+- **P3 · Studio: a double-click on a ⌘-clicked Table cell text right after a data.ts write selects the Data-Row** (found 2026-12-16 by the gate, PR "selection marks 4 corners only"). Within ~1–2 s of a cell edit that writes `data.ts`, while the Table remounts, a double-click on another ⌘-selected cell text selects its Data-Row instead of editing it. Waiting ~3 s works. A probe showed the ⌘-click selection itself survives (one ~200 ms gap in its outline near 2 s). DA-08 now waits 2500 ms before its second ⌘-click. To fix: find what the remount changes for the double-click (`select/parts.ts` part paths, `SelectionLayer.tsx` press handling, the HMR remount in `hotData.ts`), then put DA-08's wait back to 600 ms.
+
 ## Archived 2026-11-02 (Studio prototype walk 2026-10-29, all nine §4 fixes merged)
 
 - **P0/P1 · Studio prototype walk 2026-10-29: pick which fixes to build:** hands-on walk (4 pages, ~50 findings: 2 P0, 19

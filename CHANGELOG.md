@@ -14,6 +14,8 @@ How to maintain it:
 
 ## [0.4.0] — Unreleased
 
+- Zen Studio: right after you edit a Table cell, a double-click on another cell's text edits that text. Before, in the
+  second or two while the Table redrew its rows, it selected the cell's Data-Row instead.
 - Zen Studio: Create component (⌥⌘K, or right-click › Create component) works on a frame drawn on the canvas, as in
   Figma. The frame becomes a main component in the same place, with its size, fill, corners and layers. Before, ⌥⌘K did
   nothing when the frame was selected. A device Screen now says why it can't become a component.

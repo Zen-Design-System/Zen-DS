@@ -728,9 +728,27 @@ export function SelectionLayer({ viewport, world }: { viewport: HTMLElement | nu
     schedule(0);
   }, [schedule, world]);
 
+  /**
+   * The selection as the canvas draws it now, before a press reads it. A write's remount (a Table cell's edit writes
+   * data.ts and the Table draws its rows anew) leaves selectedRef and partRef on removed nodes until the DOM watcher
+   * resolves them again (150 ms later; a part not found yet waits up to 700 ms): a click then missed the selected cell's
+   * owner and selected the Table, and the double-click went on to its Data-Row instead of editing the text (BACKLOG P3,
+   * user 2026-12-17: "sửa lỗi double-click ô Table luôn").
+   */
+  const liveSelection = useCallback(() => {
+    const current = studioStore.getState().selection;
+    if (current?.kind !== "node") return;
+    const owner = selectedRef.current;
+    const part = partRef.current;
+    const ownerGone = !owner || !owner.hosts.length || !owner.hosts.every((host) => host.isConnected);
+    const partGone = current.part ? !part || !part.element.isConnected : false;
+    if (ownerGone || partGone) resolve();
+  }, [resolve]);
+
   const onPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
     pressStartRef.current = studioStore.getState().selection;
     if (event.button !== 0 || spaceRef.current) return;
+    liveSelection();
     const picked = keepSelected(pick(event.clientX, event.clientY), event.clientX, event.clientY);
     if (picked.kind === "chrome") {
       // Normally unreachable (the layer lets chrome events through); forward the press to the control.
@@ -909,6 +927,7 @@ export function SelectionLayer({ viewport, world }: { viewport: HTMLElement | nu
   }, [world]);
 
   const onDoubleClick = (event: ReactMouseEvent<HTMLDivElement>) => {
+    liveSelection();
     const picked = keepSelected(pick(event.clientX, event.clientY), event.clientX, event.clientY);
     if (picked.kind === "variant") {
       // One level into the selected variant, towards the pointer (Figma's double-click).
