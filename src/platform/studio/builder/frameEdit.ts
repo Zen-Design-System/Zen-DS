@@ -288,3 +288,52 @@ export async function frameClip(localPage: string, frameId: string): Promise<Fra
   const held = heldBy(board, frameId).slice(1);
   return { page: localPage, frameId, node, code: [code, ...held.map((part) => board.engine.elementText(part.node, { ids: false }))].join("\n"), held };
 }
+
+/** What a drawn frame keeps when it becomes a component's Box: its fill, corners and variable modes (the rest is its place). */
+const FRAME_LOOK = ["surface", "radius", "modes"] as const;
+
+/**
+ * Figma's Create component (⌥⌘K) on a frame of the canvas (user 2026-12-17: "không tạo component từ frame chính được"):
+ * a drawn frame (`<Screen frame>`) becomes a layer on the canvas at its place (`<Layer>`, loose layers) holding
+ * `<Component>` around a Box of its size, fill (Canvas when it has none, as the frame shows), corners and modes,
+ * clipping as the frame does, with its layers inside where they were. One edit and one undo step (frames still in the
+ * row are pinned first: joinPin). `naming`: the component's name and id for the frame's label. Returns the new layer's
+ * frame id (`layer:<id>`) and the component's name, a reason it can't, or null when the edit failed (it said why).
+ */
+export async function frameToComponent(localPage: string, frameId: string, naming: (label: string) => Promise<{ id: string; name: string }>): Promise<{ frameId: string; name: string } | string | null> {
+  let board = await readBoard(localPage);
+  if (!board) return "That page is no longer open";
+  let index = board.frames.findIndex((frame) => frame.id === frameId);
+  if (index < 0) return "That frame is no longer on the page";
+  const found = board.nodes[index];
+  if (found.name === "Overlay") return "An overlay can't be a component: select the layer inside it";
+  if (found.name !== "Screen") return "Select a frame or a layer";
+  // A device's Screen has its bars and app frame around the layers: only a drawn frame is Figma's frame.
+  if (literalOf(found, "frame") !== true) return "A screen can't be a component: select its layers, or draw a frame (F)";
+  const pinned = board.frames.some((frame) => !frame.place) ? { text: board.text, hash: board.hash } : null;
+  if (pinned) {
+    if (!(await pinRow(localPage))) return null;
+    board = await readBoard(localPage);
+    index = board ? board.frames.findIndex((frame) => frame.id === frameId) : -1;
+    if (!board || index < 0) return "That frame is no longer on the page";
+  }
+  const node = board.nodes[index];
+  const frame = board.frames[index];
+  const place = frame.place ?? board.places[index];
+  const drawnHeight = literalOf(node, "height");
+  const height = typeof drawnHeight === "number" ? drawnHeight : boardBoxes().find((box) => box.id === frameId)?.height ?? frame.width;
+  const { id, name } = await naming(frame.label);
+  const layerId = board.engine.freeFrameId("layer", board.nodes.map((each) => String(literalOf(each, "id") ?? "")));
+  const lit = (value: unknown) => ({ kind: "literal" as const, value });
+  const look = Object.fromEntries(FRAME_LOOK.flatMap((prop) => (node.props[prop] ? [[prop, node.props[prop]]] : [])));
+  const box: PageNode = { kind: "element", name: "Box", loc: node.loc, props: { width: lit(Math.round(frame.width)), height: lit(Math.round(height)), surface: lit("canvas"), ...look, clip: lit(true) }, children: node.children };
+  const main: PageNode = { kind: "element", name: "Component", loc: node.loc, props: { id: lit(id), name: lit(name) }, children: [box] };
+  const layer: PageNode = { kind: "element", name: "Layer", loc: node.loc, props: { id: lit(layerId), x: lit(Math.round(place.x)), y: lit(Math.round(place.y)) }, children: [main] };
+  const code = board.engine.elementText(layer, { ids: false });
+  const label = `Create component ${name}`;
+  const response = await applyEdit({ file: board.file, loc: node.loc, name: node.name, ops: [{ op: "replaceElement", code } as EditOp], hash: board.hash }, label);
+  joinPin(pinned, response, label);
+  if (!response.ok) return null;
+  selectLooseLayerWhenShown(`layer:${layerId}`);
+  return { frameId: `layer:${layerId}`, name };
+}

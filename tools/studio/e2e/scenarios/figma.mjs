@@ -412,6 +412,29 @@ export default function Page() {
   );
 }
 `;
+/** FW-328: a drawn frame (screen-1, 0, 0, 400 × 300, Pale fill, md corners) holding a rectangle at 20, 20, a Text and a
+ *  frame drawn inside it (a Box at 200, 150), and a device Screen (screen-2, 0, 500) holding a Text. */
+const frameComponentText = (title) => `// @zen-page {"format":1,"title":${JSON.stringify(title)}}
+import { Board, Screen } from "@zen-ds/react/builder";
+import { Box, Shape, Text } from "@zen-ds/react";
+
+export const mock = {};
+
+export default function Page() {
+  return (
+    <Board>
+      <Screen id="screen-1" title="Frame 1" device="desktop" frame x={0} y={0} width={400} height={300} surface="pale" radius="md">
+        <Shape type="rectangle" position="absolute" insetLeft={20} insetTop={20} width={120} height={80} fill="accent-solid" />
+        <Text>Card</Text>
+        <Box position="absolute" insetLeft={200} insetTop={150} width={160} height={100} surface="surface" />
+      </Screen>
+      <Screen id="screen-2" title="Home" device="desktop" x={0} y={500} width={800} height={400}>
+        <Text>Home</Text>
+      </Screen>
+    </Board>
+  );
+}
+`;
 /** A desktop page for drags out of frames and into them (loose layers PR2): screen-1 a frame without auto layout (0, 0,
  *  400 × 300) holding a rectangle at 20, 20; screen-2 a frame with a Stack (Button "Flow", Text "Two") at 0, 400;
  *  screen-3 an empty frame at 600, 400; a Button "Go" on the canvas (layer-1) at 600, 0. A fresh page each time. */
@@ -5789,6 +5812,57 @@ id: "FW-152", feature: "A Button's layer menu has no Flip: only frames and shape
       }
       await undoTo(page, id, before, 5);
       return `${steps.join(" · ")} · ⌘Z`;
+    },
+  },
+  {
+    id: "FW-328", feature: "Create component on a frame of the canvas (user 2026-12-17: \"không tạo component từ frame chính được\"): with a drawn frame selected, ⌥⌘K and its right-click › Create component make it a main component at its place (a <Layer> holding <Component> around a Box of its size, fill and corners, its layers inside where they were), selected; one ⌘Z each; a device Screen says why it can't", wp: "user 2026-12-17", timeout: 60_000,
+    async run(ctx) {
+      const { page, id } = await seededPage(ctx, frameComponentText, /<Screen id="screen-2"/);
+      await page.locator('[data-studio-frame="screen:screen-1"] .zen-shape[data-type="rectangle"]').waitFor({ state: "visible", timeout: 10_000 });
+      await page.locator(".studio-viewport").focus();
+      await page.keyboard.press("Shift+1");
+      await sleep(500);
+      const before = (await pageText(page, id)) ?? "";
+      const rectangle = () => page.locator('.zen-shape[data-type="rectangle"]').first().boundingBox({ timeout: 5000 }).catch(() => null);
+      const was = await rectangle();
+      if (!was) throw new Error("the rectangle has no box before the command");
+      const made = async (how) => {
+        await until(async () => { const text = (await pageText(page, id)) ?? ""; return /<Layer id="layer-1" x=\{0\} y=\{0\}>\s*<Component id="frame-1" name="Frame 1">\s*<Box width=\{400\} height=\{300\} surface="pale" radius="md" clip>\s*<Shape type="rectangle" position="absolute" insetLeft=\{20\} insetTop=\{20\}/.test(text) && !/<Screen id="screen-1"/.test(text); }, { message: `${how}: Frame 1 a main component at its place` }).catch(async (error) => { throw new Error(`${error.message} · status "${(await statusText(page)).slice(0, 100)}" · ${((await pageText(page, id)) ?? "").split("<Board>")[1]?.slice(0, 400)}`); });
+        await until(async () => (await page.locator(".studio-selection__outline[data-kind='selected'][data-component='main']").count()) === 1, { message: `${how}: the main selected (its violet outline)` });
+        const now = await rectangle();
+        if (!now) throw new Error(`${how}: the rectangle is not on the canvas after it (${await page.locator(".zen-shape").count()} shapes, ${await page.locator("[data-studio-frame]").count()} frames: ${(await page.locator("[data-studio-frame]").evaluateAll((all) => all.map((each) => each.getAttribute("data-studio-frame")))).join(", ")})`);
+        if (Math.abs(now.x - was.x) > 2 || Math.abs(now.y - was.y) > 2 || Math.abs(now.width - was.width) > 2) throw new Error(`${how}: the rectangle moved from ${JSON.stringify(was)} to ${JSON.stringify(now)}`);
+        await undoTo(page, id, before, 4);
+        await page.locator('[data-studio-frame="screen:screen-1"]').waitFor({ state: "attached", timeout: 10_000 });
+      };
+      await selectFrame(page, "screen:screen-1");
+      await page.locator(".studio-viewport").focus();
+      await page.keyboard.press("ControlOrMeta+Alt+KeyK");
+      await made("⌥⌘K");
+      await selectFrame(page, "screen:screen-1");
+      await page.locator('.studio-frame-label[data-chrome-key="label:screen:screen-1"]').click({ button: "right" });
+      await page.getByRole("menuitem", { name: /^Create component/ }).click();
+      await made("right-click › Create component");
+      // A frame inside the frame (a Box): ⌥⌘K makes that Box the component, where it is.
+      const inner = await page.locator('[data-studio-frame="screen:screen-1"] .zen-box[data-position="absolute"]:not(.zen-shape)').last().boundingBox({ timeout: 5000 }).catch(() => null);
+      if (!inner) throw new Error("no inner frame on the canvas");
+      await page.mouse.click(inner.x + inner.width / 2, inner.y + inner.height / 2);
+      await until(async () => (await selectedName(page)).startsWith("Frame"), { message: "the inner frame selected" }).catch(async (error) => { throw new Error(`${error.message}, not ${await selectedName(page)}`); });
+      await page.locator(".studio-viewport").focus();
+      await page.keyboard.press("ControlOrMeta+Alt+KeyK");
+      await until(async () => /<Screen id="screen-1"[\s\S]*<Component id="[^"]+" name="[^"]+">\s*<Box position="absolute" insetLeft=\{200\} insetTop=\{150\}/.test((await pageText(page, id)) ?? ""), { message: "the inner frame a main component inside Frame 1" }).catch(async (error) => { throw new Error(`${error.message} · status "${(await statusText(page)).slice(0, 100)}"`); });
+      await undoTo(page, id, before, 4);
+      // A device's Screen has its bars and app frame: ⌥⌘K says why it stays a Screen, and its menu offers no Create component.
+      await selectFrame(page, "screen:screen-2");
+      await page.locator(".studio-viewport").focus();
+      await page.keyboard.press("ControlOrMeta+Alt+KeyK");
+      await until(async () => /can't be a component/.test(await statusText(page)), { message: "the device Screen: why it can't" });
+      if (((await pageText(page, id)) ?? "") !== before) throw new Error("⌥⌘K changed the page on a device Screen");
+      await page.locator('.studio-frame-label[data-chrome-key="label:screen:screen-2"]').click({ button: "right" });
+      const items = await menuItems(page.getByRole("menu").last());
+      await page.keyboard.press("Escape");
+      if (items.some((item) => /^Create component/.test(item.text))) throw new Error(`the device Screen's menu: ${items.map((item) => item.text).join(", ")}`);
+      return "⌥⌘K → <Layer><Component><Box 400 × 300 pale md clip> at 0, 0, rectangle unmoved, main selected → ⌘Z · right-click › Create component → the same → ⌘Z · inner frame ⌥⌘K → its own component → ⌘Z · device Screen: says why, no menu item";
     },
   },
   {

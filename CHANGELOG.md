@@ -14,6 +14,9 @@ How to maintain it:
 
 ## [0.4.0] — Unreleased
 
+- Zen Studio: Create component (⌥⌘K, or right-click › Create component) works on a frame drawn on the canvas, as in
+  Figma. The frame becomes a main component in the same place, with its size, fill, corners and layers. Before, ⌥⌘K did
+  nothing when the frame was selected. A device Screen now says why it can't become a component.
 - DatePicker, DatePickerItem and Calendar (week strip, phone month), React and Vue: event dots sit 4px under the day's
   circle instead of inside it, so a selected day or today never covers them, and each dot takes its event's calendar
   colour (Brand, Blue, Violet, Teal, Green, Orange, Pink). `DatePicker events` entries take a `color`, and

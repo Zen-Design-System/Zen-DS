@@ -32,7 +32,7 @@ import { canvasApi } from "../canvas/viewport";
 import { duplicateShortcut, removeShortcut } from "../slots/actions";
 import { toggleSidePanels } from "./layout";
 import { maskShortcut, modKey, presentShortcut } from "./modKey";
-import { combineAsVariants, createComponent, createComponentOfLayers, createComponents, goToMain, pushChangesToMain, resetInstance } from "../edit/localComponents";
+import { combineAsVariants, createComponent, createComponentOfFrame, createComponentOfLayers, createComponents, goToMain, pushChangesToMain, resetInstance } from "../edit/localComponents";
 import { goToZenMain, instanceActionsFor, instanceActionsVersion, mainPageOf, subscribeInstanceActions } from "../inspector/instanceActions";
 import { removeFrames, wrapInSection } from "../builder/proto/addFrame";
 import { boardPasteItems, boardPasteReady } from "../builder/boardPaste";
@@ -267,6 +267,8 @@ export function CanvasMenu() {
     // Present plays a page you made from this Screen, or opens this Overlay over the Screen that opens it (Figma's Present
     // runs the prototype); an example frame is presented.
     ...(!section && (localPage || frame.id.startsWith("example:")) ? [{ id: "frame-present", label: "Present", icon: "icon-play-line" as const, shortcut: presentShortcut, onSelect: () => (localPage ? startPlay(playStartOf(frame.id)) : presentFrame(frame.id)) }] : []),
+    // Figma's Create component (⌥⌘K) on a drawn frame of a page you made: a main component at its place (frameEdit.ts).
+    ...(localPage && frame.example?.shape?.plain ? [{ id: "frame-create-component", label: "Create component", icon: "icon-diamond-line" as const, shortcut: `⌥${modKey}K`, disabled: Boolean(editOff), onSelect: () => { void createComponentOfFrame(frame.id); } }] : []),
     // Figma's Set as starting point: a Screen of a page you made goes first, where Play starts (walk 2026-10-29 W-32).
     ...(localPage && /^screen:[^:]+$/.test(frame.id) ? [{ id: "frame-start", label: "Set as start", icon: "icon-flag-03-line" as const, onSelect: () => { void setStartScreen(localPage, frame.id, frame.label); } }] : []),
     // A frame of a page you made: its code and its Figma export on the clipboard (⌘V in the Zen plugin places it).

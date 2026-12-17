@@ -1,5 +1,6 @@
 import { announceEditStatus, applyEdit, parseSrc, studioApi } from "../api";
 import { loadEngine, zenComponents } from "../builder/engine";
+import { frameToComponent } from "../builder/frameEdit";
 import { cachedPage, getPage, listPages, pageFile, pageIdOf } from "../builder/store/pageStore";
 import { openLocalPage } from "../shell/navigation";
 import { canvasApi } from "../canvas/viewport";
@@ -10,7 +11,7 @@ import { wrapSelection } from "../select/wrapSelection";
 import { findBySrc, selectHit } from "../select/picker";
 import { expectRender, renderedNow } from "../select/remap";
 import { canStructurallyEdit } from "../slots/actions";
-import { flushStudioStore, studioStore } from "../store";
+import { canEdit, flushStudioStore, studioStore } from "../store";
 import type { EditOp, StudioSelection } from "../types";
 import { boxFloating, floatingGroup } from "./groupLayers";
 
@@ -194,6 +195,31 @@ export async function createComponentOfLayers(layers: ExtraLayer[] = selectedLay
   if (!(await wrapSelection("stack"))) return false;
   const wrapper = studioStore.getState().selection;
   return wrapper?.kind === "node" ? createComponent(wrapper) : false;
+}
+
+/**
+ * ⌥⌘K on a frame of the canvas (Figma's component of a top-level frame; user 2026-12-17: "không tạo component từ frame
+ * chính được"): a drawn frame becomes a main component at its place (builder/frameEdit.ts frameToComponent), selected.
+ */
+export async function createComponentOfFrame(frameId: string): Promise<boolean> {
+  const state = studioStore.getState();
+  const localPage = state.localPage;
+  if (!localPage) return fail("Works on a page you made");
+  if (!canEdit(state)) return fail(state.role === "admin" ? "Can't edit right now" : "View only");
+  const file = pageFile(localPage);
+  const made = await frameToComponent(localPage, frameId, async (label) => freshNames(await mainsOf(file), [label])[0]);
+  if (typeof made === "string") return fail(made);
+  if (!made) return false;
+  inspectorStatus.set("positive", `${made.name} is a component: ⌘D or ⌥-drag it for an instance`);
+  return true;
+}
+
+/** ⌥⌘K on what is selected: a frame of the canvas, several layers (one component of them all) or one layer. */
+export function createComponentOfSelection(): Promise<boolean> {
+  const selection = studioStore.getState().selection;
+  if (selection?.kind === "frame") return createComponentOfFrame(selection.frameId);
+  if (multiSelection.get().length) return createComponentOfLayers();
+  return selection?.kind === "node" && !selection.part ? createComponent(selection) : Promise.resolve(fail("Select a frame or a layer"));
 }
 
 /** Figma's Create multiple components: each selected layer becomes a main component where it is (one edit), all selected. */
