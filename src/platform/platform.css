@@ -1,8 +1,10 @@
+/* Platform-only display font: ZenDS (Dinh Tuong type, v0.300 R52b, variable wght). Docs titles and display text
+   (--zen-typography-font-family-display / -heading in the Zen-Platform block below) and the cover banner. */
 @font-face {
-  font-family: "TASA Explorer";
-  src: url("../assets/fonts/TASAExplorer-Regular.otf") format("opentype");
+  font-family: "ZenDS";
+  src: url("../assets/fonts/ZenDS/ZenDS-Variable.woff2") format("woff2");
   font-style: normal;
-  font-weight: 400;
+  font-weight: 100 1000;
   font-display: swap;
 }
 
@@ -30,38 +32,6 @@
   src: url("../assets/fonts/JetBrainsMono/JetBrainsMono-Bold.woff2") format("woff2");
   font-style: normal;
   font-weight: 700;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: "TASA Explorer";
-  src: url("../assets/fonts/TASAExplorer-Medium.otf") format("opentype");
-  font-style: normal;
-  font-weight: 500;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: "TASA Explorer";
-  src: url("../assets/fonts/TASAExplorer-SemiBold.otf") format("opentype");
-  font-style: normal;
-  font-weight: 600;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: "TASA Explorer";
-  src: url("../assets/fonts/TASAExplorer-Bold.otf") format("opentype");
-  font-style: normal;
-  font-weight: 700;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: "TASA Explorer";
-  src: url("../assets/fonts/TASAExplorer-Black.otf") format("opentype");
-  font-style: normal;
-  font-weight: 900;
   font-display: swap;
 }
 
@@ -116,8 +86,8 @@
    Component previews (and the portal root) carry their own data-typography (the topbar chip), which redeclares every
    typography variable and so ignores these overrides. Re-export the mode and regenerate this block when Figma changes. */
 .official-platform[data-typography] {
-  --zen-typography-font-family-display: "TASA Explorer";
-  --zen-typography-font-family-heading: "TASA Explorer";
+  --zen-typography-font-family-display: "ZenDS";
+  --zen-typography-font-family-heading: "ZenDS";
   /* Generic fallbacks: with "Inter" alone, chips and body text drew in the browser's serif until the font loaded. */
   --zen-typography-font-family-sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --zen-typography-font-family-button: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -232,7 +202,7 @@
 .official-overview__content { display: flex; width: 100%; max-width: 1600px; box-sizing: border-box; margin: 0 auto; flex-direction: column; align-items: center; gap: var(--zen-spacing-gap-giant, 64px); padding: calc(var(--zen-spacing-padding-small, 12px) + var(--zen-margin-comfortable, 24px)) 0 var(--zen-margin-comfortable, 24px); }
 .official-cover { position: relative; display: flex; width: min(1600px, 100%); height: 492px; box-sizing: border-box; overflow: hidden; padding: var(--zen-spacing-padding-2-xlarge, 32px); border-radius: var(--zen-corner-radius-2-xlarge, 24px); background: var(--official-accent); }
 /* Cover art (Codebase Platform 14240:26923, _Cover): Figma draws it with raw values — the 37×34 .logo-Zen, the rotated
-   202×233 vectors, the 30px Frame gap, TASA Explorer Black 120px (78% line, −4% tracking) and a black 20% divider.
+   202×233 vectors, the 30px Frame gap, a Black 120px title (78% line; ZenDS since 2026-12-17, its tracking 0 — Figma's −4% made the condensed capitals touch) and a black 20% divider.
    zen-allow-slot-size zen-allow-raw-spacing zen-allow-raw-type zen-allow-raw-colour: the cover rules below copy them. */
 .official-cover__logo { position: absolute; top: 32px; left: 32px; width: 37px; height: 34px; background: var(--zen-color-content-on-brights, #000000db); mask: url("../assets/figma/official/logo-zen.svg") center / contain no-repeat; }
 .official-cover__kaiz { position: absolute; top: 32px; right: 32px; color: var(--zen-color-content-on-brights, #000000db); font: var(--zen-emphasis-font-weight-bold, 600) var(--zen-typography-font-size-all-caps-m, 14px)/var(--zen-typography-line-height-all-caps-m, 16px) var(--zen-typography-font-family-sans, Inter), sans-serif; letter-spacing: var(--zen-typography-letter-spacing-all-caps-m, 0); text-transform: uppercase; }
@@ -243,11 +213,14 @@
 .official-cover__vector img { display: block; width: 202.266px; height: 233.08px; transform: rotate(30deg); }
 /* zen-allow-raw-spacing: Figma cover Frame gap 30 (raw). */
 .official-cover__body { display: flex; width: 100%; height: 428px; align-items: center; box-sizing: border-box; flex-direction: column; align-items: center; gap: 30px; padding: 0; }
-/* zen-allow-raw-type: Figma cover title, TASA Explorer Black 120px / 78% / −4% (raw, not a text style). */
-.official-cover h1 { width: 396px; max-width: 100%; margin: 0; color: var(--zen-color-content-on-brights, #000000db); font-family: var(--zen-typography-font-family-display), sans-serif; font-size: 120px; font-weight: 900; letter-spacing: -4.8px; line-height: .78; text-align: center; text-transform: uppercase; white-space: nowrap; }
+/* zen-allow-raw-type: Figma cover title, Black 120px / 78% (raw, not a text style). */
+.official-cover h1 { width: 396px; max-width: 100%; margin: 0; color: var(--zen-color-content-on-brights, #000000db); font-family: var(--zen-typography-font-family-display), sans-serif; font-size: 120px; font-weight: 900; letter-spacing: 0; line-height: .78; text-align: center; text-transform: uppercase; white-space: nowrap; }
 /* zen-allow-raw-colour: Figma cover divider fill is black at 20% (raw, 14263:98631). */
 .official-cover__divider { width: 2px; min-height: 0; flex: 1 1 auto; background: rgb(0 0 0 / 20%); }
 .official-cover__meta { display: grid; width: 100%; flex: 0 0 auto; grid-template-columns: repeat(3, minmax(0, 1fr)); color: var(--zen-color-content-on-brights, #000000db); font: var(--zen-emphasis-font-weight-bold, 600) var(--zen-typography-font-size-all-caps-m, 14px)/var(--zen-typography-line-height-all-caps-m, 16px) var(--zen-typography-font-family-sans, Inter), sans-serif; letter-spacing: var(--zen-typography-letter-spacing-all-caps-m, 0px); text-transform: uppercase; }
+/* Banner words (KAIZ, version, studio, year) set in ZenDS, uppercase, like the title (user 2026-12-17); the selector
+   outranks their All-Caps/M-BOLD text-style class, which brings the sans family. */
+.official-cover :is(.official-cover__kaiz, .official-cover__meta span) { font-family: var(--zen-typography-font-family-display), sans-serif; text-transform: uppercase; }
 .official-cover__meta span:nth-child(2) { text-align: center; }
 .official-cover__meta span:nth-child(3) { text-align: right; }
 
@@ -279,6 +252,9 @@
 /* Page frame (Figma B5): the Display/3 title and its Body/Extra lead, then the body Spacing/Gap/3XLarge below. */
 .platform-page-template { display: flex; min-width: 0; flex-direction: column; gap: var(--zen-spacing-gap-3-xlarge, 48px); }
 .platform-page-header { max-width: 720px; }
+/* Page header title: ZenDS (the shell's display family) in uppercase (user 2026-12-17); the Display/3 tracking (−1.2px,
+   tuned for mixed case) made the condensed capitals touch (BUTTON's TT), so caps run at 0. */
+.platform-page-header > h1 { letter-spacing: 0; text-transform: uppercase; }
 .platform-page-template__body { display: flex; min-width: 0; flex-direction: column; gap: var(--zen-spacing-gap-3-xlarge, 48px); }
 .platform-page-template__body > .foundation-shell,
 .platform-page-template__body > .token-page,
@@ -370,7 +346,9 @@
 @media (max-width: 760px) {
   .official-cover { height: auto; min-height: 360px; }
   /* Cover titles scale with the viewport instead of clipping. zen-allow-raw-type: the raw Figma cover title (see the cover note above). */
-  .official-cover h1 { width: auto; font-size: clamp(56px, 19vw, 120px); letter-spacing: -0.04em; }
+  .official-cover h1 { width: auto; font-size: clamp(56px, 19vw, 120px); letter-spacing: 0; }
+  /* Phones: the centred art sits under the title, so the words paint above it (they were covered at 390). */
+  .official-cover__body { position: relative; z-index: 1; }
   .official-intro h2 { line-height: var(--zen-typography-line-height-heading-2, 36px); }
 }
 

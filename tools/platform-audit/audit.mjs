@@ -27,7 +27,7 @@
  *   device      chat pieces that do not match their frame: a desktop ChatThread / ChatComposer in the phone, a mobile one in
  *               a desktop window (.pe-chat-desktop or an app window, .pf-app-frame), chat examples outside any device frame, or the mobile hold on desktop
  *   typography  preview, guideline Do/Don't or portalled-overlay text (Dialog, Side Panel, Toast…) resolving the shell's Zen-Platform typography
- *               (TASA Explorer, looser heading tracking) instead of the preview's data-typography (Dashboard by default)
+ *               (ZenDS headings, looser heading tracking) instead of the preview's data-typography (Dashboard by default)
  *   playground  every Select option and Toggle in each playground, one axis at a time, re-running the checks
  *   smoke       (--smoke) clicks every button inside every example card once, then Escape; when the click opens a floating
  *               Popover it also hovers just beside and below it and fails if anything (e.g. a neighbouring message) paints over it,
@@ -443,14 +443,14 @@ function pageChecks({ scopeSel, mobile }) {
     if (Math.abs(w - h) > 1.5) out.sizes.push(`${label(el)}: ${describe(el)} is ${Math.round(w)}×${Math.round(h)} (not square)`);
     else if (Number.isFinite(declared) && Math.abs(w - declared) > 1.5) out.sizes.push(`${label(el)}: ${describe(el)} is ${Math.round(w)}px, declared ${declared}px`);
   }
-  // Typography: Zen-Platform (TASA Explorer headings, looser tracking) is chrome-only. Previews and everything portalled
+  // Typography: Zen-Platform (ZenDS headings, looser tracking) is chrome-only. Previews and everything portalled
   // into .official-portal-root must resolve a preview data-typography scope, never the shell's.
   const shell = document.querySelector(".official-platform");
   const leaks = new Map(); // one finding per overlay / preview: first offending node + count
   for (const el of scope.querySelectorAll(".official-portal-root [class*='zen-type-'], [data-typography]:not(.official-platform) [class*='zen-type-'], :is(.pg-example__stage, .platform-guideline-visual) [class*='zen-type-']")) {
     if (!visible(el)) continue;
     const font = getComputedStyle(el).fontFamily.split(",")[0].replace(/"/g, "");
-    if (el.closest("[data-typography]") !== shell && !/TASA Explorer/i.test(font)) continue;
+    if (el.closest("[data-typography]") !== shell && !/^ZenDS$/i.test(font)) continue;
     const holder = el.closest(".official-portal-root > *") ?? el.closest("[data-typography]:not(.official-platform)") ?? el;
     const hit = leaks.get(holder) ?? { el, font, n: 0 }; hit.n += 1; leaks.set(holder, hit);
   }

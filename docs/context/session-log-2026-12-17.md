@@ -21,3 +21,16 @@ User (via Bug): "không tạo component từ frame chính được".
   ⌥⌘K: Frame 1 a main component"), which is the user's bug. studio:selftest passes (2569 checks). Gate
   `--isolated --keep-going` PASS (E2E 488 works, 0 broken). Gate catch: the inner-frame locator needed
   `.zen-box[data-position="absolute"]`. `accent-pale` is not a Box surface, so that Box had no `data-surface`.
+
+## Docs display font → ZenDS (tier L: platform.css shell)
+
+- User: use ZenDS[wght] (DINHTUONG-TYPE v0.300 R52b) for the docs' titles and display text and the header banner;
+  page header and banner words uppercase.
+- `src/assets/fonts/ZenDS/ZenDS-Variable.woff2` (one variable face, wght 100–1000) replaces the five TASA Explorer
+  @font-face blocks; the Zen-Platform block's display + heading families are "ZenDS". Banner KAIZ/meta spans take
+  the display family (selector outranks their All-Caps class); `.platform-page-header > h1` uppercase.
+- Tracking 0 on the uppercase page title and the cover title: Display/3's −1.2px and Figma's −4% (tuned for TASA)
+  made the condensed capitals touch (BUTTON's TT, DESIGN's GN). Phones: the cover art covered "SYSTEM" (pre-existing),
+  `.official-cover__body` now paints above it.
+- audit.mjs typography-leak check and build-lib-css's platform @font-face guard now name ZenDS. TASA .otf files left
+  in `src/assets/fonts` unreferenced.
