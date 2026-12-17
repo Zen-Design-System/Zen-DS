@@ -15,13 +15,9 @@ import { DOCS_WIDTH, exampleWidth, FRAME_GAP, playgroundWidth, SECTION_WIDTH } f
 import { registerSection } from "./frames";
 import { StudioFrame } from "./StudioFrame";
 import { MainComponentFrame } from "../mainComponent/MainComponentFrame";
+import { useCanvasNoteModes } from "./canvasNoteModes";
 import "./board.css";
 
-/** Notes written on the canvas itself (board title): the Studio's own colour mode and type scale, not the preview's. */
-function useCanvasNoteModes() {
-  const chromeTheme = useStudio((state) => state.chromeTheme);
-  return { "data-theme": chromeTheme, "data-typography": "dashboard" } as const;
-}
 
 /** A frame of a section: its id (data-studio-frame) and its RULE width (exampleWidth), which fixes its column; "measure"
  *  for a frame as wide as its content (the Main component, always last in its row). */

@@ -14,6 +14,8 @@ How to maintain it:
 
 ## [0.4.0] — Unreleased
 
+- Zen Studio: on a page you made, the title and the "A page you made" line on the canvas follow the Studio's Dark or
+  Light, as on a component page. In Dark they read near-black on the dark canvas.
 - Zen Studio: Create component (⌥⌘K, or right-click › Create component) works on a frame drawn on the canvas, as in
   Figma. The frame becomes a main component in the same place, with its size, fill, corners and layers. Before, ⌥⌘K did
   nothing when the frame was selected. A device Screen now says why it can't become a component.

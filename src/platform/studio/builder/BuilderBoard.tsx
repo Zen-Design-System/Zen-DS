@@ -3,6 +3,7 @@ import { Icon } from "../../../components/Icon";
 import { Heading, Text } from "../../../components/Text";
 import { radiusValue, type ZenCornerRadius } from "../../../components/_shared/scale";
 import { StudioFrame } from "../board/StudioFrame";
+import { useCanvasNoteModes } from "../board/canvasNoteModes";
 import type { StudioExample } from "../board/frames";
 import { notifySourceUpdate } from "../select/picker";
 import { announceEditStatus } from "../api";
@@ -83,6 +84,8 @@ export function BuilderBoard({ id }: { id: string }) {
   const admin = useStudio((state) => state.role === "admin");
   const text = page?.text;
   const tree = usePageTree(text);
+  // The title and kicker are notes on the canvas: the Studio's light or dark, not the page's Mode (as StudioBoard).
+  const noteModes = useCanvasNoteModes();
   // Uploaded photos resolve once they have loaded (the frames render again); one this browser lacks is named.
   const uploads = useUploadsVersion();
   const assets = text ? assetIdsOf(text).join(" ") : "";
@@ -215,12 +218,12 @@ export function BuilderBoard({ id }: { id: string }) {
     return (
       <div className="studio-board studio-builder-board" data-page={`local:${id}`}>
         {inTrash ? (
-          <header className="studio-board__title">
+          <header className="studio-board__title" {...noteModes}>
             <Heading level={1} textStyle="Heading/1">This page is in the Trash</Heading>
             <Text tone="base">{`“${trashed?.title ?? id}” stays in the Trash for 30 days.`}</Text>
             <Button appearance="main" level="primary" size="md" disabled={!admin} onClick={() => void restorePage(id)}>Restore page</Button>
           </header>
-        ) : <header className="studio-board__title"><Heading level={1} textStyle="Heading/1">Page not found</Heading><Text tone="base">This browser has no page "{id}".</Text></header>}
+        ) : <header className="studio-board__title" {...noteModes}><Heading level={1} textStyle="Heading/1">Page not found</Heading><Text tone="base">This browser has no page "{id}".</Text></header>}
       </div>
     );
   }
@@ -228,7 +231,7 @@ export function BuilderBoard({ id }: { id: string }) {
     <ProtoContext value={proto}>
       <PageOsContext value={pageOsOf(tree?.header)}>
       <div ref={boardRef} className="studio-board studio-builder-board" data-page={`local:${id}`}>
-        <header className="studio-board__title">
+        <header className="studio-board__title" {...noteModes}>
           <Text as="p" textStyle="Body/Small/Medium" tone="base">{whereKept(storage)}</Text>
           <Heading level={1} textStyle="Heading/1">{page.title}</Heading>
         </header>

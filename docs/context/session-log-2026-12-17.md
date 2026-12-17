@@ -21,3 +21,13 @@ User (via Bug): "không tạo component từ frame chính được".
   ⌥⌘K: Frame 1 a main component"), which is the user's bug. studio:selftest passes (2569 checks). Gate
   `--isolated --keep-going` PASS (E2E 488 works, 0 broken). Gate catch: the inner-frame locator needed
   `.zen-box[data-position="absolute"]`. `accent-pale` is not a Box surface, so that Box had no `data-surface`.
+
+## Studio: a page's title on the canvas follows Dark (S)
+
+- User sent a screenshot of a dark canvas where "Untitled page 5" and its kicker were near-black, with the note "Các chữ
+  không đổi sang dark theme".
+- Cause: StudioBoard gives its title `useCanvasNoteModes()` (the chrome's `data-theme`, typography dashboard).
+  BuilderBoard's three titles (the page, Trash, "Page not found") had no such modes, so they took the page's Mode.
+- Fix: the hook moved to `board/canvasNoteModes.ts`, and both boards use it.
+- Test: new E2E row S-17 (`shell.mjs`). On a Dashboard page, the title and kicker are dark in a Light chrome and light
+  in a Dark one, while the frames stay Light. The row restores the chrome mode afterwards.
