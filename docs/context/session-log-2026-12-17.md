@@ -36,4 +36,5 @@ User (via Bug): "sửa lỗi double-click ô Table luôn" (BACKLOG P3, found by 
   anew, then double-clicks at once.
 - Checks: on main's SelectionLayer the DA-11 probe selected "Data-Row · row 2 of Table" in 2 of 3 runs (the third
   redraw came before the ⌘-click), and DA-08 at 600 ms failed 1 of 3. With the fix: the probe 5/5 (redrawn
-  55–162 ms after the ⌘-click), DA-08 5/5 without retry. P3 moved to `BACKLOG-archive.md`.
+  55–162 ms after the ⌘-click), DA-08 5/5 without retry. P3 moved to `BACKLOG-archive.md`. Gate `--isolated
+  --keep-going` PASS (E2E 489 works, 0 broken; NO-13 passed on retry after a cut Studio load).
