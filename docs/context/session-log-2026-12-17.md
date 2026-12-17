@@ -38,3 +38,6 @@ User (via Bug): "không tạo component từ frame chính được".
   (action-bar, then description-list): "Failed to send error to Vite server". That is Vite 8's error forwarder on the
   gate's private server (hmr: false, no socket), not a page error; the audit now ignores that line
   (IGNORED_CONSOLE). `--failed` re-run PASS (report 2026-12-17T07-08-27). Studio E2E 488/488 both runs.
+- User follow-up: phones show one cover horse, centred and moved down above the meta row (the two overlapped at 320,
+  the art touched SYSTEM); the intro runs 40/44 on desktop and 28/32 on phones (was 48/36), each a `zen-allow-mixed-type`.
+  Gate `--isolated --pages=overviews` PASS (GO 16:44).

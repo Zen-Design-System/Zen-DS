@@ -225,7 +225,9 @@
 .official-cover__meta span:nth-child(3) { text-align: right; }
 
 .official-intro { display: flex; width: min(700px, 100%); flex-direction: column; align-items: center; gap: var(--zen-spacing-gap-3-xlarge, 48px); text-align: center; }
-.official-intro h2 { width: 100%; margin: 0; color: var(--zen-color-content-neutral-strongest, #111); font: var(--zen-emphasis-font-weight-bold, 600) var(--zen-typography-font-size-display-3, 40px)/var(--zen-typography-line-height-display-3, 48px) var(--zen-typography-font-family-display, Inter), sans-serif; letter-spacing: var(--zen-typography-letter-spacing-display-3, -1.2px); }
+/* ZenDS is condensed with tall capitals: the intro runs at 40/44 (Display/4's line), not Display/3's 48 (user 2026-12-17).
+   zen-allow-mixed-type: Display/3 size with Display/4's tighter line height, the user's call for the ZenDS intro. */
+.official-intro h2 { width: 100%; margin: 0; color: var(--zen-color-content-neutral-strongest, #111); font: var(--zen-emphasis-font-weight-bold, 600) var(--zen-typography-font-size-display-3, 40px)/var(--zen-typography-line-height-display-4, 44px) var(--zen-typography-font-family-display, Inter), sans-serif; letter-spacing: var(--zen-typography-letter-spacing-display-3, -1.2px); }
 .official-download { align-self: center; }
 
 .official-card-grid { display: grid; width: 100%; max-width: 1600px; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: var(--zen-spacing-gap-medium, 16px); margin: 0 auto; }
@@ -349,12 +351,17 @@
   .official-cover h1 { width: auto; font-size: clamp(56px, 19vw, 120px); letter-spacing: 0; }
   /* Phones: the centred art sits under the title, so the words paint above it (they were covered at 390). */
   .official-cover__body { position: relative; z-index: 1; }
+  /* Phones: one horse, centred under the title and moved down to the meta row (user 2026-12-17); two overlapped at 320
+     and the art touched SYSTEM. zen-allow-raw-spacing: art placement, as the cover note above. */
+  .official-cover__vector--left { display: none; }
+  .official-cover__vector--right { top: auto; right: auto; bottom: 24px; left: 50%; transform: translateX(-50%) scale(.86); }
   .official-intro h2 { line-height: var(--zen-typography-line-height-heading-2, 36px); }
 }
 
 @media (max-width: 620px) {
   .official-intro { padding-inline: var(--zen-spacing-padding-small, 12px); }
-  .official-intro h2 { font-size: var(--zen-typography-font-size-heading-2, 28px); letter-spacing: var(--zen-typography-letter-spacing-heading-2, -0.56px); }
+  /* zen-allow-mixed-type: Heading/2 size with Heading/3's 32px line, the tighter ZenDS intro on phones (user 2026-12-17). */
+  .official-intro h2 { font-size: var(--zen-typography-font-size-heading-2, 28px); line-height: var(--zen-typography-line-height-heading-3, 32px); letter-spacing: var(--zen-typography-letter-spacing-heading-2, -0.56px); }
   .official-card-grid { grid-template-columns: 1fr; }
   .official-card--foundation,
   .official-card--components,
