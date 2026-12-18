@@ -10,10 +10,13 @@
   align-content: start;
   gap: var(--zen-spacing-gap-large, 24px);
   overflow: auto;
-  /* Clear of the Studio's floating corner bar at the top right. */
-  padding: var(--zen-spacing-padding-4-xlarge, 48px) var(--zen-spacing-padding-2-xlarge, 32px) var(--zen-spacing-padding-2-xlarge, 32px);
+  /* Its title and New project are in the top bar, and the cards stand level with the Pages pane (user 2026-12-17: "dời
+     lên top bar luôn", "để các card project ngang hàng với sidebar bên trái"): the grid starts at the pane's top, the
+     canvas area's own gutter from the pane, and keeps the panes' Spacing/Padding/XSmall from the window's right and
+     bottom. */
+  padding: 0 var(--zen-spacing-padding-xsmall, 8px) var(--zen-spacing-padding-xsmall, 8px) 0;
 }
-/* Title and New project together on the left: the Studio's floating corner bar holds the top right. */
+/* A section's title row under the grid (Shared with you, collab/SharedProjects.tsx). */
 .studio-projects__head { display: flex; align-items: center; gap: var(--zen-spacing-gap-medium, 16px); }
 /* Where the projects are (ProjectsFolder.tsx): one line under the grid, Change folder beside it. */
 .studio-projects__folder { display: flex; flex-wrap: wrap; align-items: center; gap: var(--zen-spacing-gap-xsmall, 8px); }
@@ -23,7 +26,7 @@
 .studio-projects__card { position: relative; display: grid; min-width: 0; }
 .studio-projects__card .zen-card__content { display: grid; min-width: 0; gap: var(--zen-spacing-gap-small, 12px); }
 .studio-projects__card:hover { background: var(--zen-color-background-neutral-flat-hover); }
-.studio-projects__card:has(.studio-projects__open:focus-visible) { outline: 2px solid var(--zen-color-focus-neutral-solid); outline-offset: 2px; }
+.studio-projects__card:has(.studio-projects__open:focus-visible) { outline: 2px solid var(--zen-color-focus-neutral-solid); outline-offset: -2px; }
 /* The thumbnail: the project's own modes, its Primary ramp, a button and a badge (inert, never focused). */
 /* zen-allow-canvas-layer: the thumbnail is a small picture of a page in the project, on its Canvas */
 .studio-projects__thumb {
@@ -47,22 +50,6 @@
 .studio-projects__open::after { position: absolute; inset: 0; border-radius: inherit; content: ""; }
 .studio-projects__open:focus-visible { outline: none; }
 .studio-projects__menu { position: absolute; z-index: 1; right: var(--zen-spacing-padding-xsmall, 8px); bottom: var(--zen-spacing-padding-xsmall, 8px); }
-.studio-projects__new {
-  display: flex;
-  min-height: 200px;
-  box-sizing: border-box;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: var(--zen-spacing-gap-xsmall, 8px);
-  border: 1px dashed var(--zen-color-border-neutral-subtle-default);
-  border-radius: var(--zen-corner-radius-large, 16px);
-  background: none;
-  color: var(--zen-color-content-neutral-base);
-  cursor: pointer;
-}
-.studio-projects__new:hover { background: var(--zen-color-background-neutral-flat-hover); color: var(--zen-color-content-neutral-strongest); }
-.studio-projects__new:focus-visible { outline: 2px solid var(--zen-color-focus-neutral-solid); outline-offset: 2px; }
 
 /* ── the Pages panel's project bar ───────────────────────────────────────────────────────────────────────────── */
 

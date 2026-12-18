@@ -67,6 +67,15 @@ export function useRememberPageProject() {
 const subscribe = (listener: () => void) => { listeners.add(listener); return () => { listeners.delete(listener); }; };
 export const useHomeView = (): HomeView => useSyncExternalStore(subscribe, () => home, () => home);
 
+/** The Studio home shows the projects grid (StudioHome): no page open, and no project's or Drafts' home (a project
+ *  that is gone shows the grid too). The top bar then reads Projects and holds New project (user, 2026-12-17). */
+export function useProjectsGrid(): boolean {
+  const studioHome = useStudio((state) => !state.localPage && state.space === "studio");
+  const view = useHomeView();
+  const project = useProject(view && view !== DRAFTS ? view : null);
+  return studioHome && (view === null || (view !== DRAFTS && !project));
+}
+
 /** The open project's id (null: Drafts or the projects grid). */
 export function activeProjectId(): string | null {
   const state = studioStore.getState();
