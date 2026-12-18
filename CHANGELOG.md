@@ -17,6 +17,8 @@ How to maintain it:
 - Docs site: titles and display text (page headers, section headings, the home intro) and the home banner are set in
   ZenDS (Dinh Tuong type, v0.300, variable), replacing TASA Explorer. Page header titles and the banner words are
   uppercase, and ZenDS runs at letter-spacing 0. The font is docs-only and never enters the package.
+- Zen Studio: on a page you made, the title and the "A page you made" line on the canvas follow the Studio's Dark or
+  Light, as on a component page. In Dark they read near-black on the dark canvas.
 - Zen Studio: on the Projects page, the title "Projects" and the New project button are in the top bar now, as the
   name and the main action of a page are. The page shows only the projects; its New project tile is gone too. The
   project cards now start level with the Pages panel on the left.
