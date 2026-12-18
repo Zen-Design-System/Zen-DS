@@ -85,7 +85,9 @@
 }
 
 /* Sections and rows. */
-.studio-inspector__section { display: grid; gap: var(--zen-spacing-gap-xsmall, 8px); padding: var(--zen-spacing-padding-small, 12px); border-bottom: 1px solid var(--zen-color-border-neutral-pale-default); }
+/* One column no wider than the panel: a one-line note (SectionNote, nowrap) ends in an ellipsis instead of widening the
+   section, which pushed the Table Cell section's fields past the panel's edge (found 2026-12-18). */
+.studio-inspector__section { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--zen-spacing-gap-xsmall, 8px); padding: var(--zen-spacing-padding-small, 12px); border-bottom: 1px solid var(--zen-color-border-neutral-pale-default); }
 .studio-inspector__section-head { display: flex; min-height: 24px; align-items: center; justify-content: space-between; gap: var(--zen-spacing-gap-xsmall, 8px); }
 .studio-inspector__section-actions { display: flex; align-items: center; gap: var(--zen-spacing-gap-2-xsmall, 4px); }
 .studio-inspector__section-body { display: grid; min-width: 0; gap: var(--zen-spacing-gap-xsmall, 8px); }
@@ -301,6 +303,8 @@
 /* zen-allow-pale-actionable-box: a decorative colour chip (aria-hidden) beside a part's name, not a control; Pale keeps its outline quiet on any colour */
 .studio-part__swatch { flex: 0 0 auto; width: 16px; height: 16px; box-sizing: border-box; border: 1px solid var(--zen-color-border-neutral-pale-default); border-radius: var(--zen-corner-radius-xsmall, 4px); background: var(--studio-swatch, transparent); }
 .studio-part__token { min-width: 0; overflow: hidden; color: var(--zen-color-content-neutral-base); text-overflow: ellipsis; white-space: nowrap; }
+/* A read-only cell across the field grid (a Fill, a part's colour): a field's height, its swatch where a field's text starts. */
+.studio-fields__cell > .studio-part__cell { min-height: var(--zen-input-size-small, 32px); box-sizing: border-box; padding-inline-start: var(--zen-input-spacing-small-horizontal-padding, 8px); }
 
 /* Footer status line. */
 .studio-inspector__status { display: flex; flex: 0 0 auto; min-width: 0; min-height: 36px; box-sizing: border-box; align-items: center; gap: var(--zen-spacing-gap-xsmall, 8px); padding: var(--zen-spacing-padding-xsmall, 8px) var(--zen-spacing-padding-small, 12px); border-top: 1px solid var(--zen-color-border-neutral-pale-default); color: var(--zen-color-content-neutral-base); }
