@@ -7,7 +7,8 @@
    the examples' overlay portal and Present: the platform surface variables, their re-resolution inside a nested
    [data-theme], the plain-button reset, the foundation-page surfaces and the code font rules. NOT copied: the shell layout
    (rail, topbar, page column) and the "Zen-Platform" typography block on `.official-platform[data-typography]`, which
-   restyles the docs chrome only — previews follow the preview Typography mode. */
+   restyles the docs chrome only — previews follow the preview Typography mode. A docs page (.studio-doc__page) is docs
+   chrome: platform.css gives it that block itself (ZenDS titles). */
 .studio-world,
 .studio-doc__page,
 .studio-portal-root,

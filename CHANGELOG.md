@@ -14,6 +14,10 @@ How to maintain it:
 
 ## [0.4.0] — Unreleased
 
+- Zen Studio: the docs pages (Overviews, Installation, Design Tokens, Typography, Iconography) follow the Studio's Dark or
+  Light, and so do the menus they open. Before, a Dark Studio showed them as a Light page inside.
+- Zen Studio: the docs pages' titles and headings are set in ZenDS, as on the docs site. Before, Studio showed them in
+  Inter. The Typography page's text-style samples keep the family of the chosen Typography mode.
 - Docs site: titles and display text (page headers, section headings, the home intro) and the home banner are set in
   ZenDS (Dinh Tuong type, v0.300, variable), replacing TASA Explorer. Page header titles and the banner words are
   uppercase, and ZenDS runs at letter-spacing 0. The font is docs-only and never enters the package.

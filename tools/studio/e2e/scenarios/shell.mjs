@@ -495,6 +495,79 @@ export const rows = [
     },
   },
   {
+    // User 2026-12-19 (a Dark Studio showing Iconography on a light page): "Lỗi bên trong còn light mode". A docs page
+    // took the preview Mode, which only Present and the Inspector set and a docs page has neither; it is Studio's own
+    // reading page, so it takes the chrome's Light/Dark, and so do the menus it opens.
+    id: "S-18", feature: "A docs page (Iconography) follows the Studio's Dark or Light, its page, the popover its Preview size field opens and the overlay layer its menus use, not the preview Mode; a component page's overlay layer keeps the Mode (user 2026-12-19: \"Lỗi bên trong còn light mode\")", wp: "user 2026-12-19", timeout: 90_000,
+    async run(ctx) {
+      const context = await studioContext(ctx.browser, { url: ctx.server.url });
+      try {
+        const page = await context.newPage();
+        await page.goto(`${ctx.server.url}/studio.html?page=iconography`, { waitUntil: "domcontentloaded" });
+        const doc = page.locator(".studio-doc__page").first();
+        await doc.waitFor({ state: "visible", timeout: 60_000 });
+        const lightness = (locator, property) => locator.evaluate((el, property) => {
+          const [r, g, b] = getComputedStyle(el)[property].match(/[\d.]+/g).map(Number);
+          return Math.round(((0.2126 * r + 0.7152 * g + 0.0722 * b) / 255) * 100) / 100;
+        }, property);
+        const read = async () => ({ theme: await doc.getAttribute("data-theme"), page: await lightness(doc, "backgroundColor"), title: await lightness(doc.locator("h1").first(), "color") });
+        const light = await read();
+        if (light.theme !== "light" || light.page < 0.85 || light.title > 0.4) throw new Error(`a Light chrome: the docs page ${JSON.stringify(light)}`);
+        await page.getByRole("button", { name: "Zen Studio menu" }).first().click();
+        await page.getByRole("menu", { name: "Zen Studio" }).getByRole("menuitem", { name: "Dark mode", exact: true }).click();
+        await until(async () => (await doc.getAttribute("data-theme")) === "dark", { message: "the docs page takes the chrome's Dark" });
+        const dark = await read();
+        if (dark.page > 0.2 || dark.title < 0.8) throw new Error(`a Dark chrome: the docs page ${JSON.stringify(dark)}`);
+        await doc.locator('button[aria-haspopup="listbox"]').first().click();
+        const list = page.locator('.studio-canvas-area [role="listbox"]').first();
+        await list.waitFor({ state: "visible", timeout: 5000 });
+        const popover = await list.evaluate((el) => el.closest("[data-theme]")?.getAttribute("data-theme"));
+        await page.keyboard.press("Escape");
+        if (popover !== "dark") throw new Error(`the Preview size popover on the Dark docs page is ${popover}`);
+        // Menus, tooltips and dialogs portal into the canvas area's overlay layer: on a docs page it is the chrome's too.
+        const layer = () => page.locator(".studio-portal-root").first().getAttribute("data-theme");
+        if ((await layer()) !== "dark") throw new Error(`the overlay layer on the Dark docs page is ${await layer()}`);
+        // A component page's frames are designs: their overlay layer keeps the preview Mode (2026-10-27 decision).
+        await page.goto(`${ctx.server.url}/studio.html?page=${ctx.host}`, { waitUntil: "domcontentloaded" });
+        await page.waitForSelector('[data-studio-frame="example:0"]', { timeout: 60_000 });
+        const design = await layer();
+        if (design !== "light") throw new Error(`a component page's overlay layer follows the Dark chrome: ${design}`);
+        return `Light chrome: page ${light.page} · title ${light.title} · Dark chrome: page ${dark.page} · title ${dark.title}, Preview size popover ${popover}, overlay layer dark · component page's layer ${design}`;
+      } finally {
+        await context.close().catch(() => undefined);
+      }
+    },
+  },
+  {
+    // User 2026-12-19 ("INSTALL ZEN DS" in Inter): "lỗi không load font ZenDS". The docs site sets its titles in ZenDS
+    // through the Zen-Platform typography block on .official-platform; Studio's docs pages had only the preview mode.
+    id: "S-19", feature: "A docs page's title is set in ZenDS, as on the docs site, and the font loads; the Typography page's text-style samples keep the preview mode's family (user 2026-12-19: \"lỗi không load font ZenDS\")", wp: "user 2026-12-19", timeout: 90_000,
+    async run(ctx) {
+      const context = await studioContext(ctx.browser, { url: ctx.server.url });
+      try {
+        const page = await context.newPage();
+        const open = async (id) => {
+          await page.goto(`${ctx.server.url}/studio.html?page=${id}`, { waitUntil: "domcontentloaded" });
+          await page.locator(".studio-doc__page h1").first().waitFor({ state: "visible", timeout: 60_000 });
+          await page.evaluate(() => document.fonts.ready);
+        };
+        await open("installation");
+        const title = await page.locator(".studio-doc__page h1").first().evaluate((el) => {
+          const style = getComputedStyle(el);
+          return { text: el.textContent.trim(), family: style.fontFamily, loaded: document.fonts.check(`${style.fontWeight} ${style.fontSize} ZenDS`) };
+        });
+        if (!/^"?ZenDS"?/.test(title.family)) throw new Error(`the docs page title "${title.text}" is set in ${title.family}`);
+        if (!title.loaded) throw new Error(`ZenDS did not load for "${title.text}"`);
+        await open("typography");
+        const sample = await page.locator('.studio-doc__page p[data-typography][class*="zen-type-display"]').first().evaluate((el) => getComputedStyle(el).fontFamily);
+        if (/ZenDS/.test(sample)) throw new Error(`a Display text-style sample took the docs font: ${sample}`);
+        return `"${title.text}": ${title.family}, loaded · Typography's Display sample: ${sample}`;
+      } finally {
+        await context.close().catch(() => undefined);
+      }
+    },
+  },
+  {
     // Figma B4 · Workspace Editor (user, 2026-11-01): a top bar across, two Border panes beside the canvas (not over it),
     // the canvas between them the Pale field. The bar has no Mode Segmented: it repeated the Inspector's tabs (user).
     id: "S-10", feature: "B4 chrome: the top bar spans the window over the panes, Pages | Layers and the Inspector sit beside the canvas without covering it and cast no shadow, the canvas is the Pale field, and the bar repeats none of the Inspector's Design · Code tabs", wp: "B4 chrome 2026-11-01",
