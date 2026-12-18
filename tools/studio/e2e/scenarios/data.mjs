@@ -74,17 +74,56 @@ export const rows = [
       await deepClick(page, bao);
       await editInPlace(page, bao.rect, "Bao N.");
       await until(async () => (await ctx.api.source(ctx.dataFile)).content.includes('bao: person("bao", "Bao N.",'), { message: "people.bao's name in data.ts" }).catch(async (error) => { throw new Error(`${error.message} · status: ${(await statusText(page)).slice(0, 120)}`); });
-      // The frame starts again with the new data (the edit's remount): the next cell once the canvas shows it, and past the
-      // canvas's own re-check of the DOM (about 2 s after the write, as SE-26 waits): before it, that re-check could drop
-      // the next ⌘-click's selection, so the double-click selected the Data-Row instead of editing (gate 2026-12-16).
+      // The frame starts again with the new data (the edit's remount): the next cell once the canvas shows it. The
+      // double-click comes soon after, while the Table may still draw its rows anew: a press reads the selection as the
+      // canvas draws it then (SelectionLayer liveSelection; it selected the Data-Row instead of editing, BACKLOG P3).
       await tableText(ctx, page, "Bao N.");
-      await sleep(2500);
+      await sleep(600);
       // row.title: the useState list's item t-2, found by its key although the rows are sorted.
       const title = await tableText(ctx, page, "Prototype");
       await deepClick(page, title);
       await editInPlace(page, title.rect, "Clickable prototype");
       await until(async () => (await ctx.text()).includes('{ id: "t-2", title: "Clickable prototype", owner: "bao", status: "In progress" }'), { message: "t-2's title in the fixture's list" });
       return "people.bao.name in data.ts · t-2.title in its list";
+    },
+  },
+  {
+    id: "DA-11", feature: "A double-click on a ⌘-selected Table cell's text edits it while the Table draws its rows anew after a cell edit (BACKLOG P3, user 2026-12-17: \"sửa lỗi double-click ô Table luôn\": it selected the Data-Row)", wp: "user 2026-12-17",
+    async run(ctx) {
+      const page = await freshSelect(ctx, "table", { frame: TABLE_FRAME, position: { dx: 4, dy: 4 } });
+      const bao = await tableText(ctx, page, "Bao Nguyen");
+      await deepClick(page, bao);
+      await editInPlace(page, bao.rect, "Bao N.");
+      await until(async () => (await ctx.api.source(ctx.dataFile)).content.includes('bao: person("bao", "Bao N.",'), { message: "people.bao's name in data.ts" });
+      await tableText(ctx, page, "Bao N.");
+      await sleep(600);
+      // The write's remount comes about this time: watch the cell's text element, ⌘-click it, and double-click as soon as
+      // the Table draws it anew (the press then met a selection on removed nodes; 2 of 3 runs on main selected the row).
+      const title = await tableText(ctx, page, "Prototype");
+      const src = `${ctx.file}:${locOf(await ctx.text(), "table").loc}`;
+      await page.evaluate((src) => {
+        const root = window.__e2e.elementOf(src);
+        const words = [root, ...root.querySelectorAll("*")].filter((el) => el.textContent.trim() === "Prototype");
+        const watch = { el: words[words.length - 1], start: performance.now(), gone: 0 };
+        window.__da11 = watch;
+        const tick = () => { if (watch.el.isConnected) requestAnimationFrame(tick); else watch.gone = performance.now(); };
+        tick();
+      }, src);
+      await page.keyboard.down("ControlOrMeta");
+      try {
+        await page.mouse.click(title.x, title.y);
+      } finally {
+        await page.keyboard.up("ControlOrMeta");
+      }
+      const clicked = await page.evaluate(() => Math.round(performance.now() - window.__da11.start));
+      const redrawn = await page.waitForFunction(() => window.__da11.gone > 0, null, { timeout: 4000, polling: "raf" }).then(() => true, () => false);
+      const at = await page.evaluate(() => Math.round(window.__da11.gone - window.__da11.start));
+      const words = await tableText(ctx, page, "Prototype");
+      await page.mouse.dblclick(words.x, words.y);
+      await until(async () => page.evaluate(() => Boolean(document.querySelector("[contenteditable='true'], [contenteditable='plaintext-only']"))), { timeout: 2500, message: "an inline text editor" })
+        .catch(async (error) => { throw new Error(`${error.message} (selected: ${await selectedName(page)})`); });
+      await page.keyboard.press("Escape");
+      return redrawn && at > clicked ? `redrawn ${at - clicked} ms after the ⌘-click: the double-click edits the text` : "the double-click edits the text (the Table was redrawn before the ⌘-click)";
     },
   },
   {
