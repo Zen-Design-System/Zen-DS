@@ -14,6 +14,9 @@ How to maintain it:
 
 ## [0.4.0] — Unreleased
 
+- Zen Studio: a colour in the Inspector that is a token shows the token's name beside its swatch, as Figma shows a
+  variable; the hex is in its tooltip. A text's Fill row runs across the panel, so the whole name fits. The Table
+  Cell section no longer runs past the panel's right edge.
 - Docs site: titles and display text (page headers, section headings, the home intro) and the home banner are set in
   ZenDS (Dinh Tuong type, v0.300, variable), replacing TASA Explorer. Page header titles and the banner words are
   uppercase, and ZenDS runs at letter-spacing 0. The font is docs-only and never enters the package.

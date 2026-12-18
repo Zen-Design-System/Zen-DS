@@ -578,18 +578,23 @@ export const rows = [
     }),
   },
   {
-    id: "I-46", feature: "A text inside an instance: its Fill names the Figma variable (Content / On-Accent / Default), no CSS name and no \"+12\" (walk W-40)", wp: "walk §4 item 9 2026-10-30", timeout: 60_000,
+    id: "I-46", feature: "A text inside an instance: its Fill names the Figma variable (Content / On-Accent / Default) beside its swatch, not its hex (user 2026-12-18: \"Nên hiện tên token thay vì mã màu\"), no CSS name and no \"+12\" (walk W-40)", wp: "walk §4 item 9 2026-10-30", timeout: 60_000,
     run: guarded("I-46", async (ctx, hold) => {
       const { page, id } = hold(await seededPage(ctx, (title) => walkPage(title), /Dr\. An/));
       await deepClick(page, id, "Button");
       const box = await page.locator(`[data-zen-src^="local:${id}.zen.tsx:"][data-zen-name="Button"]`).first().boundingBox();
       await page.mouse.dblclick(box.x + box.width / 2, box.y + box.height / 2);
-      const token = page.locator("#studio-right .studio-part__token").first();
-      await token.waitFor({ state: "visible", timeout: 5000 });
-      const words = (await page.locator("#studio-right .studio-part__token").allInnerTexts()).join(" | ");
+      // The Fill row: the swatch, then the variable's name; the hex only in its tooltip.
+      const fill = page.locator('#studio-right [data-prop="fill"] .studio-part__text').first();
+      await fill.waitFor({ state: "visible", timeout: 5000 });
+      const shown = (await fill.innerText()).trim();
+      const tooltip = (await fill.getAttribute("title")) ?? "";
+      if (/^#|rgb|--zen|\+\d/i.test(shown)) throw new Error(`Fill shows "${shown}"`);
+      if (!/On-Accent|Inverse|Neutral/.test(shown)) throw new Error(`no Figma variable name in Fill: "${shown}"`);
+      if (!/#[0-9a-f]{3,8}\b|rgb/i.test(tooltip)) throw new Error(`no colour value in the Fill's tooltip: "${tooltip}"`);
+      const words = (await page.locator("#studio-right .studio-part__text[data-token], #studio-right .studio-part__token").allInnerTexts()).join(" | ");
       if (/--zen|\+\d/.test(words)) throw new Error(`token cells: ${words}`);
-      if (!/On-Accent|Inverse|Neutral/.test(words)) throw new Error(`no Figma variable name: ${words}`);
-      return words;
+      return `Fill "${shown}" (tooltip "${tooltip}") · ${words}`;
     }),
   },
   {
