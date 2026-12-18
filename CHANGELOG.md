@@ -14,6 +14,8 @@ How to maintain it:
 
 ## [0.4.0] — Unreleased
 
+- Zen Studio: right after you edit a Table cell, a double-click on another cell's text edits that text. Before, in the
+  second or two while the Table redrew its rows, it selected the cell's Data-Row instead.
 - Zen Studio: on a page you made, the title and the "A page you made" line on the canvas follow the Studio's Dark or
   Light, as on a component page. In Dark they read near-black on the dark canvas.
 - Zen Studio: on the Projects page, the title "Projects" and the New project button are in the top bar now, as the
