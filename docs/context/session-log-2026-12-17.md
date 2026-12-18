@@ -69,3 +69,20 @@ User (via Bug), with a screenshot of the Projects heading and its black New proj
 - Fix: the hook moved to `board/canvasNoteModes.ts`, and both boards use it.
 - Test: new E2E row S-17 (`shell.mjs`). On a Dashboard page, the title and kicker are dark in a Light chrome and light
   in a Dark one, while the frames stay Light. The row restores the chrome mode afterwards.
+
+## Studio: a double-click on a Table cell's text right after a cell edit (S)
+
+User (via Bug): "sửa lỗi double-click ô Table luôn" (BACKLOG P3, found by the 12-16 gate).
+- Cause: a cell edit writes data.ts, and about 0.6 s after the canvas shows the new words the Table draws its rows
+  anew. `selectedRef` and `partRef` (SelectionLayer) still held the removed nodes until the DOM watcher resolved them
+  again (150 ms later; a part not found yet waits up to 700 ms). A click in that window missed the selected cell's
+  owner (`deepAt` compares `hosts[0]`), so it selected the Table, and the double-click went on to its Data-Row.
+- Fix: `liveSelection()` runs at the start of a press and of a double-click. When the owner's hosts or the part's
+  element are no longer connected, or the stored part has no live part yet, it resolves the selection against the
+  canvas as drawn now.
+- DA-08 waits 600 ms again (2500 ms since 12-16). New row DA-11: it ⌘-clicks the cell, waits for the Table to draw it
+  anew, then double-clicks at once.
+- Checks: on main's SelectionLayer the DA-11 probe selected "Data-Row · row 2 of Table" in 2 of 3 runs (the third
+  redraw came before the ⌘-click), and DA-08 at 600 ms failed 1 of 3. With the fix: the probe 5/5 (redrawn
+  55–162 ms after the ⌘-click), DA-08 5/5 without retry. P3 moved to `BACKLOG-archive.md`. Gate `--isolated
+  --keep-going` PASS (E2E 489 works, 0 broken; NO-13 passed on retry after a cut Studio load).
