@@ -12,3 +12,9 @@
   composition, interface inventory steps, definition of done. Times unchanged.
 - All keynote text now Dinh Tuong (head Bold 44, headings Bold 40 uppercase, body Regular 40 / 150%), since the
   plugin cannot load Bohemian. QA: 30 keynotes, no overlap, all text inside its card, section 3525 high.
+- Lesson 10 slides translated to Vietnamese (Atomic only, user's call): titles, decks, legends, captions, header,
+  Do/Don't/Note badges, 066h/067 checklists; slide frames and keynote heads renamed to match. Kept in English: the
+  QuickClinic app UI in mockups, component and token names, level names (Atoms…Pages), code. Titles shortened to fit
+  the uppercase 112px style and set to 100% line height (80% clipped stacked diacritics); 066g Do/Don't column widened;
+  bottom legends right-aligned again. Overlap/bounds check clean; screenshots of 063, 064d, 064e, 066f, 066g, 066h
+  checked. A final full text re-check was not run (declined); the outline's Lesson 10 headlines now follow the slides.

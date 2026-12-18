@@ -122,40 +122,40 @@ Trang 10 là trang mở Phần 2.
 ## Phần 3 · Systems (tr. 62–94)
 Trang 62 là trang mở Phần 3.
 
-**Lesson 10 · Atomic design** (tr. 63–67, mở rộng thành 30 slide bằng trang chèn 063a…066h như Lesson 04 và 08). Dự án: phân rã 1 màn theo 5 cấp. Ví dụ xuyên suốt: QuickClinic (app đặt lịch khám), như các bài khác. Màu minh hoạ theo quy tắc của skill `zen-component-usage`: sân khấu Canvas/Default, thẻ Surface/Default phẳng, viền Border/Neutral/Pale.
+**Lesson 10 · Atomic design** (tr. 63–67, mở rộng thành 30 slide bằng trang chèn 063a…066h như Lesson 04 và 08). Slide và keynote bằng tiếng Việt (riêng bài này); chữ trong app mẫu, tên component, token và tên 5 cấp giữ tiếng Anh. Dự án: phân rã 1 màn theo 5 cấp. Ví dụ xuyên suốt: QuickClinic (app đặt lịch khám), như các bài khác. Màu minh hoạ theo quy tắc của skill `zen-component-usage`: sân khấu Canvas/Default, thẻ Surface/Default phẳng, viền Border/Neutral/Pale.
 
 | Tr. | Headline | Ý chính · Minh hoạ |
 |---|---|---|
-| 063 | Build interfaces like LEGO | Mở bài: mục tiêu, phần việc dự án · các mảnh ghép thành thẻ bác sĩ |
-| 063a | Too many buttons | Vẽ từng màn riêng lẻ làm giao diện lệch nhau · 6 nút “đặt lịch” khác nhau của QuickClinic |
-| 063b | Design systems, not pages | Thiết kế bộ mảnh và quy tắc, màn hình là thứ lắp ra (Stephen Hay, Frost dẫn trong sách) · một bộ mảnh, ba màn |
-| 063c | What a system gives you | Bốn lợi ích (từ giáo án cũ): nhất quán, tái sử dụng, dễ mở rộng và bảo trì, nhanh hơn và ít sai · 4 thẻ |
-| 063d | What is atomic design? | Định nghĩa: dựng giao diện từ mảnh nhỏ lên, Brad Frost (blog 2013, sách 2016), ba tên đầu mượn từ hoá học · bậc thang 5 cấp, mỗi cấp một câu định nghĩa và một mảnh Zen Kaiz đúng cỡ |
-| 064 | Brad Frost’s five levels | Năm cấp trên một màn thật · bốn màn Home, mỗi màn khoanh một cấp |
-| 064a | Atoms: the smallest useful parts | Nhỏ nhất mà còn làm được việc; ví dụ gốc: label, input, button · atom của Zen |
-| 064b | Atoms in QuickClinic | Tách thẻ bác sĩ thành 6 atom |
-| 064c | Atoms carry their states | Button Zen: cỡ XLarge → XSmall, cấp, trạng thái Default → Disabled · lưới biến thể |
-| 064d | Below atoms: design tokens | Token riêng của nút (Button-Primary/…, Button/Spacing/…, Corner-Radius/Action/…) → token semantic (Lesson 13) |
-| 064e | Molecules: atoms working as one | Ví dụ gốc: label + input + button = form tìm kiếm |
-| 064f | Molecules in QuickClinic | Form tìm kiếm, dòng bác sĩ, nhóm giờ khám, mục tab |
-| 064g | One molecule, one job | Một form tìm kiếm ở Home, Kết quả, Không có kết quả |
-| 064h | Organisms: sections of a screen | Ví dụ gốc: header = logo + điều hướng + form tìm kiếm · header QuickClinic |
-| 064i | Organisms in QuickClinic | Header, danh sách bác sĩ, tóm tắt lịch hẹn, thanh tab |
-| 064j | Molecule or organism? | Hai câu hỏi để quyết; cả đội thống nhất một quy tắc · thẻ bác sĩ giữa hai kệ |
-| 064k | Templates: the skeleton | Bố cục và cấu trúc nội dung, nội dung tạm bằng Skeleton |
-| 064l | Pages: real content, real test | Template + dữ liệu thật của QuickClinic |
-| 064m | Pages expose edge cases | Tên dài, kín lịch, không có kết quả, mạng chậm → sửa ở atom, molecule |
-| 065 | Atomic, the Zen way | Component Zen xếp theo cấp |
-| 066 | A mental model, not a pipeline | Đi qua lại giữa các cấp · một buổi chiều với QuickClinic |
-| 066a | The part and the whole | Đổi atom Button, ba màn đổi theo |
-| 066b | Name for the people who use it | Nghĩ theo cấp, xếp thư viện theo việc; Frost: tên các cấp không phải điểm chính |
-| 066c | Atomic in Figma | Variant và property, instance lồng, instance swap, auto layout, dữ liệu thật |
-| 066d | Atomic in code | SearchForm ghép InputField + Button của Zen; cây `src/components` |
-| 066e | Interface inventory | Chụp và gom thành phần theo loại, tìm chỗ trùng (chương 4 sách) · inventory QuickClinic |
-| 066f | One screen, five levels | Màn Home đánh số theo cấp + chú giải |
-| 066g | Common mistakes | 5 cặp Don’t / Do |
-| 066h | Is it ready to reuse? | Checklist 6 câu cho một component |
-| 067 | Exercise: Break a screen down | Inventory 1 màn của dự án, xếp 5 cấp, liệt kê atom một lần và đánh dấu chỗ gộp |
+| 063 | Dựng giao diện như LEGO | Mở bài: mục tiêu, phần việc dự án · các mảnh ghép thành thẻ bác sĩ |
+| 063a | Quá nhiều nút | Vẽ từng màn riêng lẻ làm giao diện lệch nhau · 6 nút “đặt lịch” khác nhau của QuickClinic |
+| 063b | Hệ thống, không phải trang | Thiết kế bộ mảnh và quy tắc, màn hình là thứ lắp ra (Stephen Hay, Frost dẫn trong sách) · một bộ mảnh, ba màn |
+| 063c | Hệ thống mang lại gì | Bốn lợi ích (từ giáo án cũ): nhất quán, tái sử dụng, dễ mở rộng và bảo trì, nhanh hơn và ít sai · 4 thẻ |
+| 063d | Atomic design là gì? | Định nghĩa: dựng giao diện từ mảnh nhỏ lên, Brad Frost (blog 2013, sách 2016), ba tên đầu mượn từ hoá học · bậc thang 5 cấp, mỗi cấp một câu định nghĩa và một mảnh Zen Kaiz đúng cỡ |
+| 064 | Năm cấp của Brad Frost | Năm cấp trên một màn thật · bốn màn Home, mỗi màn khoanh một cấp |
+| 064a | Atoms: những mảnh nhỏ nhất | Nhỏ nhất mà còn làm được việc; ví dụ gốc: label, input, button · atom của Zen |
+| 064b | Atoms trong QuickClinic | Tách thẻ bác sĩ thành 6 atom |
+| 064c | Atom mang theo trạng thái | Button Zen: cỡ XLarge → XSmall, cấp, trạng thái Default → Disabled · lưới biến thể |
+| 064d | Dưới atom: design token | Token riêng của nút (Button-Primary/…, Button/Spacing/…, Corner-Radius/Action/…) → token semantic (Lesson 13) |
+| 064e | Molecules: các atom cùng làm một việc | Ví dụ gốc: label + input + button = form tìm kiếm |
+| 064f | Molecules trong QuickClinic | Form tìm kiếm, dòng bác sĩ, nhóm giờ khám, mục tab |
+| 064g | Một molecule, một việc | Một form tìm kiếm ở Home, Kết quả, Không có kết quả |
+| 064h | Organisms: vùng của màn hình | Ví dụ gốc: header = logo + điều hướng + form tìm kiếm · header QuickClinic |
+| 064i | Organisms trong QuickClinic | Header, danh sách bác sĩ, tóm tắt lịch hẹn, thanh tab |
+| 064j | Molecule hay organism? | Hai câu hỏi để quyết; cả đội thống nhất một quy tắc · thẻ bác sĩ giữa hai kệ |
+| 064k | Templates: bộ khung | Bố cục và cấu trúc nội dung, nội dung tạm bằng Skeleton |
+| 064l | Pages: thử với dữ liệu thật | Template + dữ liệu thật của QuickClinic |
+| 064m | Page lộ ra các trường hợp biên | Tên dài, kín lịch, không có kết quả, mạng chậm → sửa ở atom, molecule |
+| 065 | Atomic theo cách của Zen | Component Zen xếp theo cấp |
+| 066 | Cách nghĩ, không phải dây chuyền | Đi qua lại giữa các cấp · một buổi chiều với QuickClinic |
+| 066a | Phần và toàn thể | Đổi atom Button, ba màn đổi theo |
+| 066b | Đặt tên cho người dùng thư viện | Nghĩ theo cấp, xếp thư viện theo việc; Frost: tên các cấp không phải điểm chính |
+| 066c | Atomic trong Figma | Variant và property, instance lồng, instance swap, auto layout, dữ liệu thật |
+| 066d | Atomic trong code | SearchForm ghép InputField + Button của Zen; cây `src/components` |
+| 066e | Kiểm kê giao diện | Chụp và gom thành phần theo loại, tìm chỗ trùng (chương 4 sách) · inventory QuickClinic |
+| 066f | Một màn hình, năm cấp | Màn Home đánh số theo cấp + chú giải |
+| 066g | Lỗi hay gặp | 5 cặp Don’t / Do |
+| 066h | Đã sẵn sàng để dùng lại? | Checklist 6 câu cho một component |
+| 067 | Bài tập: phân rã một màn | Inventory 1 màn của dự án, xếp 5 cấp, liệt kê atom một lần và đánh dấu chỗ gộp |
 
 **Lesson 11 · Figma for systems** (bài mới, tr. 68–73). Dự án: 5 component đầu tiên.
 
