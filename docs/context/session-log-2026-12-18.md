@@ -14,3 +14,6 @@ thay vì mã màu".
   column past the panel. Its fields ran to x=310 of 320 and the note was cut ("…of this colum"). Fix:
   `.studio-inspector__section { grid-template-columns: minmax(0, 1fr) }`, so the note ends in an ellipsis.
 - E2E I-46 now checks the Fill row: the variable's name is shown, no hex is shown, and the tooltip has the colour.
+- Checks: the probe (temporary, not committed) showed the Fill row reading "Content / Neutral / Strongest" in full and
+  nothing in the Cell section past the panel's edge. I-46, I-45, I-47 and DA-09 pass. tsc, style:check and build
+  pass. Gate `--isolated --keep-going` PASS: E2E 491 works, 0 broken, every I-* row included.
