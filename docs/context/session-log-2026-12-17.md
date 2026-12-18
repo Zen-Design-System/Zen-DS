@@ -22,6 +22,29 @@ User (via Bug): "không tạo component từ frame chính được".
   `--isolated --keep-going` PASS (E2E 488 works, 0 broken). Gate catch: the inner-frame locator needed
   `.zen-box[data-position="absolute"]`. `accent-pale` is not a Box surface, so that Box had no `data-surface`.
 
+## Docs display font → ZenDS (tier L: platform.css shell)
+
+- User: use ZenDS[wght] (DINHTUONG-TYPE v0.300 R52b) for the docs' titles and display text and the header banner;
+  page header and banner words uppercase.
+- `src/assets/fonts/ZenDS/ZenDS-Variable.woff2` (one variable face, wght 100–1000) replaces the five TASA Explorer
+  @font-face blocks; the Zen-Platform block's display + heading families are "ZenDS". Banner KAIZ/meta spans take
+  the display family (selector outranks their All-Caps class); `.platform-page-header > h1` uppercase.
+- Tracking 0 on the uppercase page title and the cover title: Display/3's −1.2px and Figma's −4% (tuned for TASA)
+  made the condensed capitals touch (BUTTON's TT, DESIGN's GN). Phones: the cover art covered "SYSTEM" (pre-existing),
+  `.official-cover__body` now paints above it.
+- audit.mjs typography-leak check and build-lib-css's platform @font-face guard now name ZenDS. TASA .otf files left
+  in `src/assets/fonts` unreferenced.
+- Gate `--all --isolated --keep-going` (GO 11:34): all green except Dark mode audit, 1 error per run on a random page
+  (action-bar, then description-list): "Failed to send error to Vite server". That is Vite 8's error forwarder on the
+  gate's private server (hmr: false, no socket), not a page error; the audit now ignores that line
+  (IGNORED_CONSOLE). `--failed` re-run PASS (report 2026-12-17T07-08-27). Studio E2E 488/488 both runs.
+- User follow-up: phones show one cover horse, centred and moved down above the meta row (the two overlapped at 320,
+  the art touched SYSTEM); the intro runs 40/44 on desktop and 28/32 on phones (was 48/36), each a `zen-allow-mixed-type`.
+  Gate `--isolated --pages=overviews` PASS (GO 16:44).
+- User follow-up: every ZenDS text runs at letter-spacing 0 (Display, Display-Extra, Heading, Subheading tracking
+  tokens in the Zen-Platform block = 0px; the negative Figma values were tuned for TASA). Library previews keep Inter
+  and their own tracking. Gate `--all --isolated --keep-going` PASS (GO 17:01, report 2026-12-17T10-02-12), E2E 488/488.
+
 ## Studio: the Projects page's title and New project in the top bar (S)
 
 User (via Bug), with a screenshot of the Projects heading and its black New project button: "dời lên top bar luôn".
