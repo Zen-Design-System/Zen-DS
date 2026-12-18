@@ -359,6 +359,9 @@
      and the art touched SYSTEM. zen-allow-raw-spacing: art placement, as the cover note above. */
   .official-cover__vector--left { display: none; }
   .official-cover__vector--right { top: auto; right: auto; bottom: 24px; left: 50%; transform: translateX(-50%) scale(.86); }
+  /* The centred horse sits where the divider runs, so phones hide the line (user 2026-12-19). visibility, not display:
+     the divider is the flex filler that keeps the meta row at the cover's bottom. */
+  .official-cover__divider { visibility: hidden; }
   .official-intro h2 { line-height: var(--zen-typography-line-height-heading-2, 36px); }
 }
 
