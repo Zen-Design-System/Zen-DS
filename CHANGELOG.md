@@ -14,6 +14,14 @@ How to maintain it:
 
 ## [0.4.0] — Unreleased
 
+- `@zen-ds/vue` 0.3.0 is prepared (2026-12-19; it publishes on tag `vue-v0.3.0`): the fixes made in React and Vue since
+  0.2.0. DatePicker months are APG date grids (one tab stop per month; the arrows, Home / End and Page Up / Down move
+  the day) and their event dots sit under the day's circle in calendar colours (`event` takes `["brand", "blue"]`, as in
+  the Calendar month). Micro-interactions B–E: the Tabs indicator and the Segmented thumb slide, a BadgeCounter's new
+  number rises in, the Rating star just picked pops, an IconButton's changed icon fades in, the ProgressBar fill
+  scales. An open icon tooltip follows its control, a Form's new submit clears the last announcement at once, and the
+  Gantt group chevron is 20px with no assignees on phones. Its styles.css and web core are React's as they are now, so
+  batch A and the AppShell header and TopNavigation fixes come too.
 - Zen Studio: the docs pages (Overviews, Installation, Design Tokens, Typography, Iconography) follow the Studio's Dark or
   Light, and so do the menus they open. Before, a Dark Studio showed them as a Light page inside.
 - Zen Studio: the docs pages' titles and headings are set in ZenDS, as on the docs site. Before, Studio showed them in

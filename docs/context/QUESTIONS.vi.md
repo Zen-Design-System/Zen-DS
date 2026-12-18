@@ -52,11 +52,6 @@ làm hiện tại; khi có câu trả lời, việc cần làm sẽ vào `BACKLO
   Corner-Radius/Small khi nghỉ và Base khi Hover/Focused (lúc nghỉ không có nền nên chỉ thấy được Base).
 - **Toggle:** biến của nó có lỗi chính tả `Seclected`; Toggle-Button gắn token của Segmented và có hiệu ứng trên một
   frame rỗng.
-- **Typography (rà soát 29/09, quyết định số 6):** các giá trị Display/4 (32/36/40) lớn hơn tiêu đề trang Heading/1
-  (28/32/36) ở mọi mode, nên một lưới thẻ số liệu nổi hơn cả tiêu đề. Giữ nguyên, hay chỉ cho Display/4 dùng một con số
-  chính mỗi màn (trong lưới dùng Heading/2–3)? Liên quan: lời chào của AiChat (h2 kiểu Heading/1), con số lớn của
-  MetricWidget (Heading/1) và tiêu đề ModalForm (Heading/2, 25px cạnh h1 của trang 28px) làm mờ quy tắc "Heading/1 = tiêu
-  đề trang".
 - **Chip S3:** chip Secondary đang chọn vẫn giữ viền Subtle với độ dày Secondary trên nền nhạt (độ tương phản khi chọn chỉ
   khoảng 1,15–1,3:1), khác với quy tắc "Đang chọn → Color/Border/Active/*". S3 có nên đổi không?
 
@@ -255,6 +250,12 @@ làm hiện tại; khi có câu trả lời, việc cần làm sẽ vào `BACKLO
   tên hoặc giá trị? Code giữ nguyên token cho tới khi có câu trả lời.
 
 ## Cho bạn (quyết định và việc cần làm)
+
+**Đã trả lời ngày 19/12/2026:**
+- Typography, quyết định số 6 (rà soát 29/09, số liệu Display/4 so với tiêu đề trang Heading/1): **giữ nguyên**. Số liệu
+  Display/4 (32/36/40) được phép to hơn tiêu đề trang (28/32/36): "A. Giữ nguyên. Số liệu được phép to hơn tiêu đề;
+  Material cũng để Display to hơn Headline." Các kiểu liên quan (lời chào AiChat, con số MetricWidget, tiêu đề
+  ModalForm) giữ như hiện tại. Không đổi code hay harness.
 
 **Đã trả lời ngày 09/10/2026:**
 - Chọn lớp trên canvas theo cách bấm của Figma: bấm chọn lớp ngoài cùng trong ngữ cảnh, bấm đúp đi vào một cấp, ⌘-bấm

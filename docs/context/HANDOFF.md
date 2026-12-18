@@ -43,7 +43,9 @@ Last updated: 2026-11-22.
 - **Code view P4, Vue W4 (2026-11-29, #450, published as 0.2.0):** the 13 folders made after 10-03 and ColorField:
   231 components in all (W4 49/49), every component React has; 497/497 all-ported examples show Vue (only `ai-ui`
   waits). 0.2.0 is on npm.dizai.studio since 22:53 (user: "đẩy tag vue-v0.2.0"; tag on main 863d2643, release run
-  46280690222). Plan §13 "W4 as built".
+  46280690222). Plan §13 "W4 as built". **0.3.0 is prepared (2026-12-19, user via Giám sát: "ok, mở session phát hành
+  Vue 0.3.0"):** `platforms/vue` 0.3.0 with the fixes mirrored since 0.2.0 (CHANGELOG); it waits for its PR to merge and
+  then for the tag `vue-v0.3.0`, pushed only on the user's typed yes in Giám sát.
 - **Code view P2b, portable examples (2026-11-13, user):** an example is a file, `examples/pages/<page>/<slug>.example.tsx`
   (default export rendered, its `?raw` shown via `examples/exampleCode.ts`; demo import `../../data` shows as `./demo`,
   Code header copies demo.ts). Imports only react, `@zen-ds/react`, the demo world; phone examples on `AppShell`, the
