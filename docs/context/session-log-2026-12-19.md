@@ -38,3 +38,7 @@ User (screenshot "INSTALL ZEN DS" in Inter): "lỗi không load font ZenDS".
 - Checks: S-19 passes on the fix (Installation title ZenDS, loaded; Display sample Inter). With main's platform.css it
   fails ("the docs page title "Install Zen DS" is set in Inter"), which is the user's bug. S-18 still passes after
   merging main 4510554b (#503). Shots: `zends-before.png` / `zends-after.png` in the same evidence folder.
+- Gate (tier L: platform.css, both fixes, after merging main 75686ff9 #504): `npm run qa -- --all --isolated
+  --keep-going` PASS, 0 failing steps. Browser tests 124/124; audit 1512/390/320 and dark 0 errors, 0 new warnings;
+  behaviour 0 errors; Studio E2E 493 works, 0 broken (B-40 passed on retry). `npm run build` passes. The 12 contact
+  sheets show no change from this branch: the docs site still sets its example titles in ZenDS.
