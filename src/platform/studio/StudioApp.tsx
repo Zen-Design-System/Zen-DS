@@ -693,8 +693,9 @@ export function StudioApp() {
               (studio.css). Each frame holds its own example's overlays since 2026-10-15 (StudioFrame: in the world, so they
               zoom with it); this layer takes what renders outside a frame, and a frame's portals until its layer mounts. The class official-portal-root is what examples and the full-screen code
               look for. data-zen-isolation-root: a modal's isolation (inert) stays inside this layer, so the canvas keeps
-              taking Studio's clicks (Select, E2E O-02/O-04) and the chrome stays usable. */}
-          <div ref={setPreviewPortal} className="official-portal-root studio-portal-root" data-zen-isolation-root="" lang={locale} {...previewAttributes(preview, brand)} />
+              taking Studio's clicks (Select, E2E O-02/O-04) and the chrome stays usable. On a docs page or Studio's home the
+              layer takes the chrome's Light/Dark, as the docs page does (doc/DocumentPage): their menus match the page. */}
+          <div ref={setPreviewPortal} className="official-portal-root studio-portal-root" data-zen-isolation-root="" lang={locale} {...previewAttributes(preview, brand)} data-theme={docPage ? chromeTheme : preview.theme} />
           {/* Zoom, tools and tip float above that layer: an overlay left open never covers them (canvas/CanvasChrome). */}
           {docPage ? null : <CanvasChrome />}
           {docPage ? null : <AiChip />}

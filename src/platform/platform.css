@@ -84,8 +84,10 @@
    2026-09-27), pinned on the Codebase Platform canvas (14240:26923). It is NOT a system mode, so it is not in the token
    source; the shell sets data-typography="dashboard" and this block redeclares all 78 Zen-Platform values on top.
    Component previews (and the portal root) carry their own data-typography (the topbar chip), which redeclares every
-   typography variable and so ignores these overrides. Re-export the mode and regenerate this block when Figma changes. */
-.official-platform[data-typography] {
+   typography variable and so ignores these overrides. Re-export the mode and regenerate this block when Figma changes.
+   Zen Studio's docs pages (.studio-doc__page, studio/doc/DocumentPage.tsx) are the same pages: they take this block too,
+   so their titles are ZenDS as here (user, 2026-12-19: "lỗi không load font ZenDS"). */
+:is(.official-platform, .studio-doc__page)[data-typography] {
   /* ZenDS (display + heading) runs at tracking 0: every Display, Display-Extra, Heading and Subheading letter-spacing
      below is 0px, not the Figma mode's negative values, which were tuned for TASA Explorer (user 2026-12-17). */
   --zen-typography-font-family-display: "ZenDS";
