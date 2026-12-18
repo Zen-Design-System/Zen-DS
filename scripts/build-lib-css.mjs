@@ -6,7 +6,7 @@
  *   dist/fonts/      the Inter variable font files + licence
  *
  * Vite's lib mode inlines every asset as base64 (≈1.3 MB of font data inside the CSS), so the fonts are copied as
- * files instead. Platform-only styles (foundations.css, TASA Explorer, JetBrains Mono) never enter the package.
+ * files instead. Platform-only styles (foundations.css, ZenDS, JetBrains Mono) never enter the package.
  *
  *   node scripts/build-lib-css.mjs [--out=dist]
  */
@@ -57,7 +57,7 @@ const css = `${parts.join("\n\n")}\n`;
 const problems = [];
 if (/data:font|data:application\/font|base64,d09G/i.test(css)) problems.push("inlined font data");
 // The Dev font-family token may name JetBrains Mono (apps load it themselves); only the platform @font-face must stay out.
-if (/@font-face\s*{[^}]*(TASA|JetBrains)/i.test(css)) problems.push("platform-only @font-face (TASA Explorer / JetBrains Mono)");
+if (/@font-face\s*{[^}]*(TASA|ZenDS|JetBrains)/i.test(css)) problems.push("platform-only @font-face (ZenDS / JetBrains Mono)");
 if (/\.foundation-|\.official-|\.pe-/.test(css)) problems.push("platform/docs class (.foundation-, .official-, .pe-)");
 for (const match of css.matchAll(/url\(\s*["']?([^"')]+)["']?\s*\)/g)) {
   const target = match[1];

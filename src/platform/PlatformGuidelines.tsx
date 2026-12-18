@@ -31,7 +31,7 @@ function Verdict({ kind }: { kind: "do" | "dont" }) {
 
 function Example({ kind, example }: { kind: "do" | "dont"; example: GuidelineExample }) {
   // The Do/Don't stage renders real components, so it takes the preview typography (Dashboard by default, the topbar
-  // chip) — never the shell's Zen-Platform overrides, which turned a TopNavigation Heading/1 into TASA Explorer.
+  // chip) — never the shell's Zen-Platform overrides, which turned a TopNavigation Heading/1 into the docs display font.
   const typography = useContext(PlatformTypographyContext);
   return (
     <figure className="pg-example" data-kind={kind}>
