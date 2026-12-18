@@ -58,10 +58,6 @@ until each is answered; an answer turns into work in `BACKLOG.md` (or is fixed a
     Date-Container is Corner-Radius/Small at rest and Base on Hover/Focused, as code draws it.
   - **Toggle:** the `Seclected` typo in its variables; Toggle-Button binds Segmented tokens and has an effect on an
     empty frame.
-  - **Typography (2026-09-29 review, decision 6):** Display/4 values (32/36/40) are larger than the Heading/1 page title
-    (28/32/36) in every mode, so card grids of values outrank the title. Keep, or limit Display/4 to one hero value per
-    view (Heading/2–3 in grids)? Related: the AiChat greeting (h2 in Heading/1), the MetricWidget large value
-    (Heading/1) and the ModalForm title (Heading/2, 25px next to a 28px page h1) blur "Heading/1 = the page title".
   - **Chip S3:** the selected Secondary chip keeps a Subtle border at the Secondary weight on a faint tint (selection
     contrast about 1.15–1.3:1), unlike "Selected → Color/Border/Active/*". Should S3 switch?
 - For the designer (App Shell, 2026-09-29; code keeps its current behaviour until answered):
@@ -258,6 +254,11 @@ until each is answered; an answer turns into work in `BACKLOG.md` (or is fixed a
   two ladders as they are, or align the names or the values? Code keeps the tokens until answered.
 
 ## For the user (decisions and actions)
+
+Answered on 2026-12-19: typography decision 6 (2026-09-29 review, Display/4 values vs the Heading/1 page title) is
+**keep**. Display/4 values (32/36/40) may be larger than the page title (28/32/36): "A. Giữ nguyên. Số liệu được phép
+to hơn tiêu đề; Material cũng để Display to hơn Headline." The related styles (AiChat greeting, MetricWidget value,
+ModalForm title) stay as they are. No code or harness change.
 
 Answered on 2026-10-09: selecting on the canvas follows Figma's click (a click selects the outermost layer in context,
 a double-click goes one level in, ⌘-click the deepest), done the same day (`select/clickTarget.ts`).
