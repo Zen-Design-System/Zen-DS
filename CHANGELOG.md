@@ -18,6 +18,9 @@ How to maintain it:
   Light, and so do the menus they open. Before, a Dark Studio showed them as a Light page inside.
 - Zen Studio: the docs pages' titles and headings are set in ZenDS, as on the docs site. Before, Studio showed them in
   Inter. The Typography page's text-style samples keep the family of the chosen Typography mode.
+- Zen Studio: a colour in the Inspector that is a token shows the token's name beside its swatch, as Figma shows a
+  variable; the hex is in its tooltip. A text's Fill row runs across the panel, so the whole name fits. The Table
+  Cell section no longer runs past the panel's right edge.
 - Docs site: titles and display text (page headers, section headings, the home intro) and the home banner are set in
   ZenDS (Dinh Tuong type, v0.300, variable), replacing TASA Explorer. Page header titles and the banner words are
   uppercase, and ZenDS runs at letter-spacing 0. The font is docs-only and never enters the package.

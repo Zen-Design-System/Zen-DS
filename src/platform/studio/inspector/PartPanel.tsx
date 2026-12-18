@@ -21,7 +21,7 @@ import { componentSlug, propLabel, propSpecs, type Literal, type PropSpec } from
 import { objectSchemaOf, useApiTypes } from "./objectSchema";
 import { displayValueOf, planPropReset, planPropWrite } from "./writePlan";
 import { coloursOf, drivingProps, layoutOf, listedProps, matchingTextStyles, sizeOf, summarise, textHost, textStylesOf, variableName, type SpacingValue } from "./partInfo";
-import { InspectorRow, InspectorSection } from "./Section";
+import { InspectorFields, InspectorRow, InspectorSection } from "./Section";
 import { SlotHost, useSlotFilled } from "./SlotHost";
 import { dataItemOfPart, dataItemRootOf, type DataSlot } from "../slots";
 import { dataGroupOfPart } from "../slots/dataItems";
@@ -190,15 +190,21 @@ function useCanvasTick() {
   return tick;
 }
 
-/** A read-only value in a row: the value, then (when one matches) the token it equals. */
+/**
+ * A read-only value in a row: the value, then (when one matches) the token it equals. A colour that is a variable reads
+ * by the variable's name beside its swatch, as Figma's fill row and Selection colors do; its hex is in the tooltip
+ * (user 2026-12-18: "Nên hiện tên token thay vì mã màu"). A colour without one shows its hex.
+ */
 export function ValueCell({ value, tokens, swatch }: { value: string; tokens?: string[]; swatch?: string }) {
+  const named = swatch && tokens?.length ? variableName(tokens[0]) : null;
+  const same = tokens && tokens.length > 1 ? `Same value: ${tokens.map(variableName).join(", ")}` : undefined;
   return (
     <span className="studio-part__cell">
       <span className="studio-part__value">
         {swatch ? <span className="studio-part__swatch" style={{ ["--studio-swatch" as string]: swatch }} aria-hidden="true" /> : null}
-        <span className={`studio-part__text ${typographyStyles["Body/Small/Medium"]}`}>{value}</span>
+        <span className={`studio-part__text ${typographyStyles["Body/Small/Medium"]}`} data-token={named ? "true" : undefined} title={named ? [named, value, same].filter(Boolean).join(" · ") : undefined}>{named ?? value}</span>
       </span>
-      {tokens ? (
+      {tokens && !named ? (
         // The variable it matches, by its Figma name; the others of the same value only in the tooltip (a count of
         // look-alikes read as "+12" beside a code name, walk W-40).
         <span className={`studio-part__token ${typographyStyles["Body/Small/Regular"]}`} data-none={tokens.length ? undefined : "true"} title={tokens.length > 1 ? `Same value: ${tokens.map(variableName).join(", ")}` : undefined}>
@@ -306,7 +312,8 @@ function PartDetails({ part, props: showProps = true }: { part: PartHit; props?:
       </InspectorSection>
 
       <InspectorSection title="Selection colors" note={colours.length ? undefined : "No colors"}>
-        {colours.map(({ name, colour }) => <Row key={name} label={name}><ValueCell value={colour.label} tokens={colour.tokens} swatch={colour.value} /></Row>)}
+        {/* The colour's role over a full-width cell (Figma UI3's field grid): a variable's name fits beside its swatch. */}
+        {colours.map(({ name, colour }) => <InspectorFields key={name} labels={[name]} fields={[<ValueCell value={colour.label} tokens={colour.tokens} swatch={colour.value} />]} />)}
       </InspectorSection>
     </>
   );
@@ -330,7 +337,8 @@ function TextLayerSections({ part, owner }: { part: PartHit; owner: string }) {
         {!styles.names.length ? <Row label="Style"><ValueCell value={matched.length ? matched.join(", ") : "None"} /></Row> : null}
         {textStyleDefinition(first) ? <TextStyleDetails id={id} style={first!} host={node} /> : <Row label="Font"><ValueCell value={`${parseFloat(style.fontSize)} / ${style.lineHeight === "normal" ? "Auto" : parseFloat(style.lineHeight)} · ${style.fontWeight}`} /></Row>}
       </InspectorSection>
-      {fill ? <InspectorSection title="Fill"><Row label="Fill"><ValueCell value={fill.label} tokens={fill.tokens} swatch={fill.value} /></Row></InspectorSection> : null}
+      {/* Figma's Fill row: the swatch and the variable's name across the panel, no "Fill" label under the section's title. */}
+      {fill ? <InspectorSection title="Fill"><InspectorFields name="fill" fields={[<ValueCell value={fill.label} tokens={fill.tokens} swatch={fill.value} />]} /></InspectorSection> : null}
     </>
   );
 }
