@@ -37,6 +37,16 @@ User (via Bug), with a screenshot of the Projects heading and its black New proj
 - E2E: new row S-16 (bar title centred, New project at the end opens the page, nothing left in the grid, Drafts'
   home has neither). build-check's `getByRole("button", { name: "New project" }).first()` still finds the bar's.
 
+## Studio: a page's title on the canvas follows Dark (S)
+
+- User sent a screenshot of a dark canvas where "Untitled page 5" and its kicker were near-black, with the note "Các chữ
+  không đổi sang dark theme".
+- Cause: StudioBoard gives its title `useCanvasNoteModes()` (the chrome's `data-theme`, typography dashboard).
+  BuilderBoard's three titles (the page, Trash, "Page not found") had no such modes, so they took the page's Mode.
+- Fix: the hook moved to `board/canvasNoteModes.ts`, and both boards use it.
+- Test: new E2E row S-17 (`shell.mjs`). On a Dashboard page, the title and kicker are dark in a Light chrome and light
+  in a Dark one, while the frames stay Light. The row restores the chrome mode afterwards.
+
 ## Studio: a double-click on a Table cell's text right after a cell edit (S)
 
 User (via Bug): "sửa lỗi double-click ô Table luôn" (BACKLOG P3, found by the 12-16 gate).
