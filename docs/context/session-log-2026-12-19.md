@@ -27,3 +27,6 @@ User (screenshot "INSTALL ZEN DS" in Inter): "lỗi không load font ZenDS".
   preview's), so they keep its family, as on the docs site.
 - E2E: S-19 checks that the Installation title is ZenDS and the font is loaded (`document.fonts.check`). It also checks
   that Typography's first Display sample is not ZenDS.
+- Checks: S-19 passes on the fix (Installation title ZenDS, loaded; Display sample Inter). With main's platform.css it
+  fails ("the docs page title "Install Zen DS" is set in Inter"), which is the user's bug. S-18 still passes after
+  merging main 4510554b (#503). Shots: `zends-before.png` / `zends-after.png` in the same evidence folder.
