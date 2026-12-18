@@ -16,6 +16,9 @@ How to maintain it:
 
 - Zen Studio: on a page you made, the title and the "A page you made" line on the canvas follow the Studio's Dark or
   Light, as on a component page. In Dark they read near-black on the dark canvas.
+- Zen Studio: on the Projects page, the title "Projects" and the New project button are in the top bar now, as the
+  name and the main action of a page are. The page shows only the projects; its New project tile is gone too. The
+  project cards now start level with the Pages panel on the left.
 - Zen Studio: Create component (⌥⌘K, or right-click › Create component) works on a frame drawn on the canvas, as in
   Figma. The frame becomes a main component in the same place, with its size, fill, corners and layers. Before, ⌥⌘K did
   nothing when the frame was selected. A device Screen now says why it can't become a component.

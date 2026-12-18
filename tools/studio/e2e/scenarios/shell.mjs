@@ -426,6 +426,44 @@ export const rows = [
     },
   },
   {
+    // User 2026-12-17: "dời lên top bar luôn": the projects grid's title and New project, from the page to the top bar.
+    id: "S-16", feature: "The projects grid in the top bar (user 2026-12-17: \"dời lên top bar luôn\"): Projects centred on the bar and New project at its end, which opens the New project page; the grid holds no Projects heading and no New project tile, its first card level with the Pages pane's top (\"để các card project ngang hàng với sidebar bên trái\"); Drafts' home has neither in the bar", wp: "user 2026-12-17", timeout: 60_000,
+    async run(ctx) {
+      try {
+        const { page } = await ctx.studio();
+        const bar = page.locator(".studio-topbar");
+        await bar.getByRole("navigation", { name: "Project" }).getByRole("link", { name: "Home" }).click();
+        const body = page.locator(".studio-canvas-area .studio-projects");
+        await body.locator(".studio-projects__grid").waitFor({ state: "visible", timeout: 4000 });
+        const title = (await bar.locator(".studio-topbar__title").innerText()).trim();
+        if (title !== "Projects") throw new Error(`the bar's title on the grid reads "${title}"`);
+        const centred = await page.evaluate(() => { const box = document.querySelector(".studio-topbar__title").getBoundingClientRect(); return Math.abs(box.left + box.width / 2 - innerWidth / 2); });
+        if (centred > 60) throw new Error(`Projects is ${Math.round(centred)} px off the bar's centre`);
+        const left = (await body.getByRole("heading", { name: "Projects" }).count()) + (await body.getByRole("button", { name: "New project" }).count());
+        if (left) throw new Error(`the grid still holds ${left} Projects heading / New project`);
+        const level = await page.evaluate(() => {
+          const card = document.querySelector(".studio-projects__grid > li")?.getBoundingClientRect();
+          const pane = document.querySelector(".studio-left")?.getBoundingClientRect();
+          return card && pane ? Math.round(card.top - pane.top) : null;
+        });
+        if (level === null || Math.abs(level) > 1) throw new Error(`the first card's top is ${level} px from the Pages pane's top`);
+        await bar.locator(".studio-topbar__end").getByRole("button", { name: "New project" }).click();
+        const setup = page.getByRole("dialog", { name: "New project" });
+        await setup.waitFor({ state: "visible", timeout: 5000 });
+        await setup.getByRole("button", { name: "Cancel" }).click();
+        await setup.waitFor({ state: "hidden", timeout: 5000 });
+        // A home that is not the grid (Drafts') names itself in the trail: no Projects, no New project in the bar.
+        await body.getByRole("button", { name: "Drafts", exact: true }).click();
+        await until(async () => !(await page.locator(".studio-projects__grid").count()), { message: "Drafts' home (the grid gone)" });
+        const drafts = { title: await bar.locator(".studio-topbar__title").count(), button: await bar.getByRole("button", { name: "New project" }).count() };
+        if (drafts.title || drafts.button) throw new Error(`Drafts' home bar: ${JSON.stringify(drafts)}`);
+        return `grid: bar reads "${title}" (${Math.round(centred)} px off centre), first card level with the Pages pane (${level} px), New project at its end opens the New project page · none in the grid · Drafts' home: neither in the bar`;
+      } finally {
+        await ctx.studio({ fresh: true });
+      }
+    },
+  },
+  {
     // User 2026-12-17 (a dark canvas with "Untitled page 5" and its kicker in near-black): "Các chữ không đổi sang dark
     // theme". The builder board's title took the page's Mode; it is a note on the canvas, so it takes the chrome's.
     id: "S-17", feature: "A page you made: its title and kicker on the canvas follow the Studio's Dark or Light, not the page's Mode (user 2026-12-17: \"Các chữ không đổi sang dark theme\")", wp: "user 2026-12-17",

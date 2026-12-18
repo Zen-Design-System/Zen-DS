@@ -7,7 +7,7 @@ import { EmptyState } from "../../../components/EmptyState";
 import { Icon } from "../../../components/Icon";
 import { Menu, type MenuEntry } from "../../../components/Menu";
 import { ZenProvider, type ZenBrand } from "../../../components/Provider";
-import { Heading, plural, Text } from "../../../components/Text";
+import { plural, Text } from "../../../components/Text";
 import { announceEditStatus } from "../api";
 import { MyPagesHeader } from "../builder/MyPages";
 import { NewPageDialog } from "../builder/NewPageDialog";
@@ -17,7 +17,7 @@ import { pageProjectOf, usePagesOf } from "./pageProject";
 import { previewValueLabel } from "../shell/modes";
 import { useStudio } from "../store";
 import { projectBrand, type Project } from "../../../../tools/studio/project-theme.mjs";
-import { openProjectHome, useHomeView } from "./activeProject";
+import { openProjectHome, useHomeView, useProjectsGrid } from "./activeProject";
 import { openProjectSetup } from "./ProjectSetup";
 import { DRAFTS, isShared, trashProject, useProject, useProjects } from "./projectStore";
 import "./project.css";
@@ -26,8 +26,9 @@ import { ProjectsFolder } from "./ProjectsFolder";
 
 /*
  * The Studio home (toolbar Document | Studio, no page open), Figma's file browser since 2026-10-17: the projects grid
- * (Drafts, then each project with a thumbnail in its own theme, New project), or one project's (or Drafts') home with
- * New page and its settings. The Pages panel lists the open project's folders and pages (PagesPanel).
+ * (Drafts, then each project with a thumbnail in its own theme; its title and New project in the top bar), or one
+ * project's (or Drafts') home with New page and its settings. The Pages panel lists the open project's folders and
+ * pages (PagesPanel).
  */
 
 const say = (kind: "saved" | "error", message: string) => announceEditStatus({ kind, message, at: Date.now() });
@@ -35,10 +36,13 @@ const say = (kind: "saved" | "error", message: string) => announceEditStatus({ k
 export function StudioHome() {
   const view = useHomeView();
   const project = useProject(view && view !== DRAFTS ? view : null);
-  if (view === null || (view !== DRAFTS && !project)) return <ProjectsGrid />;
+  const grid = useProjectsGrid();
+  if (grid) return <ProjectsGrid />;
   return <ProjectHome project={project} />;
 }
 
+/** The projects grid. Its title and New project are in the top bar (PanelHeaders TopBar; user 2026-12-17: "dời lên top
+ *  bar luôn"); the grid holds the projects only, as Figma's file browser (its New project tile repeated the bar's). */
 function ProjectsGrid() {
   const admin = useStudio((state) => state.role === "admin");
   const projects = useProjects();
@@ -47,21 +51,9 @@ function ProjectsGrid() {
   const count = (id: string | null) => pages.filter((page) => pageProjectOf(page.id, known) === id).length;
   return (
     <div className="studio-projects">
-      <header className="studio-projects__head">
-        <Heading level={2} textStyle="Heading/4">Projects</Heading>
-        {admin ? <Button level="primary" size="sm" startIcon="icon-plus-line" onClick={() => openProjectSetup({ kind: "create" })}>New project</Button> : null}
-      </header>
       <ul className="studio-projects__grid" aria-label="Projects">
         <li><ProjectCard project={null} pages={count(null)} /></li>
         {projects.map((project) => <li key={project.id}><ProjectCard project={project} pages={count(project.id)} /></li>)}
-        {admin ? (
-          <li>
-            <button type="button" className="studio-projects__new" onClick={() => openProjectSetup({ kind: "create" })}>
-              <Icon name="icon-plus-line" size="md" decorative />
-              <Text as="span" textStyle="Body/Small/Medium">New project</Text>
-            </button>
-          </li>
-        ) : null}
       </ul>
       {/* Projects others shared with you (collab/SharedProjects.tsx, GĐ 1). */}
       <SharedProjects />
