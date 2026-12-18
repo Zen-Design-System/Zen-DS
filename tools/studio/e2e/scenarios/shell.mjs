@@ -464,6 +464,37 @@ export const rows = [
     },
   },
   {
+    // User 2026-12-17 (a dark canvas with "Untitled page 5" and its kicker in near-black): "Các chữ không đổi sang dark
+    // theme". The builder board's title took the page's Mode; it is a note on the canvas, so it takes the chrome's.
+    id: "S-17", feature: "A page you made: its title and kicker on the canvas follow the Studio's Dark or Light, not the page's Mode (user 2026-12-17: \"Các chữ không đổi sang dark theme\")", wp: "user 2026-12-17",
+    async run(ctx) {
+      const { page } = await pageFromTemplate(ctx, "Dashboard");
+      const title = page.locator(".studio-builder-board .studio-board__title").first();
+      const lightness = (selector) => title.locator(selector).first().evaluate((el) => {
+        const [r, g, b] = getComputedStyle(el).color.match(/[\d.]+/g).map(Number);
+        return Math.round(((0.2126 * r + 0.7152 * g + 0.0722 * b) / 255) * 100) / 100;
+      });
+      const toggle = async () => {
+        await page.getByRole("button", { name: "Zen Studio menu" }).first().click();
+        await page.getByRole("menu", { name: "Zen Studio" }).getByRole("menuitem", { name: /^(Dark|Light) mode$/ }).click();
+      };
+      if ((await title.getAttribute("data-theme")) !== "light") throw new Error(`a Light chrome: the title reads ${await title.getAttribute("data-theme")}`);
+      const light = [await lightness("h1"), await lightness("p")];
+      if (light.some((value) => value > 0.4)) throw new Error(`the title on the light canvas is pale: ${light}`);
+      await toggle();
+      try {
+        await until(async () => (await title.getAttribute("data-theme")) === "dark", { message: "the title takes the chrome's Dark" });
+        const dark = [await lightness("h1"), await lightness("p")];
+        if (dark.some((value) => value < 0.55)) throw new Error(`the title on the dark canvas is dark: ${dark}`);
+        const world = await page.locator(".studio-world").first().getAttribute("data-theme");
+        if (world !== "light") throw new Error(`the frames' Mode followed the chrome: ${world}`);
+        return `Light chrome: title · kicker lightness ${light.join(" · ")} · Dark chrome: ${dark.join(" · ")}, frames still ${world}`;
+      } finally {
+        await toggle().catch(() => undefined);
+      }
+    },
+  },
+  {
     // Figma B4 · Workspace Editor (user, 2026-11-01): a top bar across, two Border panes beside the canvas (not over it),
     // the canvas between them the Pale field. The bar has no Mode Segmented: it repeated the Inspector's tabs (user).
     id: "S-10", feature: "B4 chrome: the top bar spans the window over the panes, Pages | Layers and the Inspector sit beside the canvas without covering it and cast no shadow, the canvas is the Pale field, and the bar repeats none of the Inspector's Design · Code tabs", wp: "B4 chrome 2026-11-01",

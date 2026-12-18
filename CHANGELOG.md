@@ -17,6 +17,8 @@ How to maintain it:
 - Zen Studio: a colour in the Inspector that is a token shows the token's name beside its swatch, as Figma shows a
   variable; the hex is in its tooltip. A text's Fill row runs across the panel, so the whole name fits. The Table
   Cell section no longer runs past the panel's right edge.
+- Zen Studio: on a page you made, the title and the "A page you made" line on the canvas follow the Studio's Dark or
+  Light, as on a component page. In Dark they read near-black on the dark canvas.
 - Zen Studio: on the Projects page, the title "Projects" and the New project button are in the top bar now, as the
   name and the main action of a page are. The page shows only the projects; its New project tile is gone too. The
   project cards now start level with the Pages panel on the left.
