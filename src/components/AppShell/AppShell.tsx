@@ -19,8 +19,9 @@ import { useIsomorphicLayoutEffect } from "../_shared/use-isomorphic-layout-effe
 import { useStableCallback } from "../_shared/use-stable-callback";
 import { useMergedRefs } from "../_shared/merge-refs";
 import { AppShellChromeContext, AppShellContext, type AppShellChrome, type AppShellContextValue, type AppShellLayout } from "./context";
+import type { ZenGap, ZenPadding } from "../_shared/scale";
 import {
-  appShellChromePhone, appShellDrawerNavigates, appShellGridParts, appShellGuessedDesktop, appShellLayoutOf, appShellOnPhone, appShellRootAttributes, appShellSidebarBeside,
+  appShellBodyStyle, appShellChromePhone, appShellDrawerNavigates, appShellGridParts, appShellGuessedDesktop, appShellLayoutOf, appShellOnPhone, appShellRootAttributes, appShellSidebarBeside,
   appShellSidePanelDocked, appShellStartCollapsed, appShellStyleVars, appShellToggle, appShellTopNavigationType, observeElementSize, startHideOnScroll,
   type AppShellBand, type AppShellCollapse, type AppShellMobileTop, type AppShellPattern,
 } from "./model";
@@ -124,6 +125,18 @@ export interface AppShellProps extends Omit<HTMLAttributes<HTMLDivElement>, "chi
   layout?: "auto" | AppShellLayout;
   /** Figma Content: the page (the Body pads Margin-Comfortable; Spacing/Gap/XSmall on desktop, Layout-Mobile/Section-Gap on mobile). */
   children?: ReactNode;
+  /**
+   * Figma Body's auto layout gap, between the page's sections. Default: the layout's own (Spacing/Gap/XSmall on desktop,
+   * Layout-Mobile/Section-Gap on mobile).
+   */
+  bodyGap?: ZenGap;
+  /** Figma Body's padding at the sides. Default `margin-comfortable`: the page margin, which follows the breakpoint. */
+  bodyPaddingX?: ZenPadding;
+  /**
+   * Figma Body's padding above and below the page. Default: the layout's own (Margin-Comfortable on desktop; Padding/XSmall
+   * above and Padding/Large below on mobile). Set, it replaces the room a floating action keeps below the page.
+   */
+  bodyPaddingY?: ZenPadding;
   /** Figma instance overrides, by layer (`{ Close: { level: "secondary" } }`). Written by Zen Studio; app code sets the props. */
   overrides?: NestedOverrides;
   /** The root `<div>` element. */
@@ -206,6 +219,9 @@ export function AppShell({
   className,
   style,
   children,
+  bodyGap,
+  bodyPaddingX,
+  bodyPaddingY,
   overrides,
   ref,
   ...rest
@@ -362,6 +378,8 @@ export function AppShell({
   // On a phone (the mobile structure, or the drawer under tablet width) a Search that sets no `shape` is Rounded; a
   // Search can still say shape="default" (SearchShapeContext; user 2026-10-21: "AppShell mobile cũng mặc định Rounded",
   // "nhưng cho phép đổi").
+  // The Body's gap and padding when set (Figma Body's auto layout overrides): inline, over the layout's defaults.
+  const bodyStyle = appShellBodyStyle({ bodyGap, bodyPaddingX, bodyPaddingY }) as CSSProperties | undefined;
   const phoneSearches = (part: ReactNode) => (mobile || chrome.phone ? <SearchShapeContext value="rounded">{part}</SearchShapeContext> : part);
 
   let frame: ReactNode;
@@ -372,7 +390,7 @@ export function AppShell({
       ? cloneElement(topNavigation as ReactElement<TopNavigationProps>, { type: appShellTopNavigationType({ mobileTop, band, canvas }) })
       : topNavigation;
     const top = topNav ? <div className="zen-app-shell__top-nav">{nest.slot(topNav)}</div> : null;
-    const body = <main ref={mainRef} id={mainId} className="zen-app-shell__body" tabIndex={-1}>{nest.slot(children)}</main>;
+    const body = <main ref={mainRef} id={mainId} className="zen-app-shell__body" tabIndex={-1} style={bodyStyle}>{nest.slot(children)}</main>;
     const bottom = floatingPart || actionBar || bottomNavigation ? (
       <div className="zen-app-shell__bottom">
         {floatingPart}
@@ -397,7 +415,7 @@ export function AppShell({
     // The header sticks to the top of the page (its own box, so a design canvas can find the slot).
     const headerPart = header ? <div className="zen-app-shell__header">{nest.slot(header)}</div> : null;
     const body = (
-      <main ref={mainRef} id={mainId} className="zen-app-shell__body" tabIndex={-1}>
+      <main ref={mainRef} id={mainId} className="zen-app-shell__body" tabIndex={-1} style={bodyStyle}>
         {pattern === "docs" || pattern === "focus" ? <div className="zen-app-shell__column">{nest.slot(children)}</div> : nest.slot(children)}
         {/* Focus: the summary pane sits beside the column, inside the Body (Figma Body: Column + Trailing-Pane). */}
         {pattern === "focus" && desktop ? pane(trailingPane, "trailing") : null}

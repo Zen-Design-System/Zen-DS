@@ -34,6 +34,7 @@ import { SlicePanel } from "../builder/SlicePanel";
 import { InspectorFields, InspectorRow, InspectorSection } from "./Section";
 import { RowSelectField } from "./rowFields";
 import { ScaleField } from "./controls/ScaleField";
+import { ScreenBodyLayout } from "./ScreenBodyLayout";
 import { InspectorHostContext } from "./controls/hostContext";
 import { RADIUS_STEPS } from "../appearance/appearanceModel";
 import { frameFillOptions, surfacePalette } from "./palettes";
@@ -373,6 +374,8 @@ function ScreenSection({ frameId }: { frameId: string }) {
         ), null]}
       />
     </InspectorSection>
+    {/* The master layout's Body as the Screen's auto layout (user 2026-12-19, choice A): gap, padding, − / +. */}
+    {shell ? <ScreenBodyLayout file={pageFile(localPage)} shell={shell} screen={{ loc: node.loc, name: node.name, height: heightPx }} frame={frameElement} disabled={!admin} /> : null}
     {plain ? null : <BreakpointSection frameId={frameId} node={node} tree={tree} />}
     </>
   );

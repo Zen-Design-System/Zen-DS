@@ -59,3 +59,17 @@ User (screenshot "INSTALL ZEN DS" in Inter): "lỗi không load font ZenDS".
 - Docs commit: typography decision 6 = keep (user 12-19: "A. Giữ nguyên…"), moved to the answered part of
   QUESTIONS.md / QUESTIONS.vi.md, noted in the 09-29 review's decisions list. No code or harness change.
 - Tag `vue-v0.3.0` is not pushed: after the merge, Giám sát asks the user.
+
+## Studio: a template Screen's auto layout can be edited and removed (L: AppShell API + Studio)
+- User: "vẫn kẹt vụ template screnn đang là auto-layout và không cho tắt hoặc hiệu chỉnh auto layout đó"; repro with
+  screenshots, the user picked A (show it as Figma's Auto layout: gap, padding, − remove).
+- Cause: a template Screen is Screen › AppShell › Frame N; its layers sit in the AppShell Body (flex column, the layout's
+  gap and page margin), which no Inspector field reached, so each frame read "Placed by the parent's auto layout".
+- AppShell `bodyGap` / `bodyPaddingX` / `bodyPaddingY` (model.ts `appShellBodyStyle`, React + Vue; the Studio phone
+  runtime's shell body uses it too). Props docs, Vue manifest (`vue:parity --write`) and compile-api regenerated.
+- Inspector `ScreenBodyLayout.tsx` (FramePanel, after Screen): Gap and Horizontal / Vertical padding ScaleFields
+  measured on the Body; − pins every Body layer at its px X / Y (`pinPlan`) and keeps the Screen's height (written when
+  the flow had grown it: Dashboard 1428px; one ⌘Z for both via squashEdits), + unpins them in top-to-bottom order.
+- Figma push: only a note for now (BACKLOG P3 line).
+- E2E SP-25 (Mobile list + Dashboard templates): gap, padding, − in place (0.0px) with the height kept, one ⌘Z, X / Y
+  unlocked, + back in place. 4 runs in one slot (the first measured in viewport px while selecting panned the canvas).

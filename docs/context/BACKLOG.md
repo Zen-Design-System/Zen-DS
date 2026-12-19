@@ -12,6 +12,8 @@ questions for the designer in [`QUESTIONS.md`](QUESTIONS.md). Code keeps its cur
 
 ## Open items
 
+- P3 · Studio → Figma: an AppShell's `bodyGap` / `bodyPaddingX` / `bodyPaddingY` are not drawn on Master-Layout / Pattern/AppShell/Mobile's Body yet (the push notes them; `tools/studio/figma-push.mjs` appShellNode needs the Body layer paths and a gap edit in `figma-native.mjs`, tested in real Figma).
+
 ## Backlog (plan before opening sessions)
 The 2026-10-24 triage's entries are done and archived (`BACKLOG-archive.md`, "Archived 2026-10-24" and "2026-10-25")
 or moved to `BACKLOG-user-and-later.md`.

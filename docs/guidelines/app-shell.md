@@ -74,6 +74,9 @@ Also accepts `Omit<HTMLAttributes<HTMLDivElement>, "children">`.
 | `mainId` | `string` | — | Id of the main element, the target of the skip link. |
 | `layout` | `"auto" \| AppShellLayout` | `"auto"` | Which structure to draw: `auto` (default) follows the shell's own width (1024px and up desktop; narrower, `mobile` when a mobile part is given, else `drawer`), or force `desktop`, `drawer` or `mobile` (a design canvas, a preview). |
 | `children` | `ReactNode` | — | Figma Content: the page (the Body pads Margin-Comfortable; Spacing/Gap/XSmall on desktop, Layout-Mobile/Section-Gap on mobile). |
+| `bodyGap` | `"none" \| ZenScaleInput \| "giant" \| "xgiant" \| "2xgiant"` | — | Figma Body's auto layout gap, between the page's sections. Default: the layout's own (Spacing/Gap/XSmall on desktop, Layout-Mobile/Section-Gap on mobile). |
+| `bodyPaddingX` | `"none" \| ZenScaleInput \| "4xl" \| ZenMargin` | — | Figma Body's padding at the sides. Default `margin-comfortable`: the page margin, which follows the breakpoint. |
+| `bodyPaddingY` | `"none" \| ZenScaleInput \| "4xl" \| ZenMargin` | — | Figma Body's padding above and below the page. Default: the layout's own (Margin-Comfortable on desktop; Padding/XSmall above and Padding/Large below on mobile). Set, it replaces the room a floating action keeps below the page. |
 | `overrides` | `Readonly<Record<string, Readonly<Record<string, unknown>>>>` | — | Figma instance overrides, by layer (`{ Close: { level: "secondary" } }`). Written by Zen Studio; app code sets the props. |
 | `ref` | `Ref<HTMLDivElement>` | — | The root `<div>` element. |
 
@@ -147,6 +150,10 @@ Object shapes the props above refer to.
 ```ts
 type AppShellLayout = "desktop" | "drawer" | "mobile"
 type AvatarTheme = "photo" | "accent" | "blue" | "brown" | "crimson" | "cyan" | "green" | "indigo" | "neutral" | "orange" | "pink" | "plum" | "purple" | "red" | "teal" | "violet" | "yellow" | "sky" | "mint" | "bronze" | "golden"
+type ZenMargin = "margin-comfortable" | "margin-compact"
+type ZenScale = "3xs" | "2xs" | "xs" | "sm" | "md" | "lg" | "xl" | "2xl" | "3xl"
+type ZenScaleInput = ZenScale | ZenScaleLong
+type ZenScaleLong = "3xsmall" | "2xsmall" | "xsmall" | "small" | "medium" | "large" | "xlarge" | "2xlarge" | "3xlarge"
 ```
 
 ## ✅ Do
