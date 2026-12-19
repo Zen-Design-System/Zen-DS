@@ -73,3 +73,5 @@ User (screenshot "INSTALL ZEN DS" in Inter): "lỗi không load font ZenDS".
 - Figma push: only a note for now (BACKLOG P3 line).
 - E2E SP-25 (Mobile list + Dashboard templates): gap, padding, − in place (0.0px) with the height kept, one ⌘Z, X / Y
   unlocked, + back in place. 4 runs in one slot (the first measured in viewport px while selecting panned the canvas).
+- Gate (`--isolated --keep-going`, GO 21:59): run 1 failed only on the stale AI UI catalog (`ai-ui:build` for the new
+  props); run 2 PASS, Studio E2E 494 works · 0 broken, contact sheets app-shell 390/1512 unchanged.
