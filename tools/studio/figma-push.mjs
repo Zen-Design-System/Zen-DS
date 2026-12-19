@@ -1190,6 +1190,9 @@ export function figmaFromPage(text, { mapping, nestedLayers = {}, newId, pages: 
    * other patterns' panes and progress are not drawn yet (docs/research/appshell-rebuild-2026-10-19.md, phase 2b).
    */
   function appShellNode(element, code, id, parent = null) {
+    // The Body's own gap / padding (a Screen's Auto layout section, user 2026-12-19): the patterns keep theirs for now.
+    const body = ["bodyGap", "bodyPaddingX", "bodyPaddingY"].filter((prop) => code[prop] !== undefined);
+    if (body.length) notes.push(`AppShell ${body.join(", ")}: Figma's Body keeps the layout's own gap and padding (not drawn yet)`);
     // On a phone layout, an AppShell with phone parts is Figma's Pattern/AppShell/Mobile (user 2026-10-23).
     if (phoneLayout && APP_SHELL_PHONE_PARTS.some((prop) => layerOf(element, prop))) return mobileShellNode(element, code, id);
     const sidebar = layerOf(element, "sidebar");

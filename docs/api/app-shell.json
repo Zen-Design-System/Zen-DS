@@ -235,6 +235,30 @@
           "deprecated": null
         },
         {
+          "name": "bodyGap",
+          "type": "\"none\" | ZenScaleInput | \"giant\" | \"xgiant\" | \"2xgiant\"",
+          "required": false,
+          "default": null,
+          "description": "Figma Body's auto layout gap, between the page's sections. Default: the layout's own (Spacing/Gap/XSmall on desktop,\nLayout-Mobile/Section-Gap on mobile).",
+          "deprecated": null
+        },
+        {
+          "name": "bodyPaddingX",
+          "type": "\"none\" | ZenScaleInput | \"4xl\" | ZenMargin",
+          "required": false,
+          "default": null,
+          "description": "Figma Body's padding at the sides. Default `margin-comfortable`: the page margin, which follows the breakpoint.",
+          "deprecated": null
+        },
+        {
+          "name": "bodyPaddingY",
+          "type": "\"none\" | ZenScaleInput | \"4xl\" | ZenMargin",
+          "required": false,
+          "default": null,
+          "description": "Figma Body's padding above and below the page. Default: the layout's own (Margin-Comfortable on desktop; Padding/XSmall\nabove and Padding/Large below on mobile). Set, it replaces the room a floating action keeps below the page.",
+          "deprecated": null
+        },
+        {
           "name": "overrides",
           "type": "Readonly<Record<string, Readonly<Record<string, unknown>>>>",
           "required": false,
@@ -547,6 +571,10 @@
   ],
   "types": {
     "AppShellLayout": "type AppShellLayout = \"desktop\" | \"drawer\" | \"mobile\"",
-    "AvatarTheme": "type AvatarTheme = \"photo\" | \"accent\" | \"blue\" | \"brown\" | \"crimson\" | \"cyan\" | \"green\" | \"indigo\" | \"neutral\" | \"orange\" | \"pink\" | \"plum\" | \"purple\" | \"red\" | \"teal\" | \"violet\" | \"yellow\" | \"sky\" | \"mint\" | \"bronze\" | \"golden\""
+    "AvatarTheme": "type AvatarTheme = \"photo\" | \"accent\" | \"blue\" | \"brown\" | \"crimson\" | \"cyan\" | \"green\" | \"indigo\" | \"neutral\" | \"orange\" | \"pink\" | \"plum\" | \"purple\" | \"red\" | \"teal\" | \"violet\" | \"yellow\" | \"sky\" | \"mint\" | \"bronze\" | \"golden\"",
+    "ZenMargin": "type ZenMargin = \"margin-comfortable\" | \"margin-compact\"",
+    "ZenScale": "type ZenScale = \"3xs\" | \"2xs\" | \"xs\" | \"sm\" | \"md\" | \"lg\" | \"xl\" | \"2xl\" | \"3xl\"",
+    "ZenScaleInput": "type ZenScaleInput = ZenScale | ZenScaleLong",
+    "ZenScaleLong": "type ZenScaleLong = \"3xsmall\" | \"2xsmall\" | \"xsmall\" | \"small\" | \"medium\" | \"large\" | \"xlarge\" | \"2xlarge\" | \"3xlarge\""
   }
 }

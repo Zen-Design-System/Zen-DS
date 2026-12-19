@@ -5434,6 +5434,9 @@
           "mainId?: string",
           "layout?: auto|AppShellLayout = auto",
           "children?: ReactNode",
+          "bodyGap?: none|ZenScaleInput|giant|xgiant|2xgiant",
+          "bodyPaddingX?: none|ZenScaleInput|4xl|ZenMargin",
+          "bodyPaddingY?: none|ZenScaleInput|4xl|ZenMargin",
           "overrides?: Readonly<Record<string, Readonly<Record<string, unknown>>>>",
           "ref?: Ref<HTMLDivElement>"
         ],

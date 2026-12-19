@@ -5,6 +5,7 @@
  * floating actions hiding on scroll, the header's top row that stacks). React's AppShell files and Vue's read it.
  */
 import type { ZenLabels } from "../_shared/labels";
+import { gapValue, paddingValue, type ZenGap, type ZenPadding } from "../_shared/scale";
 import type { TopNavigationType } from "../TopNavigation/model";
 // The icons it names draw at once: the core set registers them (npm run icons:check).
 import "../Icon/core";
@@ -120,6 +121,23 @@ export function appShellGridParts(pattern: AppShellPattern) {
  *  to it (before the shell is measured, it docks on a desktop). */
 export function appShellSidePanelDocked({ desktop, shellWidth, sidebarWidth, sidePanelWidth }: { desktop: boolean; shellWidth: number; sidebarWidth: number; sidePanelWidth: number }): boolean {
   return desktop && (!shellWidth || shellWidth - sidebarWidth - (sidePanelWidth || SIDE_PANEL_DEFAULT_WIDTH) >= APP_SHELL_TABLET_MIN_WIDTH);
+}
+
+/**
+ * The Body's own auto layout when the props set it (Figma Body: its gap and padding, overridable on an instance; Zen
+ * Studio writes them from a Screen's Auto layout section, user 2026-12-19). Unset, the stylesheet's defaults stay: the
+ * page margin at the sides, and the layout's own gap and top / bottom padding. The bottom padding goes through
+ * --zen-app-shell-body-pad-end, which a sticky bottom layer reaches past. Undefined when nothing is set.
+ */
+export function appShellBodyStyle({ bodyGap, bodyPaddingX, bodyPaddingY }: { bodyGap?: ZenGap; bodyPaddingX?: ZenPadding; bodyPaddingY?: ZenPadding }): Record<string, string> | undefined {
+  const style: Record<string, string> = {};
+  const gap = gapValue(bodyGap);
+  const x = paddingValue(bodyPaddingX);
+  const y = paddingValue(bodyPaddingY);
+  if (gap !== undefined) style.gap = gap;
+  if (x !== undefined) { style.paddingLeft = x; style.paddingRight = x; }
+  if (y !== undefined) { style.paddingTop = y; style.paddingBottom = y; style["--zen-app-shell-body-pad-end"] = y; }
+  return Object.keys(style).length ? style : undefined;
 }
 
 /** The banner's and the header's heights, for the sticky parts under them. */

@@ -3,11 +3,11 @@ import {
   type ComputedRef, type InjectionKey, type PropType, type Ref, type SlotsType, type VNode, type VNodeChild,
 } from "vue";
 import {
-  appShellChromePhone, appShellDrawerNavigates, appShellGridParts, appShellGuessedDesktop, appShellLayoutOf, appShellOnPhone, appShellRootAttributes,
+  appShellBodyStyle, appShellChromePhone, appShellDrawerNavigates, appShellGridParts, appShellGuessedDesktop, appShellLayoutOf, appShellOnPhone, appShellRootAttributes,
   appShellSidebarBeside, appShellSidePanelDocked, appShellStartCollapsed, appShellStyleVars, appShellToggle, appShellTopNavigationType, observeElementSize,
   startHideOnScroll,
   type AppShellBand, type AppShellCanvas, type AppShellCollapse, type AppShellLayout, type AppShellMobileTop, type AppShellPattern, type SidebarRegistration,
-  type SidebarShellState,
+  type SidebarShellState, type ZenGap, type ZenPadding,
 } from "@zen-ds/core";
 import "../../_shared/core-icons";
 import { appShellChromeKey, type AppShellChrome } from "../../_shared/app-shell-chrome";
@@ -157,6 +157,12 @@ export const AppShell = defineComponent({
     mainId: { type: String },
     /** Which structure to draw: `auto` follows the shell's own width, or force `desktop`, `drawer` or `mobile`. */
     layout: { type: String as PropType<"auto" | AppShellLayout>, default: "auto" },
+    /** Figma Body's auto layout gap, between the page's sections. Default: the layout's own. */
+    bodyGap: { type: String as PropType<ZenGap> },
+    /** Figma Body's padding at the sides. Default `margin-comfortable`: the page margin. */
+    bodyPaddingX: { type: String as PropType<ZenPadding> },
+    /** Figma Body's padding above and below the page. Default: the layout's own. */
+    bodyPaddingY: { type: String as PropType<ZenPadding> },
   },
   emits: {
     sidebarCollapsedChange: (collapsed: boolean) => typeof collapsed === "boolean",
@@ -314,6 +320,8 @@ export const AppShell = defineComponent({
       const { layout, desktop, mobile, sidebarBeside, canCollapse, ownCollapse, sidebarCollapsed, open, shellToggles, grid } = now;
       const pattern = props.pattern;
       const mainId = props.mainId ?? `zen-main-${uid}`;
+      // The Body's gap and padding when set (Figma Body's auto layout overrides): inline, over the layout's defaults.
+      const bodyStyle = appShellBodyStyle({ bodyGap: props.bodyGap, bodyPaddingX: props.bodyPaddingX, bodyPaddingY: props.bodyPaddingY });
 
       // Sidebar reads these through the sidebar-shell key, so a Sidebar wrapped in an app component follows the rail too.
       const inlineShell: SidebarShellState = {
@@ -360,7 +368,7 @@ export const AppShell = defineComponent({
         const top = topNav ? h("div", { class: "zen-app-shell__top-nav" }, [topNav]) : null;
         const hero = slotContent(slots.hero);
         const backdrop = slotContent(slots.backdrop);
-        const body = h("main", { ref: main, id: mainId, class: "zen-app-shell__body", tabindex: -1 }, [children]);
+        const body = h("main", { ref: main, id: mainId, class: "zen-app-shell__body", tabindex: -1, style: bodyStyle }, [children]);
         const bottom = floatingPart || actionBar || bottomNavigation ? h("div", { class: "zen-app-shell__bottom" }, [
           floatingPart,
           actionBar ? actionBar : bottomNavigation ? h("div", { class: "zen-app-shell__bottom-nav" }, [bottomNavigation]) : null,
@@ -380,7 +388,7 @@ export const AppShell = defineComponent({
         // The header sticks to the top of the page (its own box, so a design canvas can find the slot).
         const header = slotContent(slots.header);
         const headerPart = header ? h("div", { class: "zen-app-shell__header" }, [header]) : null;
-        const body = h("main", { ref: main, id: mainId, class: "zen-app-shell__body", tabindex: -1 }, [
+        const body = h("main", { ref: main, id: mainId, class: "zen-app-shell__body", tabindex: -1, style: bodyStyle }, [
           pattern === "docs" || pattern === "focus" ? h("div", { class: "zen-app-shell__column" }, [children]) : children,
           // Focus: the summary pane sits beside the column, inside the Body (Figma Body: Column + Trailing-Pane).
           pattern === "focus" && desktop ? pane(trailingPane, "trailing") : null,

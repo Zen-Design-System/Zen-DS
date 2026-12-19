@@ -1,6 +1,7 @@
 import { useModeScope, type ZenModes } from "../../../../components/_shared/zen-context";
 import { Children, cloneElement, createContext, isValidElement, useContext, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type HTMLAttributes, type ReactElement, type ReactNode, type RefObject } from "react";
-import { AppShell } from "../../../../components/AppShell";
+import { AppShell, type AppShellProps } from "../../../../components/AppShell";
+import { appShellBodyStyle } from "../../../../components/AppShell/model";
 import { frameFillPaint } from "../../../../components/Layout";
 import { ZenPortalProvider } from "../../../../components/Portal";
 import { OverlayPreviewContext } from "../../../../components/_shared/overlay";
@@ -450,8 +451,11 @@ function phoneShellOf(children: ReactNode): { top: boolean; bottom: boolean } | 
 function withoutMasterLayout(children: ReactNode): ReactNode {
   const nodes = Children.toArray(children).filter((child) => !(typeof child === "string" && !child.trim()));
   const [only] = nodes;
-  // The AppShell's mobile Body (Pattern/AppShell/Mobile): its padding and section gap, around the master layout's content.
-  return nodes.length === 1 && isValidElement<{ children?: ReactNode }>(only) && only.type === AppShell ? <div className="studio-builder-screen__shell-body">{only.props.children}</div> : children;
+  // The AppShell's mobile Body (Pattern/AppShell/Mobile): its padding and section gap, around the master layout's content;
+  // the AppShell's own Body gap and padding when it sets them (the Screen's Auto layout section, user 2026-12-19).
+  if (!(nodes.length === 1 && isValidElement<AppShellProps>(only) && only.type === AppShell)) return children;
+  const style = appShellBodyStyle(only.props) as CSSProperties | undefined;
+  return <div className="studio-builder-screen__shell-body" style={style}>{only.props.children}</div>;
 }
 
 /**

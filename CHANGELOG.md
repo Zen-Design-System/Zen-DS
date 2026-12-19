@@ -14,6 +14,9 @@ How to maintain it:
 
 ## [0.4.0] — Unreleased
 
+- AppShell takes `bodyGap`, `bodyPaddingX` and `bodyPaddingY` (React and Vue): the Body's gap and padding, Figma
+  Body's auto layout. Zen Studio: a Screen from a template shows that Body as an Auto layout section (Gap, Padding,
+  − to remove it: each layer keeps its place and its X / Y unlock; + puts them back in the flow).
 - `@zen-ds/vue` 0.3.0 is prepared (2026-12-19; it publishes on tag `vue-v0.3.0`): the fixes made in React and Vue since
   0.2.0. DatePicker months are APG date grids (one tab stop per month; the arrows, Home / End and Page Up / Down move
   the day) and their event dots sit under the day's circle in calendar colours (`event` takes `["brand", "blue"]`, as in

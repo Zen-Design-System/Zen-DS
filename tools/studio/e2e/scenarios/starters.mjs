@@ -2,7 +2,7 @@
 // from what an example or template frame shows ("New page from this frame"), kept in the browser and editable.
 import { focusFrame, inspectorRow, openStudioSpace, ownerOfLayer, showLeftTab, sleep, statusText, until } from "../lib/studio.mjs";
 import { clickNamed, focusScreen, pageText, selectedName } from "./builder.mjs";
-import { pickOption, waitSeed } from "./inspector.mjs";
+import { pickOption, scaleStep, waitSeed } from "./inspector.mjs";
 
 /**
  * Selects example frame `frame` and makes a page from it (the frame Inspector's button); returns the page id and text.
@@ -83,6 +83,78 @@ async function firstElementText(page, id, name) {
 }
 
 export const rows = [
+  {
+    // User 2026-12-19: "vẫn kẹt vụ template screnn đang là auto-layout và không cho tắt hoặc hiệu chỉnh auto layout đó" (choice
+    // A): a template's Screen lays its layers out in its master layout's Body, which no field reached; X / Y stayed locked.
+    id: "SP-25", feature: "A Screen from a template shows its master layout's Body as Figma's Auto layout: Gap and Padding write the AppShell's bodyGap / bodyPaddingX, − pins every layer where it shows (X / Y unlocked), + puts them back; on a phone and a desktop template (user 2026-12-19)", wp: "user 2026-12-19", timeout: 240_000,
+    async run(ctx) {
+      const out = [];
+      for (const [title, bodySelector] of [["Mobile list", ".studio-builder-screen__shell-body"], ["Dashboard", ".zen-app-shell__body"]]) {
+        const { page, id } = await pageFromTemplate(ctx, title);
+        await page.locator("#studio-right").getByRole("tab", { name: "Design" }).click().catch(() => {});
+        const panel = page.locator("#studio-right");
+        await until(async () => (await panel.locator("h3").allInnerTexts()).map((text) => text.trim()).includes("Auto layout"), { timeout: 10_000, message: `${title}: the Screen's Auto layout section` });
+        const body = page.locator(`[data-studio-frame^="screen:"] ${bodySelector}`).first();
+        const first = body.locator(":scope > *").first();
+        const text = async () => (await pageText(page, id)) ?? "";
+        // The layer's place in the Screen in px (whatever the canvas zoom and pan: selecting a layer may scroll to it).
+        const placeOf = () => first.evaluate((el) => {
+          const frame = el.closest("[data-studio-frame]");
+          const f = frame.getBoundingClientRect();
+          const r = el.getBoundingClientRect();
+          const zoom = f.width / frame.offsetWidth;
+          return { x: (r.left - f.left) / zoom, y: (r.top - f.top) / zoom, width: r.width / zoom };
+        });
+        // Gap: a step other than the one the Body shows, written on the AppShell and drawn by the Body.
+        const shown = (await inspectorRow(page, "bodyGap").locator("button[aria-haspopup='listbox']").first().innerText()).trim();
+        const key = /^XLarge/.test(shown) ? "lg" : "xl";
+        await pickOption(page, "bodyGap", scaleStep(key));
+        await until(async () => new RegExp(`<AppShell[\\s\\S]*?bodyGap="${key}"`).test(await text()), { timeout: 20_000, message: `${title}: bodyGap="${key}" written` });
+        await until(async () => (await body.evaluate((el) => el.style.gap)).includes(key === "xl" ? "gap-xlarge" : "gap-large"), { message: `${title}: the Body draws the gap` });
+        // Horizontal padding: XSmall, the layers move in to it.
+        await pickOption(page, "bodyPaddingX", scaleStep("xs", "padding"));
+        await until(async () => /bodyPaddingX="xs"/.test(await text()), { timeout: 20_000, message: `${title}: bodyPaddingX="xs" written` });
+        await until(async () => (await body.evaluate((el) => el.style.paddingLeft)).includes("padding-xsmall"), { message: `${title}: the Body draws the padding` });
+        await sleep(400);
+        const before = await placeOf();
+        const screenEl = page.locator('[data-studio-frame^="screen:"] .studio-builder-screen').first();
+        const tall = await screenEl.evaluate((el) => el.offsetHeight);
+        // −: every layer pinned where it shows; the first one floats now, at the same place.
+        await panel.getByRole("button", { name: "Remove auto layout", exact: true }).first().click();
+        await until(async () => (await first.getAttribute("data-position")) === "absolute", { timeout: 20_000, message: `${title}: the Body's layers float (status: ${(await statusText(page)).slice(0, 160)})` });
+        await sleep(500);
+        const after = await placeOf();
+        const moved = Math.max(Math.abs(after.x - before.x), Math.abs(after.y - before.y), Math.abs(after.width - before.width));
+        if (moved > 1.5) throw new Error(`${title}: the layer moved by ${moved.toFixed(1)}px (${JSON.stringify(before)} → ${JSON.stringify(after)})`);
+        // The Screen keeps the height it showed (Figma: the frame keeps its size), and one ⌘Z takes it all back.
+        const kept = await screenEl.evaluate((el) => el.offsetHeight);
+        if (Math.abs(kept - tall) > 1) throw new Error(`${title}: the Screen went from ${tall}px to ${kept}px tall`);
+        await page.keyboard.press("ControlOrMeta+KeyZ");
+        await until(async () => (await first.getAttribute("data-position")) !== "absolute", { timeout: 10_000, message: `${title}: one ⌘Z puts the layers back (status: ${(await statusText(page)).slice(0, 160)})` });
+        await page.keyboard.press("ControlOrMeta+Shift+KeyZ");
+        await until(async () => (await first.getAttribute("data-position")) === "absolute", { timeout: 10_000, message: `${title}: ⌘⇧Z removes it again` });
+        await sleep(500);
+        // Its X / Y are its own now: no "Placed by the parent's auto layout".
+        const rows = page.locator("#studio-left .studio-layers__row");
+        const names = await rows.evaluateAll((els) => els.map((el) => el.innerText.trim().split("\n")[0]));
+        const index = names.findIndex((name) => /^Frame \d+$/.test(name));
+        if (index < 0) throw new Error(`${title}: no Frame row in Layers (${names.slice(0, 20).join(" / ")})`);
+        await rows.nth(index).click();
+        await until(async () => (await panel.innerText()).includes("Ignore auto layout") || !(await panel.innerText()).includes("Placed by the parent's auto layout"), { message: `${title}: the layer's X / Y unlocked` });
+        if ((await panel.innerText()).includes("Placed by the parent's auto layout")) throw new Error(`${title}: X / Y still placed by the auto layout`);
+        // +: back in the flow, where it was.
+        await focusScreen(page);
+        await panel.getByRole("button", { name: "Add auto layout", exact: true }).first().click();
+        await until(async () => (await first.getAttribute("data-position")) !== "absolute", { timeout: 20_000, message: `${title}: the layers flow again` });
+        await sleep(500);
+        const back = await placeOf();
+        const off = Math.max(Math.abs(back.x - before.x), Math.abs(back.y - before.y));
+        if (off > 1.5) throw new Error(`${title}: + put the layer ${off.toFixed(1)}px away from its flow place`);
+        out.push(`${title}: Gap → ${key}, padding X → xs, − kept the place (${moved.toFixed(1)}px) and the height (${tall}px), one ⌘Z, X / Y unlocked, + back (${off.toFixed(1)}px)`);
+      }
+      return out.join(" · ");
+    },
+  },
   {
     id: "SP-12", feature: "New page from a template frame keeps its Table cells as the Table draws them (2026-10-12, Admin list): the Member column an avatar column (name, email caption, bold, each person's colour), Status Badges with their colour and dot, the row menu an actions column", wp: "figma coverage 2026-10-12",
     timeout: 45000,
